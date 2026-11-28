@@ -128,23 +128,26 @@ export function reportGaps(drafts: DraftGaps[], canFix = false): string[] {
     ].filter(Boolean);
     return missing.length ? [`${d.winery} – ${d.name}: still empty – ${missing.join(", ")}.`] : [];
   });
-  // The AI tends to hand a gap to the user after one failed try (ChatGPT, 28 Nov
-  // 2026: "the link returned an error, take the photo yourself"). When it can
-  // still fill the gap itself, it should try once more first.
-  const retry =
-    canFix && drafts.some((d) => d.price === null || d.image === "" || (d.drinkFrom === null && d.drinkTo === null))
-      ? "Before you answer, fill the price, drinking window and label photo yourself if any is still empty: search the web (a typical price at an Israeli shop is fine, say it is an estimate), then edit_wine for the details and price, and set_label_photo for the photo (if a link failed, try another shop's product page or the image file's own link). Only then tell the user what is still empty."
-      : "";
-  return [
-    ...lines,
-    retry,
-    "Now tell the user, in one or two short lines: which details you looked up on the web, which you filled from your own knowledge (say they are estimates),",
-    lines.length ? "and which are still empty (listed above), so they can fill them in on the site or ask you to search again." : "and that everything was filled in.",
-    "They can also add their own note, the best years (peak) or the bottle shape, if they want.",
-    ...(drafts.some((d) => d.price === null)
-      ? ["For the missing prices, do not just say they are missing: ask the user whether they will tell you the prices, want you to look up a typical price on the web (Israeli shops first, in ₪), or will name the shop they bought from so you look there. Save prices with edit_wine."]
-      : []),
-  ];
+  // Every AI reads the tool reply, but not all of them read the server
+  // instructions (ChatGPT, 28 Nov 2026, filled half the fields and asked
+  // nothing). So the reply says plainly, step by step, what to do next.
+  const anyGaps = lines.length > 0;
+  const steps = canFix
+    ? [
+        anyGaps
+          ? "1. Fill it in yourself first: search the web for every empty detail above, then save it – edit_wine for drinking window, peak, price (a typical price at an Israeli shop is fine, say it is an estimate), grape, body, country, region, kosher and alcohol; set_label_photo for the label photo (if a link failed, try another shop's product page or the image file's own link). Do not hand these to the user before you have tried."
+          : "1. Everything that can be looked up is filled in.",
+        "2. Then ask the user, in one short message, only what they alone know: what they actually paid (if it differs from your estimate), a personal note for the bottle (a gift, an occasion, where they bought it), and anything you could not find.",
+        "3. And tell them in one line which details came from the web and which from your own knowledge (estimates).",
+      ]
+    : [
+        anyGaps
+          ? "1. These are drafts, so you cannot fill them now: tell the user which details are still empty (above) and that they can complete them on the draft before approving it, or approve and ask you to fill them in afterwards."
+          : "1. Everything that can be looked up is filled in.",
+        "2. Ask the user, in one short message, only what they alone know: what they actually paid, and a personal note for the bottle (a gift, an occasion, where they bought it).",
+        "3. And tell them in one line which details came from the web and which from your own knowledge (estimates).",
+      ];
+  return [...lines, "What to do now:", ...steps, "They can also set the best years (peak) or the bottle shape, if they want."];
 }
 
 /**
