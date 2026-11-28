@@ -436,7 +436,7 @@ export const en: Dictionary = {
         chatHint: null,
       },
       chatgpt: {
-        who: "Works on a personal account too. Connect once on a computer, on the ChatGPT website",
+        who: "Connect once on a computer, on the ChatGPT website",
         linkLabel: "Open Plugins in ChatGPT",
         steps: [
           "Tap the button below. ChatGPT's Plugins page opens: at the top, tap Add, then Add custom MCP server",

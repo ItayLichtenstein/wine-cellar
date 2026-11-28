@@ -443,7 +443,7 @@ export const he = {
         chatHint: null as string | null,
       },
       chatgpt: {
-        who: "עובד גם בחשבון אישי. מחברים פעם אחת במחשב, באתר של ChatGPT",
+        who: "מחברים פעם אחת במחשב, באתר של ChatGPT",
         linkLabel: "פתיחת עמוד הפלאגינים ב־ChatGPT",
         steps: [
           "לחצו על הכפתור למטה. ייפתח עמוד הפלאגינים של ChatGPT, ושם לוחצים למעלה Add ואז Add custom MCP server",
