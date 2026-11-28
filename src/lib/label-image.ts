@@ -94,14 +94,56 @@ export async function makeThumb(image: Blob): Promise<string> {
  * Shops show the full bottle, tall and narrow, with the label on its lower
  * body; the fridge thumbnail (3:4, cut from the middle) would show the neck.
  * For a tall photo (after trimming the background) this is a 3:4 window
- * across the bottle's width, centred at 68% of its height. Otherwise null:
- * the photo is already of the label.
+ * across the bottle's width, centred on the label when `grey` (one byte per
+ * pixel) shows where it is (see labelCentre), else at 68% of its height.
+ * Otherwise null: the photo is already of the label.
  */
-export function labelWindow(width: number, height: number): { left: number; top: number; width: number; height: number } | null {
+export function labelWindow(width: number, height: number, grey?: Uint8Array): { left: number; top: number; width: number; height: number } | null {
   if (width <= 0 || height / width < 1.8) return null;
   const h = Math.min(height, Math.round((width * 4) / 3));
-  const top = Math.max(0, Math.min(height - h, Math.round(height * 0.68 - h / 2)));
+  const centre = (grey && labelCentre(grey, width, height)) ?? height * 0.68;
+  const top = Math.max(0, Math.min(height - h, Math.round(centre - h / 2)));
   return { left: 0, top, width, height: h };
+}
+
+/**
+ * The height where the label is, in a photo of a whole bottle: labels are
+ * much lighter than the dark glass around them. Looks at the middle half of
+ * each row (the glass's edges reflect light), takes the glass's brightness
+ * from the shoulders (25%–45% of the height), and returns the middle of the
+ * longest run of clearly lighter rows below them. Null when there is no such
+ * run (a dark label, or clear glass): the caller guesses instead.
+ */
+export function labelCentre(grey: Uint8Array, width: number, height: number): number | null {
+  const x0 = Math.floor(width * 0.25);
+  const x1 = Math.max(x0 + 1, Math.ceil(width * 0.75));
+  const row = (y: number) => {
+    let sum = 0;
+    for (let x = x0; x < x1; x++) sum += grey[y * width + x];
+    return sum / (x1 - x0);
+  };
+  const rows = Array.from({ length: height }, (_, y) => row(y));
+  const shoulders = rows.slice(Math.floor(height * 0.25), Math.floor(height * 0.45)).sort((a, b) => a - b);
+  const glass = shoulders[Math.floor(shoulders.length / 2)] ?? 255;
+  let best = { start: 0, length: 0 };
+  let start = -1;
+  let gap = 0;
+  const maxGap = Math.max(1, Math.round(height * 0.02)); // a dark line printed across the label
+  for (let y = Math.floor(height * 0.35); y <= height; y++) {
+    const light = y < height && rows[y] > glass + 50;
+    if (light) {
+      if (start < 0) start = y;
+      gap = 0;
+      continue;
+    }
+    if (start < 0) continue;
+    if (++gap <= maxGap && y < height) continue;
+    const length = y - gap + 1 - start;
+    if (length > best.length) best = { start, length };
+    start = -1;
+    gap = 0;
+  }
+  return best.length >= height * 0.08 ? best.start + best.length / 2 : null;
 }
 
 /**

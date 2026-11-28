@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelPath, labelWindow } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -46,6 +46,27 @@ describe("labelWindow", () => {
     const w = labelWindow(500, 900)!;
     expect(w.top + w.height).toBeLessThanOrEqual(900);
     expect(w.top).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("labelCentre", () => {
+  // A dark bottle 40px wide and 200px tall, with a light label on rows a..b.
+  const bottle = (a: number, b: number, line?: number) => {
+    const g = new Uint8Array(40 * 200).fill(30);
+    for (let y = a; y < b; y++) if (y !== line) g.fill(220, y * 40, y * 40 + 40);
+    return g;
+  };
+  it("finds a label lower than the usual guess", () => {
+    expect(labelCentre(bottle(140, 190), 40, 200)).toBe(165);
+  });
+  it("a thin dark line printed across the label does not split it", () => {
+    expect(labelCentre(bottle(140, 190, 160), 40, 200)).toBe(165);
+  });
+  it("null when no light band stands out (a dark label)", () => {
+    expect(labelCentre(new Uint8Array(40 * 200).fill(30), 40, 200)).toBeNull();
+  });
+  it("the window follows the label it found", () => {
+    expect(labelWindow(40, 200, bottle(140, 190))).toEqual({ left: 0, top: 139, width: 40, height: 53 });
   });
 });
 

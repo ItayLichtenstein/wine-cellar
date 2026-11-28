@@ -168,7 +168,6 @@ export const en: Dictionary = {
     price: "Price",
     gift: "Gift",
     score: "Score",
-    noScoreYet: "None yet",
     outOf5: (s: string) => `${s} out of 5`,
     note: "Note",
     drank: "🍷 We drank it",
