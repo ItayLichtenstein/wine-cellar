@@ -77,7 +77,7 @@ describe("reportGaps", () => {
   it("says nothing is empty for a complete bottle", () => {
     const out = reportGaps([full]);
     expect(out.some((l) => l.includes("still empty"))).toBe(false);
-    expect(out.join(" ")).toContain("everything was filled in");
+    expect(out.join(" ")).toContain("Everything that can be looked up is filled in");
   });
 
   it("lists each empty detail and a missing photo", () => {
@@ -91,6 +91,14 @@ describe("reportGaps", () => {
     expect(reportGaps([gap], true).join(" ")).toContain("set_label_photo");
     expect(reportGaps([gap]).join(" ")).not.toContain("set_label_photo");
     expect(reportGaps([full], true).join(" ")).not.toContain("set_label_photo");
+  });
+
+  it("always asks the user only what they alone know: price paid and a personal note", () => {
+    for (const canFix of [true, false]) {
+      const out = reportGaps([full], canFix).join(" ");
+      expect(out).toContain("what they actually paid");
+      expect(out).toContain("personal note");
+    }
   });
 
   it("counts a window with only one end as filled", () => {
