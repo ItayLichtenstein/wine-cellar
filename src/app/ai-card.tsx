@@ -1,26 +1,26 @@
 import Link from "next/link";
-import { AI_PROVIDERS, type AiKey } from "@/lib/ai-providers";
-import { AiLogo, AiLogoStack } from "@/components/ai-logos";
+import type { AiKey } from "@/lib/ai-providers";
+import { AiLogoStack } from "@/components/ai-logos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { getT } from "@/i18n/server";
 import { AiCardClose } from "./ai-card-close";
 import { AiCardGate } from "./ai-card-gate";
-import { OpenChat } from "./open-chat";
+import { ConnectedAiCard } from "./ai-card-connected";
 
 /**
  * The AI on the main screen, in two states:
  * - not connected: one card that says what a connected AI does, and leads to setting it up;
- * - connected: the household's AI by name, with the two tasks as buttons
- *   that open that AI's chat with the request already typed.
+ * - connected: the household's AI by name (a tab per AI when there are
+ *   several), with the two tasks as buttons that open its chat.
  * Pending drafts get their own line, since they wait on the user.
  */
-export async function AiCard({ connected, pendingDrafts, nearlyEmpty }: { connected: AiKey | null; pendingDrafts: number; nearlyEmpty: boolean }) {
+export async function AiCard({ connected, pendingDrafts, nearlyEmpty }: { connected: AiKey[]; pendingDrafts: number; nearlyEmpty: boolean }) {
   const t = await getT();
   // Not connected: an invitation that shows twice and can be closed (AiCardGate).
   // Connected: on every visit, with an X that hides it until the next one.
-  const card = connected ? (
+  const card = connected.length ? (
     <AiCardClose>
-      <Connected ai={connected} nearlyEmpty={nearlyEmpty} t={t} />
+      <ConnectedAiCard ais={connected} nearlyEmpty={nearlyEmpty} />
     </AiCardClose>
   ) : (
     <AiCardGate>
@@ -66,50 +66,5 @@ function NotConnected({ nearlyEmpty, t }: { nearlyEmpty: boolean; t: Dictionary 
         {t.aiCard.withWhich} {t.common.forward}
       </span>
     </Link>
-  );
-}
-
-function Connected({ ai, nearlyEmpty, t }: { ai: AiKey; nearlyEmpty: boolean; t: Dictionary }) {
-  const p = AI_PROVIDERS[ai];
-  return (
-    <div className="flex flex-col gap-2 rounded-xl border border-accent/30 bg-surface p-3 shadow-sm">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-2">
-          <AiLogo ai={ai} className="size-7" />
-          <span>
-            <span className="text-muted">{t.aiCard.yourAi}</span> {p.name}
-          </span>
-        </span>
-        <Link href="/ai" className="text-muted underline underline-offset-2">
-          {t.common.settings}
-        </Link>
-      </div>
-      {nearlyEmpty && (
-        <OpenChat
-          url={p.chatUrl(t.ai.requests.fill)}
-          request={t.ai.requests.fill}
-          copy={!p.prefills}
-          title={t.aiCard.fill[0]}
-          text={t.aiCard.fill[1]}
-        />
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <OpenChat
-          url={p.chatUrl(t.ai.requests.scan)}
-          request={t.ai.requests.scan}
-          copy={!p.prefills}
-          title={t.aiCard.scan[0]}
-          text={t.aiCard.scan[1]}
-        />
-        <OpenChat
-          url={p.chatUrl(t.ai.requests.drink)}
-          request={t.ai.requests.drink}
-          copy={!p.prefills}
-          title={t.aiCard.drink[0]}
-          text={t.aiCard.drink[1]}
-        />
-      </div>
-      {!p.prefills && <p className="text-xs text-muted">{t.aiCard.copied(p.name)}</p>}
-    </div>
   );
 }

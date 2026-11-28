@@ -74,8 +74,8 @@ async function Fridges() {
     countPendingDrafts(user.cellarId, user.canEdit),
     user.canEdit ? getConnectedAis() : [],
   ]);
-  // The first of the three assistants the user connected (any other MCP client has no chat link).
-  const connected = ais.find((a) => a.key)?.key ?? null;
+  // Every one of the three assistants the user connected, once each (any other MCP client has no chat link).
+  const connected = [...new Set(ais.flatMap((a) => (a.key ? [a.key] : [])))];
 
   if (fridges.length === 0) {
     return (
