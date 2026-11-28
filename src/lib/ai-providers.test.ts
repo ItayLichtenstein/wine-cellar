@@ -14,8 +14,8 @@ describe("identifyAi", () => {
 });
 
 describe("who can connect", () => {
-  it("offers Claude (recommended) and Gemini, not ChatGPT", () => {
-    expect(CONNECTABLE).toEqual(["claude", "gemini"]);
+  it("offers Claude (recommended), ChatGPT and Gemini, in that order", () => {
+    expect(CONNECTABLE).toEqual(["claude", "chatgpt", "gemini"]);
     expect(AI_PROVIDERS.claude.recommended).toBe(true);
   });
   it("Claude's install link carries the name and address, encoded", () => {

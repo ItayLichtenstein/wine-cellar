@@ -56,10 +56,12 @@ export const AI_PROVIDERS: Record<AiKey, AiProvider> = {
   },
   chatgpt: {
     name: "ChatGPT",
-    connectable: false,
+    // Checked live 28 Nov 2026 on a personal account: Plugins → Add → Add custom MCP server.
+    // No link fills that form in yet, so the address is copied first.
+    connectable: true,
     recommended: false,
     prefilled: false,
-    setupUrl: null,
+    setupUrl: () => "https://chatgpt.com/plugins",
     stepUrls: {},
     chatUrl: (q) => `https://chatgpt.com/?q=${encodeURIComponent(q)}`,
     prefills: true,
