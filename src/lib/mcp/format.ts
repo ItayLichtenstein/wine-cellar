@@ -114,7 +114,7 @@ export function optionalLeft(what: string, missing: string[]): string {
  * to tell the user (weaker models skip the server instructions, but always
  * read a tool's reply). The label photo is reported separately.
  */
-export function reportGaps(drafts: DraftGaps[]): string[] {
+export function reportGaps(drafts: DraftGaps[], canFix = false): string[] {
   const lines = drafts.flatMap((d) => {
     const missing = [
       d.drinkFrom === null && d.drinkTo === null ? "drinking window" : "",
@@ -128,8 +128,16 @@ export function reportGaps(drafts: DraftGaps[]): string[] {
     ].filter(Boolean);
     return missing.length ? [`${d.winery} – ${d.name}: still empty – ${missing.join(", ")}.`] : [];
   });
+  // The AI tends to hand a gap to the user after one failed try (ChatGPT, 28 Nov
+  // 2026: "the link returned an error, take the photo yourself"). When it can
+  // still fill the gap itself, it should try once more first.
+  const retry =
+    canFix && drafts.some((d) => d.price === null || d.image === "" || (d.drinkFrom === null && d.drinkTo === null))
+      ? "Before you answer, fill the price, drinking window and label photo yourself if any is still empty: search the web (a typical price at an Israeli shop is fine, say it is an estimate), then edit_wine for the details and price, and set_label_photo for the photo (if a link failed, try another shop's product page or the image file's own link). Only then tell the user what is still empty."
+      : "";
   return [
     ...lines,
+    retry,
     "Now tell the user, in one or two short lines: which details you looked up on the web, which you filled from your own knowledge (say they are estimates),",
     lines.length ? "and which are still empty (listed above), so they can fill them in on the site or ask you to search again." : "and that everything was filled in.",
     "They can also add their own note, the best years (peak) or the bottle shape, if they want.",

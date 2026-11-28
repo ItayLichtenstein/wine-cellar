@@ -297,7 +297,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
             `The user can undo any of these on ${siteUrl}/ai.`,
             ...imageNotes,
             missingNote(await countMissing(db, cellarId, good), siteUrl),
-            ...reportGaps(good),
+            ...reportGaps(good, true),
             good.some((d) => d.places.length > 0) ? "Then list where each bottle went and ask the user whether the places are right (fix with suggest_move)." : "",
             ...errors,
             errors.length ? `Fix and call again. Expected shape:\n${DRAFT_FORMAT}` : "",
