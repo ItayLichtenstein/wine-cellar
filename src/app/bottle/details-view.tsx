@@ -101,8 +101,10 @@ export function DetailsView({
         )}
         <dt className="text-muted">{t.bottle.price}</dt>
         <dd>{formatPrice(d, t)}</dd>
-        <dt className="text-muted">{t.bottle.score}</dt>
-        <dd>{ratingLine(d.personalRatings, rating, d.vintageId, t) ?? t.bottle.noScoreYet}</dd>
+        {/* No score yet: no row at all (an empty "not yet" on every new bottle was noise). */}
+        {ratingLine(d.personalRatings, rating, d.vintageId, t) && (
+          <Row label={t.bottle.score}>{ratingLine(d.personalRatings, rating, d.vintageId, t)}</Row>
+        )}
         {d.note && (
           <>
             <dt className="text-muted">{t.bottle.note}</dt>

@@ -139,7 +139,8 @@ export async function fetchLabelImage(link: string): Promise<WebImage> {
       const base = cols
         ? await sharp(trimmed.data).extract({ left: cols.left, top: 0, width: cols.width, height: trimmed.info.height }).toBuffer({ resolveWithObject: true })
         : trimmed;
-      const window = labelWindow(base.info.width, base.info.height);
+      const baseGrey = await sharp(base.data).greyscale().raw().toBuffer({ resolveWithObject: true });
+      const window = labelWindow(base.info.width, base.info.height, baseGrey.data);
       const webp = await (window ? sharp(base.data).extract(window) : sharp(base.data))
         .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 82 })
