@@ -171,7 +171,6 @@ export const he = {
     price: "מחיר",
     gift: "מתנה",
     score: "ציון",
-    noScoreYet: "עוד אין",
     outOf5: (s: string) => `${s} מתוך 5`,
     note: "הערה",
     drank: "🍷 שתינו",
