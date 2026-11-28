@@ -86,6 +86,13 @@ describe("reportGaps", () => {
     expect(out.join(" ")).toContain("estimates");
   });
 
+  it("when it can still edit, the AI tries once more before handing a gap to the user", () => {
+    const gap = { ...full, price: null, image: "" };
+    expect(reportGaps([gap], true).join(" ")).toContain("set_label_photo");
+    expect(reportGaps([gap]).join(" ")).not.toContain("set_label_photo");
+    expect(reportGaps([full], true).join(" ")).not.toContain("set_label_photo");
+  });
+
   it("counts a window with only one end as filled", () => {
     expect(reportGaps([{ ...full, drinkFrom: null }])[0]).not.toContain("drinking window");
   });
