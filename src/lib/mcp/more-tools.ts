@@ -28,7 +28,7 @@ type Ctx = {
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
-const ONE_CALL = "Put everything in ONE call (the list), never several calls in parallel.";
+const ONE_CALL = "Takes a list: several wines go in one call.";
 const label = (o: { winery: string; name: string; year?: number | null }) => `${o.winery} – ${o.name}${o.year === undefined ? "" : ` ${o.year ?? "NV"}`}`;
 
 export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, canEdit, logChange }: Ctx) {
@@ -55,7 +55,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Fix a wine's details",
       description:
-        "Change details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, or the user's note on the bottles. Window, alcohol and wine details apply to every bottle of that wine and vintage; the price and the note to every bottle of that vintage, or only the one at `at`. Only what you pass changes. Works only if the user lets you make changes yourself. " +
+        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, or the user's note on the bottles. Window, alcohol and wine details apply to every bottle of that wine and vintage; the price and the note to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -161,7 +161,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     "add_to_wishlist",
     {
       title: "Add to the wishlist",
-      description: `Add wines the user wants to buy (not bottles they have: those are suggest_bottles). Works only if the user lets you make changes yourself. ${ONE_CALL}`,
+      description: `Adds wines the user wants to buy (bottles they already have go through suggest_bottles). Available when the user lets the AI make changes; otherwise the reply says so. ${ONE_CALL}`,
       inputSchema: {
         wines: z
           .array(
@@ -208,8 +208,8 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Remove from the wishlist",
       description:
-        "Takes wines off the wishlist: the user bought them, or no longer wants them. If they bought it, also add the bottles with suggest_bottles (ask how many and where). " +
-        `Works only if the user lets you make changes yourself. ${ONE_CALL}`,
+        "Takes wines off the wishlist, when the user bought them or no longer wants them. Bought ones can then be added as bottles with suggest_bottles. " +
+        `Available when the user lets the AI make changes; otherwise the reply says so. ${ONE_CALL}`,
       inputSchema: {
         wines: z
           .array(
@@ -255,7 +255,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     "log_tasting",
     {
       title: "A wine drunk outside the cellar",
-      description: `Record a wine the user drank that was NOT from their cellar (a restaurant, at friends), with date, place, notes and score. For a bottle from the cellar use suggest_drink. Works only if the user lets you make changes yourself. ${ONE_CALL}`,
+      description: `Records a wine the user drank that was not from their cellar (a restaurant, at friends), with date, place, notes and score. Bottles from the cellar go through suggest_drink. Available when the user lets the AI make changes; otherwise the reply says so. ${ONE_CALL}`,
       inputSchema: {
         wines: z
           .array(
@@ -306,9 +306,9 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Correct a past tasting",
       description:
-        "Changes a wine the household already drank, as the history shows it: its score (1.0-5.0, the household's score for that wine and vintage), tasting notes, place or date. " +
-        "Call history first. Only what you pass changes; notes replace the old ones, so to add to them pass the old notes with the addition. " +
-        `Works only if the user lets you make changes yourself. ${ONE_CALL}`,
+        "Changes a wine the household already drank, as history lists it: its score (1.0-5.0, the household's score for that wine and vintage), tasting notes, place or date. " +
+        "Only the fields passed change; notes replace the old ones (to add to them, pass the old notes with the addition). " +
+        `Available when the user lets the AI make changes; otherwise the reply says so. ${ONE_CALL}`,
       inputSchema: {
         tastings: z
           .array(
@@ -369,7 +369,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Change the fridge's layout",
       description:
-        "Change a fridge's shelves as on the site's fridge settings: the number of bottles a zone holds (e.g. one more slot on shelf 5), bottles lying across the front of a shelf, new shelves at the bottom, removing an empty shelf, its name, brand or model. Call fridge_layout first for the numbers. A change that would take bottles out of the fridge is refused. Works only if the user lets you make changes yourself.",
+        "Changes a fridge's shelves as the site's fridge settings do: the number of bottles a zone holds (e.g. one more slot on shelf 5), bottles lying across the front of a shelf, new shelves at the bottom, removing an empty shelf, its name, brand or model. The numbers are the ones fridge_layout shows. A change that would take bottles out of the fridge is refused. Available when the user lets the AI make changes; otherwise the reply says so.",
       inputSchema: {
         fridge: z.string().optional().describe("Fridge name or number from fridge_layout; needed when there are several"),
         resize: z
@@ -407,12 +407,11 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Set up a new fridge or cabinet",
       description:
-        "Adds a new wine fridge, or a cabinet / rack (kind), as on the site's \"new fridge\" page: e.g. from a photo of it or the user's words. " +
-        "Pass the shelves from the top as you count them (in a photo: every shelf, how the bottles lie, how many in the back row, and any bottles lying across the front). " +
-        "Before you create a fridge, ask the user for its brand and model if you cannot read them (they are on a sticker inside, often on the side wall); if the user does not know, go on without. " +
-        "A model in the app's list gets its usual layout when you pass no shelves. " +
-        "Then show the user what you set up and offer to fill it shelf by shelf (the fill_fridge prompt); the shelves can be changed later with edit_fridge. " +
-        "Works only if the user lets you make changes yourself.",
+        "Adds a new wine fridge, or a cabinet / rack (kind), as the site's \"new fridge\" page does, e.g. from a photo of it or the user's words. " +
+        "Shelves are passed from the top (in a photo: every shelf, how the bottles lie, how many in the back row, and bottles lying across the front). " +
+        "Brand and model are optional (on a sticker inside, often on the side wall); a model in the app's list gets its usual layout when no shelves are passed. " +
+        "The shelves can be changed later with edit_fridge, and the new fridge filled shelf by shelf (the fill_fridge prompt). " +
+        "Available when the user lets the AI make changes; otherwise the reply says so.",
       inputSchema: {
         name: z.string().min(1).max(60).describe("What the user calls it, e.g. \"Kitchen\" or \"מקרר סלון\""),
         kind: z.enum(["fridge", "cabinet"]).optional().describe("fridge (default), or cabinet for a cupboard, rack or shelf unit"),
@@ -445,7 +444,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       return done([
         `${what} "${r.name}" set up: ${r.summary}.${r.fromCatalog ? " This is the app's estimate for the model: ask the user whether the shelves match." : ""}`,
         optionalLeft(`"${r.name}"`, r.kind === "fridge" ? [r.brand ? "" : "brand", r.model ? "" : "model (on a sticker inside the fridge; add it with edit_fridge)"].filter(Boolean) : []),
-        "Call fridge_layout to see it, then offer to fill it.",
+        "Show the user what you set up, then offer to fill it shelf by shelf (fridge_layout shows it).",
       ]);
     },
   );
@@ -454,10 +453,9 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Add or replace label photos",
       description:
-        "Gives wines already in the cellar a label photo from the web, or replaces the one they have (e.g. the user says the photo is wrong). " +
-        "For each wine, find its page at a shop or the winery, or a direct image link, and say honestly how well it matches (image_match). " +
-        `The user's own photos cannot be saved from the chat: for those, send them to ${labelsPage(siteUrl)}. Works only if the user lets you make changes yourself. ` +
-        LABEL_SOURCES + " " +
+        "Gives wines already in the cellar a label photo from a web page (a shop or the winery) or a direct image link, or replaces the photo they have. " +
+        "image_match says how well the photo matches the wine. " +
+        `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -488,7 +486,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
         const match = w.image_match ?? "exact";
         const saved = await saveWebLabel(db, cellarId, w.image_url.trim(), match);
         if (!saved.ok) {
-          lines.push(`${name}: label image NOT saved – ${saved.reason}. Try another link, or the user can take it at ${labelsPage(siteUrl)}.`);
+          lines.push(`${name}: label image NOT saved – ${saved.reason}. Try another link (${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`);
           continue;
         }
         // The old photo stays in storage, so the undo can bring it back. The
