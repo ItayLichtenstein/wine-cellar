@@ -1,6 +1,6 @@
 // One row per connected AI (pure, so it is tested; ai-grants.ts reads the grants).
 
-import type { AiKey } from "./ai-providers";
+import { AI_KEYS, type AiKey } from "./ai-providers";
 
 export type ConnectedAi = {
   /** Usually one. Reconnecting the same AI can register it again as a new client: one row for both. */
@@ -16,6 +16,8 @@ export type ConnectedAi = {
  * One row per AI: grants of the same known AI (Gemini registered twice after
  * a reconnect) become one, from the earliest date, and it "helps manage the
  * cellar" only if every one of them does. Unknown AIs stay apart.
+ * Always in the same order (Claude, ChatGPT, Gemini, then any other AI),
+ * whatever order they were connected in.
  */
 export function mergeSameAi(rows: ConnectedAi[]): ConnectedAi[] {
   const out: ConnectedAi[] = [];
@@ -29,5 +31,6 @@ export function mergeSameAi(rows: ConnectedAi[]): ConnectedAi[] {
     if (r.since < same.since) same.since = r.since;
     same.canEdit = same.canEdit && r.canEdit;
   }
-  return out;
+  const rank = (a: ConnectedAi) => (a.key ? AI_KEYS.indexOf(a.key) : AI_KEYS.length);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
