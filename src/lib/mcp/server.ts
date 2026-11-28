@@ -98,7 +98,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     {
       title: "Search the cellar",
       description:
-        "The user's own wine cellar app (מרתף יין / Wine Cellar): the source of truth for the wine, whisky and other bottles they have at home and where each one is. Use it, not notes or spreadsheets, whenever they ask about their cellar, wine fridge or bottles. Lists the bottles, one line per vintage, with readiness, where it is and price. All filters are optional.",
+        "The user's own wine cellar app (מרתף יין / Wine Cellar): the source of truth for the wine, whisky and other bottles they have at home and where each one is, for any question about their cellar, wine fridge or bottles. Lists the bottles, one line per vintage, with readiness, where it is and price. All filters are optional.",
       inputSchema: {
         query: z.string().max(100).optional().describe("Words from the winery, wine or country, e.g. 'barolo' or 'Yatir'"),
         type: z.enum(DRAFT_TYPES).optional().describe("Wine type"),
@@ -127,7 +127,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     {
       title: "What to drink",
       description:
-        "What to open from the user's own cellar (מרתף יין / Wine Cellar): the bottles that most need drinking, plus what the household likes. Call it whenever they ask what to open, drink or pair with a meal or occasion, even if they only say \"my fridge\" or \"tonight\" (in Hebrew: מה לפתוח, מהמקרר, מהמרתף). Recommend 1–3 bottles they actually have, not wines in general.",
+        "What to open from the user's own cellar (מרתף יין / Wine Cellar): the bottles that most need drinking, plus what the household likes. Fits any question about what to open, drink or pair with a meal or occasion, including \"my fridge\" or \"tonight\" (in Hebrew: מה לפתוח, מהמקרר, מהמרתף). Lists bottles they actually have.",
       inputSchema: {},
       annotations: read,
     },
@@ -187,7 +187,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     {
       title: "Fridge layout",
       description:
-        "The fridges as the site shows them: shelves from the top, the zones on each shelf (rows with numbered slots, or piles), and which slots are free. Use these numbers in suggest_bottles `places`.",
+        "The fridges as the site shows them: shelves from the top, the zones on each shelf (rows with numbered slots, or piles), and which slots are free. These are the numbers that suggest_bottles `places` and suggest_move take.",
       inputSchema: {},
       annotations: read,
     },
@@ -199,9 +199,9 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     {
       title: "Suggest bottles to add",
       description:
-        "Adds bottles (from a photo of a whole shelf, a label, a receipt or the user's words), each into its place when you give `places`: at once, or as drafts the user approves, by the user's setting; the reply says which." +
-        " Before calling, look up missing details (drinking window, grape, region, typical price) with web search, and find each wine's page for image_url (with an honest image_match)." +
-        " Leave out only what you could not find; the reply lists what is still empty, to tell the user.",
+        "Adds bottles (from a photo of a whole shelf, a label, a receipt or the user's words), each into its place when `places` are given: at once, or as drafts the user approves, by the user's setting; the reply says which." +
+        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, a note, and a label photo from a web page (image_url, with image_match)." +
+        " The reply lists what is still empty.",
       inputSchema: {
         bottles: z
           .array(
@@ -264,7 +264,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
           const saved = await saveWebLabel(db, cellarId, link, bottles[i].image_match ?? "exact");
           if (!saved.ok) {
-            imageNotes.push(`${label}: label image NOT saved – ${saved.reason}.`);
+            imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${LABEL_SOURCES}`);
             return draft;
           }
           imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
@@ -352,7 +352,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
     at: placeSchema.optional().describe("Where the bottle is, as search_cellar shows it; needed when the same wine is in several places"),
   };
-  const ONE_CALL = "Put all the bottles in ONE call (the list), never several calls in parallel.";
+  const ONE_CALL = "Takes a list: several bottles go in one call.";
   const label = (o: { winery: string; name: string; year?: number | null }) => `${o.winery} – ${o.name} ${o.year ?? "NV"}`;
   const notFound = "not found in the cellar (check the exact winery, name and vintage with search_cellar)";
   const tooMany = (error: { hint?: string } | null) => error?.hint === "too_many_drafts";
@@ -405,7 +405,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     "suggest_drink",
     {
       title: "Mark bottles as drunk",
-      description: `When the user says they opened / drank bottles from the cellar. At once or as drafts, by the user's setting; the reply says which. Optional score 1.0-5.0 and tasting notes per bottle. ${ONE_CALL}`,
+      description: `Marks bottles from the cellar as opened / drunk, with an optional score 1.0-5.0 and tasting notes per bottle. At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL}`,
       inputSchema: {
         bottles: z
           .array(
@@ -432,7 +432,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     "suggest_move",
     {
       title: "Move bottles",
-      description: `Move bottles to other places in the fridge (see fridge_layout for free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} Moves run in list order, so a swap is: A to a free slot, B to A's old place, A to B's old place.`,
+      description: `Moves bottles to other places in the fridge (fridge_layout shows the free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} Moves run in list order, so a swap is: A to a free slot, B to A's old place, A to B's old place.`,
       inputSchema: { bottles: z.array(z.object({ ...bottleRef, to: placeSchema.describe("The new place") })).min(1).max(30) },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -451,7 +451,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     "delete_bottle",
     {
       title: "Delete bottles entered by mistake",
-      description: `Removes bottles that should not be in the cellar (entered by mistake, duplicates). NOT for bottles they drank: use suggest_drink. Ask the user first whether to delete or mark as drunk, and call this only after they say delete. Works only if the user lets you make changes yourself (the reply says); the user can undo each one on the site. ${ONE_CALL}`,
+      description: `Removes bottles entered by mistake or twice. A bottle that was drunk is marked with suggest_drink instead, so a deletion follows the user's own choice of "delete" over "drunk". Available when the user lets the AI make changes; otherwise the reply says so. Each deletion can be undone on the site. ${ONE_CALL}`,
       inputSchema: {
         bottles: z.array(z.object(bottleRef)).min(1).max(30),
         user_confirmed_delete: z.literal(true).describe("The user said to delete them (not that they drank them)"),
