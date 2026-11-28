@@ -1,40 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useT } from "@/i18n/provider";
+import { useClosedThisVisit } from "./use-closed-this-visit";
 
-/**
- * The connected AI's card shows on every visit, with an X that hides it
- * until the next one (sessionStorage: a new visit brings it back).
- */
-const CLOSED = "ai-card-closed-this-visit";
-const EVENT = "ai-card-close";
-
-function read(): boolean {
-  try {
-    return sessionStorage.getItem(CLOSED) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(EVENT, onChange);
-  return () => window.removeEventListener(EVENT, onChange);
-}
-
-function close() {
-  try {
-    sessionStorage.setItem(CLOSED, "1");
-  } catch {
-    // Private mode: hidden until the page is reloaded.
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
-
+/** The connected AI's card shows on every visit, with an X that hides it until the next one. */
 export function AiCardClose({ children }: { children: React.ReactNode }) {
   const t = useT();
-  const closed = useSyncExternalStore(subscribe, read, () => false);
+  const [closed, close] = useClosedThisVisit("ai-card-closed-this-visit");
   if (closed) return null;
   return (
     <div className="relative">

@@ -10,6 +10,7 @@ import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { fridgeCapacity } from "@/lib/fridge-layout";
 import type { FridgeView, LooseBottle } from "@/lib/fridges";
 import { applyMove } from "@/lib/optimistic-move";
+import { useClosedThisVisit } from "./use-closed-this-visit";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { BottleSheet } from "./bottle-sheet";
@@ -252,14 +253,26 @@ function LooseList({ title, bottles, onOpen }: { title: string; bottles: LooseBo
   );
 }
 
-/** "What to drink now": the 3 most urgent wines, above the fridge (spec). */
+/** "What to drink now": the 3 most urgent wines, above the fridge (spec). Can be closed until the next visit. */
 function DrinkNow({ rows, onOpen }: { rows: ListRow[]; onOpen: (id: string) => void }) {
   const t = useT();
+  const [closed, close] = useClosedThisVisit("drink-now-closed-this-visit");
+  if (closed) return null;
   return (
     <section className="flex flex-col gap-2" aria-labelledby="drink-now">
-      <h2 id="drink-now" className="text-lg font-semibold">
-        {t.cellar.drinkNow}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="drink-now" className="text-lg font-semibold">
+          {t.cellar.drinkNow}
+        </h2>
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t.aiCard.closeForVisit}
+          className="flex size-7 items-center justify-center rounded-full border border-muted/30 text-muted hover:text-foreground"
+        >
+          ×
+        </button>
+      </div>
       <ul className="grid grid-cols-3 gap-2">
         {rows.map(({ key, first: b, bottles }) => (
           <li key={key}>
