@@ -80,7 +80,7 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
 
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-sm">
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={a.pickAi}>
+      <div className={`grid gap-2 ${choices.length > 2 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label={a.pickAi}>
         {choices.map((k) => (
           <button
             key={k}

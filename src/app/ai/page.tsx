@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ManualTools, PendingDrafts, type PendingDraft } from "./ai-tools";
 import { getConnectedAis } from "@/lib/ai-grants";
 import { AI_PROVIDERS, type AiKey, CONNECTABLE } from "@/lib/ai-providers";
+import { AiLogo } from "@/components/ai-logos";
 import { describeFridges, findBottle, placeText, resolvePlaces } from "@/lib/draft-places";
 import { ConnectAi } from "./connect-ai";
 import { PendingActions, type PendingAction } from "./pending-actions";
@@ -142,7 +143,15 @@ async function WithData() {
 
       {ais.length > 0 && CONNECTABLE.some((k) => !connectedKeys.includes(k)) && (
         <details className="flex flex-col gap-2">
-          <summary className="cursor-pointer text-sm underline underline-offset-2">{t.ai.connectAnother}</summary>
+          {/* Small on purpose; the marks of the AIs not connected yet say what it is about. */}
+          <summary className="cursor-pointer text-sm">
+            <span className="underline underline-offset-2">{t.ai.connectAnother}</span>
+            <span className="ms-2 inline-flex -space-x-1.5 align-middle rtl:space-x-reverse" aria-hidden="true">
+              {CONNECTABLE.filter((k) => !connectedKeys.includes(k)).map((k) => (
+                <AiLogo key={k} ai={k} className="size-5" />
+              ))}
+            </span>
+          </summary>
           <div className="mt-2">
             <ConnectAi except={connectedKeys} />
           </div>
