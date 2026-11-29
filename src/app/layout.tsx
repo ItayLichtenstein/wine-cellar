@@ -14,14 +14,19 @@ const heebo = Heebo({
 
 // The preview a link gets in WhatsApp, iMessage and the like (Open Graph).
 // Shared links land on /login first, which inherits this from the layout.
-const PREVIEW_TITLE = "מרתף יין · יודעים בדיוק מה יש במקרר";
-const PREVIEW_TEXT = "עוזר לך להחליט איזה בקבוק פותחים הערב";
-
-// Link previews stay Hebrew: WhatsApp's crawler has no language cookie.
-// The tab title follows the visitor's language.
+// A crawler has no language cookie, so the preview is Hebrew unless the link
+// says ?lang=en (the proxy then sets the language for this very request).
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { ...BASE_METADATA, title: t.titles.app, appleWebApp: { capable: true, title: t.titles.app, statusBarStyle: "default" } };
+  const { title, text, locale } = t.preview;
+  return {
+    ...BASE_METADATA,
+    title: t.titles.app,
+    description: text,
+    openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website" },
+    twitter: { card: "summary_large_image", title, description: text },
+    appleWebApp: { capable: true, title: t.titles.app, statusBarStyle: "default" },
+  };
 }
 
 const BASE_METADATA: Metadata = {
@@ -29,9 +34,6 @@ const BASE_METADATA: Metadata = {
   metadataBase: new URL(
     process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000",
   ),
-  description: PREVIEW_TEXT,
-  openGraph: { title: PREVIEW_TITLE, description: PREVIEW_TEXT, siteName: "מרתף יין", locale: "he_IL", type: "website" },
-  twitter: { card: "summary_large_image", title: PREVIEW_TITLE, description: PREVIEW_TEXT },
 };
 
 // The browser bar and the installed app's status bar match the page.

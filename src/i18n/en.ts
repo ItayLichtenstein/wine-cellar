@@ -700,6 +700,8 @@ export const en: Dictionary = {
     signingOut: "Signing out…",
     signOut: "Sign out",
   },
+  // The preview a shared link gets (WhatsApp, LinkedIn, GitHub).
+  preview: { title: "Wine Cellar · Know exactly what's in the fridge", text: "Helps you decide which bottle to open tonight", locale: "en_US" },
   titles: {
     admin: "Admin",
     app: "Wine Cellar",

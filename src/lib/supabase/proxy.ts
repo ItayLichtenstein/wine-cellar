@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./env";
-import { LOCALE_COOKIE, languageFromLink } from "@/i18n/locales";
+import { LOCALE_COOKIE, isLocale, languageFromLink } from "@/i18n/locales";
 
 // Pages anyone may open without signing in.
 // /dev-login guards itself (404 outside local development).
@@ -69,6 +69,10 @@ async function routeSession(request: NextRequest) {
     // Keep the query too: the OAuth consent page needs ?authorization_id=…
     // (safeNextPath still checks it on the way back).
     url.searchParams.set("next", path + request.nextUrl.search);
+    // Keep ?lang= on the login page too: a link-preview bot may not carry the
+    // cookie across the redirect, and its preview should be in the link's language.
+    const lang = request.nextUrl.searchParams.get("lang");
+    if (isLocale(lang)) url.searchParams.set("lang", lang);
     return NextResponse.redirect(url);
   }
 

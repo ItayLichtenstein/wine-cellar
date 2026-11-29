@@ -714,6 +714,8 @@ export const he = {
     signingOut: "מתנתק…",
     signOut: "התנתקות",
   },
+  // The preview a shared link gets (WhatsApp, LinkedIn, GitHub).
+  preview: { title: "מרתף יין · יודעים בדיוק מה יש במקרר", text: "עוזר לך להחליט איזה בקבוק פותחים הערב", locale: "he_IL" },
   titles: {
     admin: "ניהול",
     app: "מרתף יין",
