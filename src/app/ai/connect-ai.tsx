@@ -4,6 +4,7 @@ import { useT } from "@/i18n/provider";
 import { useState, useSyncExternalStore } from "react";
 import { AiLogo } from "@/components/ai-logos";
 import { AI_PROVIDERS, CONNECTABLE, type AiKey } from "@/lib/ai-providers";
+import { quotedParts } from "@/lib/meaning-units";
 
 const noop = () => () => {};
 
@@ -138,7 +139,8 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
 /**
  * Hebrew text with English menu words in it. Each English run is isolated
  * (<bdi>) so punctuation around it stays in place, and bold, since it is
- * exactly what to look for on the screen.
+ * exactly what to look for on the screen. A "quoted" Hebrew phrase stays on
+ * one line.
  */
 function MixedText({ text }: { text: string }) {
   // In English the whole sentence is Latin: nothing to isolate, and bolding it
@@ -150,7 +152,15 @@ function MixedText({ text }: { text: string }) {
         {part}
       </bdi>
     ) : (
-      part
+      quotedParts(part).map((q, j) =>
+        q.quoted ? (
+          <span key={`${i}-${j}`} className="whitespace-nowrap">
+            {q.text}
+          </span>
+        ) : (
+          q.text
+        ),
+      )
     ),
   );
 }
