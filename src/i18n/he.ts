@@ -204,7 +204,6 @@ export const he = {
     savedConnect: "לחיבור ה־AI",
     savedToFridge: "חזרה למקרר",
     winery: "יקב",
-    name: "שם",
     wineName: "שם היין",
     type: "סוג",
     other: "אחר",

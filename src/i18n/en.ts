@@ -199,7 +199,6 @@ export const en: Dictionary = {
     savedConnect: "Connect your AI",
     savedToFridge: "Back to the fridge",
     winery: "Winery",
-    name: "Name",
     wineName: "Wine name",
     type: "Type",
     other: "Other",
