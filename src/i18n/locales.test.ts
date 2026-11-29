@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dirOf, isLocale, toLocale } from "./locales";
+import { dirOf, isLocale, languageFromLink, toLocale } from "./locales";
 import { dictionaries } from "./dictionaries";
 
 describe("locales", () => {
@@ -14,6 +14,17 @@ describe("locales", () => {
     expect(toLocale(undefined)).toBe("he");
     expect(toLocale("<script>")).toBe("he");
     expect(toLocale("en")).toBe("en");
+  });
+
+  it("lets a ?lang= link pick the language only for a first visit", () => {
+    expect(languageFromLink("en", undefined)).toBe("en");
+    expect(languageFromLink("he", undefined)).toBe("he");
+    expect(languageFromLink("en", "he")).toBeNull();
+    expect(languageFromLink("he", "en")).toBeNull();
+    expect(languageFromLink("fr", undefined)).toBeNull();
+    expect(languageFromLink(null, undefined)).toBeNull();
+    // A cookie we did not write does not count as a choice.
+    expect(languageFromLink("en", "xx")).toBe("en");
   });
 
   it("writes Hebrew right to left and English left to right", () => {
