@@ -152,3 +152,16 @@ export async function fetchLabelImage(link: string): Promise<WebImage> {
   }
   return { ok: false, reason: "too many redirects" };
 }
+
+/**
+ * A small JPEG of a stored label (base64) for an MCP reply, so the AI can
+ * see the photo it saved or one already in the cellar. Null if unreadable.
+ */
+export async function labelPreview(image: Buffer): Promise<string | null> {
+  try {
+    const jpeg = await sharp(image, { limitInputPixels: 40_000_000 }).resize({ width: 320, height: 320, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 70 }).toBuffer();
+    return jpeg.toString("base64");
+  } catch {
+    return null;
+  }
+}

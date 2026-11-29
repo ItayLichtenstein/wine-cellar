@@ -13,7 +13,7 @@ import { applyFridgeEdit, buildNewFridge, fridgeJson } from "../fridge-edit";
 import { CATALOG } from "../fridge-catalog";
 import { CHOOSABLE_PRESETS } from "../fridge-layout";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
-import { imageMatchSchema, labelsPage, savedNote, saveWebLabel } from "./label-photos";
+import { CHECK_SAVED, imageMatchSchema, labelsPage, savedNote, saveWebLabel, withLabels, type ShownLabel } from "./label-photos";
 import { APPROVE_ALL, optionalLeft } from "./format";
 
 export type ChangeKind = "add_bottles" | "drink" | "move" | "delete" | "edit" | "wishlist" | "taste" | "fridge" | "label";
@@ -476,6 +476,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       if (!canEdit) return suggestOnly(`add label photos (they can take them themselves at ${labelsPage(siteUrl)})`);
       const { data: all } = await db.from("wines").select("id, winery, name, label_image_path, label_thumb").eq("cellar_id", cellarId);
       const lines: string[] = [];
+      const shown: ShownLabel[] = [];
       for (const w of wines) {
         const name = label(w);
         const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
@@ -498,8 +499,9 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
         }
         await logChange("label", { winery: wine.winery, name: wine.name }, { wine: wine.id, path: wine.label_image_path, thumb: wine.label_thumb });
         lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}`);
+        if (saved.preview) shown.push({ who: name, jpeg: saved.preview });
       }
-      return done(lines);
+      return withLabels(done(lines), shown, CHECK_SAVED);
     },
   );
 }
