@@ -857,7 +857,7 @@ export const en: Dictionary = {
       `${b === 1 ? "1 bottle" : `${b} bottles`}: ${place} to place in the fridge${drunk ? `, ${drunk} already drunk` : ""} · ${wines === 1 ? "1 wine" : `${wines} wines`}`,
     tooManyBottles: (max: number) => `More than ${max} bottles in one file, you can split it into two files`,
     notEmpty: (n: number) => `The cellar already has ${n === 1 ? "1 bottle" : `${n} bottles`}. Importing only adds, and changes nothing that's there`,
-    existingWines: (n: number) => `${n === 1 ? "1 wine is" : `${n} wines are`} already in the cellar, and the bottles will join them`,
+    existingWines: (n: number) => (n === 1 ? "1 wine is already in the cellar, and the bottles will join it" : `${n} wines are already in the cellar, and the bottles will join them`),
     sameFile: "It looks like this file was already imported. Importing it again will double the bottles",
     placeLater: "The bottles go to \"Outside the fridge\", and you place them from there",
     placeNow: "The bottles are waiting in \"Outside the fridge\", place them from there",
