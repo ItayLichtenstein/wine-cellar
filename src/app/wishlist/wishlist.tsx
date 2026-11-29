@@ -104,10 +104,16 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
       {canEdit && (
         <form onSubmit={add} className="flex flex-col gap-2 rounded-xl bg-surface p-3 shadow-sm">
           <h2 className="font-semibold">{WL.addTitle}</h2>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 items-start gap-2">
             <input value={winery} onChange={(e) => setWinery(e.target.value)} placeholder={WL.winery} dir="auto" maxLength={120} required aria-label={WL.winery} className={inputClass} />
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={WL.name} dir="auto" maxLength={120} required aria-label={WL.name} className={inputClass} />
-            <input value={year} onChange={(e) => setYear(e.target.value)} placeholder={WL.yearPlaceholder} inputMode="numeric" maxLength={4} aria-label={WL.year} className={inputClass} />
+            {/* The hint sits under the field: inside it, it was cut off on a phone. */}
+            <div className="flex flex-col gap-1">
+              <input value={year} onChange={(e) => setYear(e.target.value)} placeholder={WL.year} inputMode="numeric" maxLength={4} aria-label={WL.year} aria-describedby="wishlist-year-hint" className={inputClass} />
+              <p id="wishlist-year-hint" className="px-1 text-xs text-muted">
+                {WL.yearHint}
+              </p>
+            </div>
             <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={WL.linkPlaceholder} type="url" dir="ltr" maxLength={500} aria-label={WL.link} className={inputClass} />
           </div>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={WL.notePlaceholder} dir="auto" maxLength={500} aria-label={WL.note} className={inputClass} />

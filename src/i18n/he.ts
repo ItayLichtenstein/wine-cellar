@@ -1054,7 +1054,7 @@ export const he = {
     winery: "יקב",
     name: "שם היין",
     year: "בציר",
-    yearPlaceholder: "בציר (ריק = כל בציר)",
+    yearHint: "ריק = כל בציר",
     link: "קישור",
     linkPlaceholder: "קישור (לא חובה)",
     note: "הערה",
