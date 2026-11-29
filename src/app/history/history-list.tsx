@@ -4,7 +4,7 @@ import type { HistoryEntry } from "@/lib/fridges";
 import { formatScore } from "@/lib/wine-extra";
 import { HistoryRow } from "./history-row";
 
-/** The bottles a cellar drank, newest first: my own history, or a friend's (read-only). */
+/** The bottles the cellar drank, newest first. */
 export async function HistoryList({ entries, canEdit, empty }: { entries: HistoryEntry[]; canEdit: boolean; empty: string }) {
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const dateFormat = new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });

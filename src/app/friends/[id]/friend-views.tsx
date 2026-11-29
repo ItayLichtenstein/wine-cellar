@@ -4,21 +4,20 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 
 /**
- * A friend's cellar as a fridge drawing, a searchable list or what they drank
- * – the same views as in my own cellar. All are rendered by the server; this
- * only switches which one shows, so switching is instant.
+ * A friend's cellar as a fridge drawing or as a searchable list – the same
+ * two views as in my own cellar. Both are rendered by the server; this only
+ * switches which one shows, so switching is instant.
  */
-export function FriendViews({ fridge, list, history }: { fridge: React.ReactNode; list: React.ReactNode; history: React.ReactNode }) {
+export function FriendViews({ fridge, list }: { fridge: React.ReactNode; list: React.ReactNode }) {
   const t = useT();
-  const [view, setView] = useState<"fridge" | "list" | "history">("fridge");
+  const [view, setView] = useState<"fridge" | "list">("fridge");
   const options = [
     ["fridge", t.friends.viewFridge],
     ["list", t.friends.viewList],
-    ["history", t.friends.viewHistory],
   ] as const;
   return (
     <>
-      <div role="radiogroup" aria-label={t.friends.viewLabel} className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1 text-sm shadow-sm">
+      <div role="radiogroup" aria-label={t.friends.viewLabel} className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 text-sm shadow-sm">
         {options.map(([key, label]) => (
           <button
             key={key}
@@ -32,7 +31,7 @@ export function FriendViews({ fridge, list, history }: { fridge: React.ReactNode
           </button>
         ))}
       </div>
-      {view === "fridge" ? fridge : view === "list" ? list : history}
+      {view === "fridge" ? fridge : list}
     </>
   );
 }
