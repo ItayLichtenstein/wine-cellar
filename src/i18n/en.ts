@@ -397,7 +397,7 @@ export const en: Dictionary = {
     intro: ["The AI sees only your cellar,", "and you decide whether it helps manage it or only suggests"],
     connected: "Connected to the cellar",
     connectTitle: "Connect an AI to the cellar",
-    connectIntro: ["Connect once, then just send it a photo of a label or a receipt", "or ask what to open tonight"],
+    connectIntro: ["Connect once,", "then just send it a photo of a label or a receipt", "or ask what to open tonight"],
     connectAnother: "Connect another AI",
     examplesFor: (name: string) => `From now on just open a new chat in ${name} and ask, it reaches your cellar by itself (no need to mention this site or connect again)`,
     examples: [

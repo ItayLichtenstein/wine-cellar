@@ -3,7 +3,7 @@ import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { DRINK_STATES } from "@/lib/drink-state";
 import { parseBottleDraft, parseActionDraft } from "@/lib/drafts";
@@ -134,8 +134,11 @@ async function WithData() {
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{t.ai.connectTitle}</h2>
           <p className="text-sm text-muted">
-            <span className="inline-block">{t.ai.connectIntro[0]}</span>{" "}
-            <span className="inline-block">{t.ai.connectIntro[1]}</span>
+            {t.ai.connectIntro.map((part) => (
+              <Fragment key={part}>
+                <span className="inline-block">{part}</span>{" "}
+              </Fragment>
+            ))}
           </p>
           <ConnectAi />
         </section>
