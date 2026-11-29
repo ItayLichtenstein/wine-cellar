@@ -82,7 +82,9 @@ describe("matchingWines", () => {
 describe("labelPreview", () => {
   it("a small JPEG, at most 320px on its long side", async () => {
     const big = await sharp({ create: { width: 900, height: 1200, channels: 3, background: "#884422" } }).webp().toBuffer();
-    const meta = await sharp(Buffer.from((await labelPreview(big))!, "base64")).metadata();
+    const preview = (await labelPreview(big))!;
+    expect(preview.width).toBe(900);
+    const meta = await sharp(Buffer.from(preview.jpeg, "base64")).metadata();
     expect(meta.format).toBe("jpeg");
     expect(Math.max(meta.width!, meta.height!)).toBe(320);
   });

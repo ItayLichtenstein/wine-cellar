@@ -274,7 +274,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
             return draft;
           }
           imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
-          if (saved.preview) shown.push({ who: label, jpeg: saved.preview });
+          if (saved.preview) shown.push({ who: label, jpeg: saved.preview.jpeg });
           const path = saved.path;
           return { ...draft, image: path };
         }),
