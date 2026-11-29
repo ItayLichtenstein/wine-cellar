@@ -155,7 +155,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     {
       title: "Wine details",
       description:
-        "Everything about one wine (or a few): every vintage in the cellar with where each bottle is, readiness and price, its label photo (none, the user's own, or from the web), plus when the household drank it, their notes and rating.",
+        "Everything about one wine (or a few): every vintage in the cellar with where each bottle is, readiness, price and the link saved on its bottles, its label photo (none, the user's own, or from the web), plus when the household drank it, their notes and rating.",
       inputSchema: { query: z.string().min(2).max(100).describe("Winery and/or wine name, e.g. 'Yatir Forest'") },
       annotations: read,
     },
@@ -166,7 +166,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         getFridges(cellarId, db),
         db
           .from("wines")
-          .select("winery, name, grape, country, region, kosher, shape, label_image_path, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, bottles(status, bottle_prices(paid, regular, is_gift)))")
+          .select("winery, name, grape, country, region, kosher, shape, label_image_path, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, bottles(status, link_url, bottle_prices(paid, regular, is_gift)))")
           .eq("cellar_id", cellarId),
       ]);
       const rows = buildRows(bottles, { ...EMPTY_FILTERS, text: query }, "year");
@@ -205,7 +205,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       title: "Suggest bottles to add",
       description:
         "Adds bottles (from a photo of a whole shelf, a label, a receipt or the user's words), each into its place when `places` are given: at once, or as drafts the user approves, by the user's setting; the reply says which." +
-        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, a note, and a label photo from a web page (image_url, with image_match)." +
+        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, a note, a link to the shop or winery page, and a label photo from a web page (image_url, with image_match)." +
         " The reply lists what is still empty.",
       inputSchema: {
         bottles: z
@@ -229,6 +229,12 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               alcohol: z.number().min(0).max(25).optional().describe("% ABV, as on the label"),
               shape: z.enum(["standard", "burgundy"]).optional().describe("burgundy = the wide bottle with sloping shoulders"),
               note: z.string().optional().describe("The user's own note on these bottles (e.g. a gift from Dan)"),
+              link_url: z
+                .string()
+                .max(2048)
+                .regex(/^https?:\/\/\S+$/, "an http(s) address")
+                .optional()
+                .describe("A page for these bottles: the shop they were bought at (e.g. from the receipt) or the winery"),
               image_url: z
                 .string()
                 .optional()

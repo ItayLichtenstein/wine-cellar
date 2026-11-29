@@ -188,6 +188,8 @@ export type WineFacts = {
     alcohol: number | null;
     /** One per bottle still in the cellar. */
     prices: { paid: number | null; regular: number | null; gift: boolean }[];
+    /** The pages saved on its bottles (a shop or the winery), each once. */
+    links: string[];
   }[];
 };
 
@@ -220,6 +222,7 @@ export function formatWineFacts(wines: WineFacts[]): string {
         paid ? `paid ${paid}` : "",
         regular ? `shelf price ${regular}` : "",
         gifts ? `${gifts} a gift` : "",
+        ...v.links.map((l) => `link ${l}`),
       ].filter(Boolean);
       const vEmpty = [
         v.drinkFrom || v.drinkTo ? "" : "drinking window",
@@ -248,7 +251,7 @@ type WineRow = {
     peak_from: number | null;
     peak_to: number | null;
     alcohol: number | null;
-    bottles: { status: string; bottle_prices: unknown }[];
+    bottles: { status: string; link_url?: string | null; bottle_prices: unknown }[];
   }[];
 };
 
@@ -277,6 +280,7 @@ export function toWineFacts(rows: WineRow[]): WineFacts[] {
             const p = one(b.bottle_prices as { paid: number | null; regular: number | null; is_gift: boolean } | null);
             return { paid: p?.paid ?? null, regular: p?.regular ?? null, gift: p?.is_gift ?? false };
           }),
+        links: [...new Set(v.bottles.filter((b) => b.status !== "consumed" && b.link_url).map((b) => b.link_url as string))],
       }))
       .filter((v) => v.prices.length > 0)
       .sort((a, b) => (a.year ?? 0) - (b.year ?? 0)),

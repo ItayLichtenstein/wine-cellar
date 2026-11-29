@@ -58,7 +58,7 @@ export function draftDetails(d: BottleDraft, newWine: boolean): Record<string, s
   const wine = newWine
     ? { grape: d.grape, country: d.country, region: d.region, body: d.body ?? "", kosher: d.kosher ?? "", shape: d.shape ?? "" }
     : {};
-  const rest = { peak_from: d.peakFrom ?? "", peak_to: d.peakTo ?? "", alcohol: d.alcohol ?? "", note: d.note };
+  const rest = { peak_from: d.peakFrom ?? "", peak_to: d.peakTo ?? "", alcohol: d.alcohol ?? "", note: d.note, link_url: d.link ?? "" };
   return Object.fromEntries(Object.entries({ ...wine, ...rest }).filter(([, v]) => v !== ""));
 }
 
