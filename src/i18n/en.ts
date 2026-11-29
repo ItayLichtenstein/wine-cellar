@@ -1040,7 +1040,7 @@ export const en: Dictionary = {
     winery: "Winery",
     name: "Wine name",
     year: "Vintage",
-    yearPlaceholder: "Vintage (empty = any)",
+    yearHint: "Empty = any vintage",
     link: "Link",
     linkPlaceholder: "Link (optional)",
     note: "Note",
