@@ -1,14 +1,13 @@
-import { notFound } from "next/navigation";
+import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
-import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import { FREE_DB_BYTES, FREE_STORAGE_BYTES, megabytes, percentOf } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 import { UsersPanel } from "./users-panel";
 
-export const generateMetadata = pageTitle((t) => t.titles.admin);
+// No page title of its own: the browser tab would tell anyone that the page exists.
 
 /**
  * The app owner's page (spec: "עמוד ניהול", ADR 0011). Numbers, users and
@@ -20,11 +19,7 @@ export default async function AdminPage() {
   const t = await getT();
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-1">
-        <BackLink href="/settings" label={t.settings.title} />
-        <h1 className="text-2xl font-bold">{t.admin.title}</h1>
-        <p className="text-muted">{t.admin.intro}</p>
-      </header>
+      {/* The heading comes with the data: someone who is not an admin sees only "not found". */}
       <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
         <AdminData />
       </Suspense>
@@ -42,7 +37,7 @@ type Overview = Record<
 async function AdminData() {
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_app_admin");
-  if (!isAdmin) notFound();
+  if (!isAdmin) return <NotFoundView />;
 
   const [t, locale, overview, users, actions] = await Promise.all([
     getT(),
@@ -93,6 +88,11 @@ async function AdminData() {
 
   return (
     <>
+      <header className="flex flex-col gap-1">
+        <BackLink href="/settings" label={t.settings.title} />
+        <h1 className="text-2xl font-bold">{a.title}</h1>
+        <p className="text-muted">{a.intro}</p>
+      </header>
       {groups.map((g) => (
         <section key={g.title} className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{g.title}</h2>

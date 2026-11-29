@@ -1,6 +1,6 @@
 import { pageTitle } from "@/i18n/metadata";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { BottleList } from "@/app/bottles/bottle-list";
 import { CellarView } from "@/app/cellar-view";
@@ -34,7 +34,7 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
   const { id } = await params;
   const [friends, t, locale] = await Promise.all([getFriendList(), getT(), getLocale()]);
   const friend = friends.find((f) => f.id === id);
-  if (!friend) notFound();
+  if (!friend) return <NotFoundView />;
 
   const [fridges, loose, all] = await Promise.all([getFridges(id), getLooseBottles(id), getCellarBottles(id, undefined, locale)]);
   const stored = fridges.flatMap((f) => f.shelves.flatMap((s) => s.zones.flatMap((z) => z.bottles))).length;
