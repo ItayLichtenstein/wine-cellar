@@ -619,7 +619,7 @@ export const en: Dictionary = {
     editTitle: "Edit fridge",
     editIntro: ["Bottles in spots that stay don't move,", "and a bottle from a removed spot goes to \"Outside the fridge\""],
     deleteFridge: "Delete the fridge",
-    deleteMoves: (bottles: string) => `${bottles} in the fridge will move to "Outside the fridge", no bottle is deleted`,
+    deleteMoves: (n: number) => (n === 1 ? `The bottle in the fridge will move to "Outside the fridge", it is not deleted` : `The ${n} bottles in the fridge will move to "Outside the fridge", no bottle is deleted`),
     empty: "The fridge is empty",
     deleting: "Deleting…",
     yesDelete: "Yes, delete the fridge",
