@@ -17,7 +17,7 @@ export default async function WinePagePage({ params }: PageProps<"/wines/[id]">)
   const t = await getT();
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
-      <BackLink href="/bottles" label={t.wine.backToList} />
+      <BackLink href="/bottles" label={t.nav.list} />
       <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
         <Wine params={params} />
       </Suspense>
@@ -60,7 +60,9 @@ async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) 
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">
-          {t.wine.vintages} <span className="text-sm font-normal text-muted">({t.wine.inCellarCount(inCellar)})</span>
+          {t.wine.vintages}{" "}
+          {/* One vintage already says its own count right below. */}
+          {wine.vintages.length > 1 && <span className="text-sm font-normal text-muted">({t.wine.inCellarCount(inCellar)})</span>}
         </h2>
         <WineVintages vintages={wine.vintages} />
       </section>

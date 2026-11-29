@@ -51,12 +51,15 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
         <h1 className="text-2xl font-bold" dir={locale === "en" ? "ltr" : "auto"}>
           {friend.title}
         </h1>
-        <p className="text-sm text-muted">
-          <span className="inline-block">
-            {t.home.inFridge(stored)} · {t.friends.viewOnly}
-          </span>{" "}
-          <span className="inline-block">({t.friends.tapToWish})</span>
-        </p>
+        {/* No bottles: "0 bottles", and a hint about tapping one, say nothing. */}
+        {all.length > 0 && (
+          <p className="text-sm text-muted">
+            <span className="inline-block">
+              {t.home.inFridge(stored)} · {t.friends.viewOnly}
+            </span>{" "}
+            <span className="inline-block">({t.friends.tapToWish})</span>
+          </p>
+        )}
       </header>
       {fridges.length === 0 ? (
         <p className="text-muted">{t.friends.noFridge}</p>

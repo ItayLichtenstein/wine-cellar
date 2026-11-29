@@ -11,7 +11,7 @@ export default async function InstallPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-1">
-        <BackLink href="/" label={t.settings.back} />
+        <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.install.title}</h1>
         <p className="text-sm text-muted">{t.install.intro}</p>
       </header>
