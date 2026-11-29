@@ -6,13 +6,15 @@ import { useState } from "react";
 import { inputClass } from "@/app/bottle/details";
 import { ErrorNote } from "@/app/bottle/error-note";
 import { useT } from "@/i18n/provider";
+import { ScoreInput } from "@/components/score-input";
 import { createClient } from "@/lib/supabase/client";
 import type { HistoryEntry } from "@/lib/fridges";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
 /**
- * One line in the history. An editor can fix the date, place and notes.
+ * One line in the history. An editor can fix the date, place, notes and
+ * their own score.
  * Only a rating added from outside the cellar can be deleted: deleting the
  * entry of a bottle we drank would leave that bottle drunk with no history
  * (right after "Cheers!" there's undo for that).
@@ -70,29 +72,32 @@ function EditEntry({ entry: e, onDone }: { entry: HistoryEntry; onDone: () => vo
   const [date, setDate] = useState(e.tastedOn);
   const [place, setPlace] = useState(e.place);
   const [notes, setNotes] = useState(e.notes);
+  const [score, setScore] = useState(""); // "" = keep the current score
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(call: PromiseLike<{ error: unknown }>, failed: string) {
+  async function run(calls: PromiseLike<{ error: unknown }>[], failed: string) {
     setBusy(true);
     setError(null);
-    const { error: e } = await call;
+    const results = await Promise.all(calls);
     setBusy(false);
-    if (e) return setError(failed);
+    if (results.some((r) => r.error)) return setError(failed);
     onDone();
     router.refresh();
   }
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    run(
-      createClient()
-        .from("tastings")
-        .update({ tasted_on: date, place: place.trim() || null, notes: notes.trim() || null })
-        .eq("id", e.id),
-      h.saveFailed,
-    );
+    const supabase = createClient();
+    const calls: PromiseLike<{ error: unknown }>[] = [
+      supabase.from("tastings").update({ tasted_on: date, place: place.trim() || null, notes: notes.trim() || null }).eq("id", e.id),
+    ];
+    // My own score, for the vintage when there is one (as "Cheers!" saves it).
+    if (score !== "" && e.wineId) {
+      calls.push(supabase.rpc("set_rating", { p_wine_id: e.wineId, p_score: Number(score), p_vintage_id: e.vintageId ?? undefined }));
+    }
+    run(calls, h.saveFailed);
   }
 
   return (
@@ -105,6 +110,14 @@ function EditEntry({ entry: e, onDone }: { entry: HistoryEntry; onDone: () => vo
           <span className="text-muted">{h.when}</span>
           <input type="date" value={date} max={today()} onChange={(x) => setDate(x.target.value)} required className={inputClass} />
         </label>
+        {/* Not a <label>: the score control has several buttons of its own. */}
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="flex justify-between gap-2 text-muted">
+            <span>{t.drink.scoreOptional}</span>
+            {e.score !== null && <span>{t.drink.currentScore(e.score.toFixed(1))}</span>}
+          </span>
+          <ScoreInput value={score} onChange={setScore} />
+        </div>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">{h.where}</span>
           <input value={place} onChange={(x) => setPlace(x.target.value)} dir="auto" maxLength={120} placeholder={h.wherePlaceholder} className={inputClass} />
@@ -128,7 +141,7 @@ function EditEntry({ entry: e, onDone }: { entry: HistoryEntry; onDone: () => vo
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => run(createClient().from("tastings").delete().eq("id", e.id), t.bottle.deleteFailed)}
+                  onClick={() => run([createClient().from("tastings").delete().eq("id", e.id)], t.bottle.deleteFailed)}
                   className="rounded-full bg-red-700 px-3 py-1 font-medium text-white disabled:opacity-60 dark:bg-red-500 dark:text-black"
                 >
                   {t.bottle.deleteYes}

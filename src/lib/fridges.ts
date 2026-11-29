@@ -213,6 +213,7 @@ export type HistoryEntry = {
   notes: string;
   score: number | null; // the household's rating of that wine (or vintage), out of 5
   fromCellar: boolean; // a bottle we drank (false: a rating added from outside the cellar)
+  vintageId: string | null;
 };
 
 /** Bottles we drank, newest first. */
@@ -239,6 +240,7 @@ export async function getHistory(cellarId: string, db?: Db): Promise<HistoryEntr
     notes: t.notes ?? "",
     score: shownScore(scores, t.wine_id, t.vintage_id),
     fromCellar: t.bottle_id !== null,
+    vintageId: t.vintage_id,
   }));
 }
 
