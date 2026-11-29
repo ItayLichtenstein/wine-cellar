@@ -719,7 +719,7 @@ export const en: Dictionary = {
     editFridge: "Edit fridge",
     list: "List",
     addBottles: "Add bottles",
-    history: "History & ratings",
+    history: "History and ratings",
     friendCellar: "A friend's cellar",
     ai: "AI",
     addRating: "Add a rating",
