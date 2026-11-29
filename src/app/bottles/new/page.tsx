@@ -20,7 +20,7 @@ export default async function AddBottlesPage({ searchParams }: { searchParams: S
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-1">
-        <BackLink href="/" label={t.settings.back} />
+        <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.bottleForm.addTitle}</h1>
       </header>
       {/* Loads the user's fridges and wines, so it streams in behind Suspense. */}

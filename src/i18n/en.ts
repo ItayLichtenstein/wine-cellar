@@ -12,7 +12,6 @@ export const en: Dictionary = {
   },
   settings: {
     title: "Settings",
-    back: "Fridge",
     loading: "Loading…",
     myName: "My name",
     look: "Look",
@@ -330,7 +329,6 @@ export const en: Dictionary = {
     start: "Let's start →",
     next: "Next →",
     toFridge: "To my fridge →",
-    back: "Fridge",
     steps: {
       welcome: ["Welcome to the cellar", "What's at home, where each bottle is and when to open it, in a short tour of a sample fridge"],
       draw: ["Draw your fridge", "Pick an arrangement for each shelf, like in your own fridge. Try it"],
@@ -399,7 +397,7 @@ export const en: Dictionary = {
     intro: ["The AI sees only your cellar,", "and you decide whether it helps manage it or only suggests"],
     connected: "Connected to the cellar",
     connectTitle: "Connect an AI to the cellar",
-    connectIntro: ["Connect once, then just send it a photo of a label or a receipt", "or ask what to open tonight"],
+    connectIntro: ["Connect once,", "then just send it a photo of a label or a receipt", "or ask what to open tonight"],
     connectAnother: "Connect another AI",
     examplesFor: (name: string) => `From now on just open a new chat in ${name} and ask, it reaches your cellar by itself (no need to mention this site or connect again)`,
     examples: [
@@ -721,7 +719,7 @@ export const en: Dictionary = {
     editFridge: "Edit fridge",
     list: "List",
     addBottles: "Add bottles",
-    history: "History & ratings",
+    history: "History and ratings",
     friendCellar: "A friend's cellar",
     ai: "AI",
     addRating: "Add a rating",
