@@ -158,6 +158,10 @@ export const PLACE_WORDS =
   "When you tell the user where a bottle is, say it as they see the fridge: the shelf, the zone's name in plain words (e.g. \"קדמי\" → the front row, " +
   "\"שכבה עליונה\" → the upper layer) rather than \"zone 2\", and the slot counted from the right (slot 1 = rightmost).";
 
+/** search_cellar shows a short line per vintage; the rest is one call away. */
+export const MORE_DETAILS =
+  "Grape, country, kosher, alcohol, peak years, the price paid and the label photo of a wine, and which of them are still empty: wine_details.";
+
 /**
  * Gemini asks the user to approve each kind of action the first time. That
  * is tiring, and one setting approves them all, so the AI tells the user once.
@@ -166,3 +170,115 @@ export const APPROVE_ALL =
   "If the user had to approve this action in the chat (Gemini asks for each new kind of action), tell them once per chat, in one short line, " +
   "that they can stop these questions: in Gemini's settings, Personalized AI → Connected apps → Wine Cellar (gemini.google.com/customize/connectors), " +
   "choose \"Always allow\" next to \"Write / delete\" and \"Read only\". In other AI apps: the app's settings for the Wine Cellar connector.";
+
+export type WineFacts = {
+  winery: string;
+  name: string;
+  grape: string | null;
+  country: string | null;
+  region: string | null;
+  kosher: "yes" | "no" | "unknown";
+  shape: "standard" | "burgundy";
+  vintages: {
+    year: number | null;
+    drinkFrom: number | null;
+    drinkTo: number | null;
+    peakFrom: number | null;
+    peakTo: number | null;
+    alcohol: number | null;
+    /** One per bottle still in the cellar. */
+    prices: { paid: number | null; regular: number | null; gift: boolean }[];
+  }[];
+};
+
+const range = (from: number | null, to: number | null) => (from && to ? `${from}–${to}` : from ? `from ${from}` : to ? `until ${to}` : "");
+const shekels = (xs: (number | null)[]) => [...new Set(xs.filter((x) => x !== null))].map((x) => `₪${x}`).join("/");
+
+/**
+ * Every detail edit_wine can change, as it is now, and what is still empty,
+ * so the AI reads back what it can write (it could not see grape, kosher,
+ * alcohol, peak or the price paid before) and fills only what is missing.
+ */
+export function formatWineFacts(wines: WineFacts[]): string {
+  if (wines.length === 0) return "";
+  const lines = wines.filter((w) => w.vintages.length > 0).slice(0, 10).flatMap((w) => {
+    const head = [
+      w.grape ? `grape ${w.grape}` : "",
+      [w.country, w.region].filter(Boolean).join(", "),
+      w.kosher === "unknown" ? "" : w.kosher === "yes" ? "kosher" : "not kosher",
+      w.shape === "burgundy" ? "burgundy bottle" : "standard bottle",
+    ].filter(Boolean);
+    const empty = [w.grape ? "" : "grape", w.country || w.region ? "" : "country/region", w.kosher === "unknown" ? "kosher" : ""].filter(Boolean);
+    const vintages = w.vintages.map((v) => {
+      const paid = shekels(v.prices.map((p) => p.paid));
+      const regular = shekels(v.prices.map((p) => p.regular));
+      const gifts = v.prices.filter((p) => p.gift).length;
+      const parts = [
+        range(v.drinkFrom, v.drinkTo) ? `window ${range(v.drinkFrom, v.drinkTo)}` : "",
+        range(v.peakFrom, v.peakTo) ? `peak ${range(v.peakFrom, v.peakTo)}` : "",
+        v.alcohol ? `${v.alcohol}%` : "",
+        paid ? `paid ${paid}` : "",
+        regular ? `shelf price ${regular}` : "",
+        gifts ? `${gifts} a gift` : "",
+      ].filter(Boolean);
+      const vEmpty = [
+        v.drinkFrom || v.drinkTo ? "" : "drinking window",
+        v.alcohol ? "" : "alcohol %",
+        paid || gifts ? "" : "price paid",
+      ].filter(Boolean);
+      return `  ${v.year ?? "NV"}: ${parts.join(" · ") || "nothing recorded"}${vEmpty.length ? ` (empty: ${vEmpty.join(", ")})` : ""}`;
+    });
+    return [`${w.winery} – ${w.name}: ${head.join(" · ")}${empty.length ? ` (empty: ${empty.join(", ")})` : ""}`, ...vintages];
+  });
+  return ["", "Details (what edit_wine can change; peak and bottle shape are optional):", ...lines].join("\n");
+}
+
+type WineRow = {
+  winery: string;
+  name: string;
+  grape: string | null;
+  country: string | null;
+  region: string | null;
+  kosher: "yes" | "no" | "unknown";
+  shape: "standard" | "burgundy";
+  wine_vintages: {
+    year: number | null;
+    drink_from: number | null;
+    drink_to: number | null;
+    peak_from: number | null;
+    peak_to: number | null;
+    alcohol: number | null;
+    bottles: { status: string; bottle_prices: unknown }[];
+  }[];
+};
+
+/** The database rows (wine → vintages → bottles → price) as WineFacts, keeping only vintages with bottles in the cellar. */
+export function toWineFacts(rows: WineRow[]): WineFacts[] {
+  const one = <T,>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
+  return rows.map((w) => ({
+    winery: w.winery,
+    name: w.name,
+    grape: w.grape,
+    country: w.country,
+    region: w.region,
+    kosher: w.kosher,
+    shape: w.shape,
+    vintages: w.wine_vintages
+      .map((v) => ({
+        year: v.year,
+        drinkFrom: v.drink_from,
+        drinkTo: v.drink_to,
+        peakFrom: v.peak_from,
+        peakTo: v.peak_to,
+        alcohol: v.alcohol,
+        prices: v.bottles
+          .filter((b) => b.status !== "consumed")
+          .map((b) => {
+            const p = one(b.bottle_prices as { paid: number | null; regular: number | null; is_gift: boolean } | null);
+            return { paid: p?.paid ?? null, regular: p?.regular ?? null, gift: p?.is_gift ?? false };
+          }),
+      }))
+      .filter((v) => v.prices.length > 0)
+      .sort((a, b) => (a.year ?? 0) - (b.year ?? 0)),
+  }));
+}

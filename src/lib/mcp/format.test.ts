@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListBottle, ListRow } from "../bottle-list";
-import { formatHistory, formatRows, formatWineDetails, reportGaps, optionalLeft } from "./format";
+import { formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts } from "./format";
 
 const bottle = (over: Partial<ListBottle> = {}): ListBottle => ({
   id: "b", status: "stored", vintageId: "v", winery: "Yatir", name: "Forest", type: "red", year: 2019,
@@ -110,5 +110,35 @@ describe("optionalLeft", () => {
   it("names what is still empty, and says nothing when all is filled", () => {
     expect(optionalLeft("Kitchen", ["model"])).toContain("Kitchen: optional and still empty – model.");
     expect(optionalLeft("Kitchen", [])).toBe("");
+  });
+});
+
+describe("formatWineFacts", () => {
+  const wine = {
+    winery: "Yatir", name: "Forest", grape: "Cabernet", country: "Israel", region: "Judean Hills", kosher: "yes" as const, shape: "standard" as const,
+    wine_vintages: [
+      { year: 2019, drink_from: 2021, drink_to: 2027, peak_from: 2023, peak_to: 2025, alcohol: 14, bottles: [{ status: "stored", bottle_prices: { paid: 150, regular: 180, is_gift: false } }] },
+      { year: 2018, drink_from: null, drink_to: null, peak_from: null, peak_to: null, alcohol: null, bottles: [{ status: "consumed", bottle_prices: null }] },
+    ],
+  };
+  it("shows every detail edit_wine can change, the price paid apart from the shelf price", () => {
+    const out = formatWineFacts(toWineFacts([wine]));
+    expect(out).toContain("Yatir – Forest: grape Cabernet · Israel, Judean Hills · kosher · standard bottle");
+    expect(out).toContain("2019: window 2021–2027 · peak 2023–2025 · 14% · paid ₪150 · shelf price ₪180");
+    expect(out).not.toContain("empty");
+  });
+  it("leaves out vintages that were all drunk", () => {
+    expect(formatWineFacts(toWineFacts([wine]))).not.toContain("2018");
+  });
+  it("names what is still empty, so the AI fills only that", () => {
+    const bare = { ...wine, grape: null, country: null, region: null, kosher: "unknown" as const,
+      wine_vintages: [{ ...wine.wine_vintages[1], year: 2020, bottles: [{ status: "stored", bottle_prices: [] }] }] };
+    const out = formatWineFacts(toWineFacts([bare]));
+    expect(out).toContain("(empty: grape, country/region, kosher)");
+    expect(out).toContain("2020: nothing recorded (empty: drinking window, alcohol %, price paid)");
+  });
+  it("a gift has no price to ask for", () => {
+    const gift = { ...wine, wine_vintages: [{ ...wine.wine_vintages[0], bottles: [{ status: "stored", bottle_prices: { paid: null, regular: null, is_gift: true } }] }] };
+    expect(formatWineFacts(toWineFacts([gift]))).not.toContain("price paid");
   });
 });
