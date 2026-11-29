@@ -387,7 +387,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
           <span className="inline-block">
             {f.leaving(leaving)}
           </span>{" "}
-          <span className="inline-block">{f.noneDeleted}</span>
+          <span className="inline-block">{f.noneDeleted(leaving)}</span>
         </p>
       )}
 

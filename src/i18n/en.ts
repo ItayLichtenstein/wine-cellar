@@ -654,7 +654,7 @@ export const en: Dictionary = {
     total: (n: number) => `Room for ${n} bottles in all`,
     perMakerShort: (n: number) => ` (the maker says ${n})`,
     leaving: (n: number) => `${n === 1 ? "1 bottle moves" : `${n} bottles move`} to "Outside the fridge",`,
-    noneDeleted: "no bottle is deleted and you can place them again later",
+    noneDeleted: (n: number) => `no bottle is deleted and you can place ${n === 1 ? "it" : "them"} again later`,
     saving: "Saving…",
     yesSave: "Yes, save and move them out",
     save: "Save the fridge",
