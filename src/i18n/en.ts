@@ -666,7 +666,7 @@ export const en: Dictionary = {
   guest: {
     badLink1: "This link isn't valid,",
     badLink2: "the cellar's owners may have turned it off or made a new one",
-    toApp: "To Wine Cellar",
+    toHome: "To the home page",
     inFridge: (n: number) => `${n === 1 ? "1 bottle" : `${n} bottles`} in the fridge · view only`,
     noFridge: "No fridge here yet",
     type: "Type",
