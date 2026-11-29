@@ -93,7 +93,9 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
   return (
     <>
       <h2 className="text-xl font-bold">
-        {t.drink.title(d.name, String(d.year ?? "NV"))}
+        {/* U+2068/U+2069 isolate the name (like dir="auto" inside a string), so a
+            Hebrew name in English, or the reverse, keeps the year after it. */}
+        {t.drink.title(`\u2068${d.name}\u2069`, String(d.year ?? "NV"))}
       </h2>
 
       <label className="flex flex-col gap-1 text-sm">
