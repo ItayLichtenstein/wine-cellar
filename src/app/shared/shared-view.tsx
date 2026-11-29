@@ -46,7 +46,7 @@ export function SharedView() {
           <span className="inline-block">{t.guest.badLink2}</span>
         </p>
         <Link href="/" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white dark:text-black">
-          {t.guest.toApp}
+          {t.guest.toHome}
         </Link>
       </div>
     );
