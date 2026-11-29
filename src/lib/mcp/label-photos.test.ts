@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { formatLabelPhotos, labelKind, missingNote, savedNote } from "./label-photos";
+import sharp from "sharp";
+import { CHECK_SAVED, formatLabelPhotos, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { labelPreview } from "../web-image";
 
 const site = "https://cellar.example";
 
@@ -50,5 +52,41 @@ describe("formatLabelPhotos", () => {
   });
   it("says nothing when no wine matches", () => {
     expect(formatLabelPhotos(wines, "zzz", site)).toBe("");
+  });
+});
+
+describe("withLabels", () => {
+  const reply = { content: [{ type: "text" as const, text: "Saved." }] };
+  it("adds what to check, then each label's name and image after the text", () => {
+    const out = withLabels(reply, [{ who: "Yatir – Forest", jpeg: "AAA" }], CHECK_SAVED);
+    expect(out.content.map((c) => c.type)).toEqual(["text", "text", "text", "image"]);
+    expect(out.content[1]).toMatchObject({ text: CHECK_SAVED });
+    expect(out.content[3]).toEqual({ type: "image", data: "AAA", mimeType: "image/jpeg" });
+  });
+  it("leaves the reply as it is without photos", () => {
+    expect(withLabels(reply, [], CHECK_SAVED)).toBe(reply);
+  });
+  it("tells the AI to look and to replace a bad photo", () => {
+    expect(CHECK_SAVED).toContain("crooked");
+    expect(CHECK_SAVED).toContain("set_label_photo");
+  });
+});
+
+describe("matchingWines", () => {
+  it("matches winery and name together, ignoring case", () => {
+    const wines = [{ winery: "Yatir", name: "Forest" }, { winery: "Galil", name: "Alon" }];
+    expect(matchingWines(wines, "yatir forest")).toEqual([wines[0]]);
+  });
+});
+
+describe("labelPreview", () => {
+  it("a small JPEG, at most 320px on its long side", async () => {
+    const big = await sharp({ create: { width: 900, height: 1200, channels: 3, background: "#884422" } }).webp().toBuffer();
+    const meta = await sharp(Buffer.from((await labelPreview(big))!, "base64")).metadata();
+    expect(meta.format).toBe("jpeg");
+    expect(Math.max(meta.width!, meta.height!)).toBe(320);
+  });
+  it("null for something that is not an image", async () => {
+    expect(await labelPreview(Buffer.from("not an image"))).toBeNull();
   });
 });

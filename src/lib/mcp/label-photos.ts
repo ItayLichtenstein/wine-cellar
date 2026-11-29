@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { LABEL_BUCKET } from "../label-image";
-import { fetchLabelImage } from "../web-image";
+import { fetchLabelImage, labelPreview } from "../web-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -22,7 +22,10 @@ export const imageMatchSchema = z
 /** Where the user can see every wine without a photo, and replace a web photo with their own. */
 export const labelsPage = (siteUrl: string) => `${siteUrl}/labels`;
 
-export type SavedLabel = { ok: true; path: string } | { ok: false; reason: string };
+/** A label as the AI sees it: who it belongs to and a small JPEG (base64). */
+export type ShownLabel = { who: string; jpeg: string };
+
+export type SavedLabel = { ok: true; path: string; preview: string | null } | { ok: false; reason: string };
 
 /** Fetches the photo from the link and stores it in the cellar's folder as `web-<uuid>.webp`. */
 export async function saveWebLabel(db: Db, cellarId: string, link: string, match: ImageMatch): Promise<SavedLabel> {
@@ -31,8 +34,51 @@ export async function saveWebLabel(db: Db, cellarId: string, link: string, match
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
   const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
-  return error ? { ok: false, reason: "storage error" } : { ok: true, path };
+  return error ? { ok: false, reason: "storage error" } : { ok: true, path, preview: await labelPreview(img.webp) };
 }
+
+/** Each wine's current label photo, small, for wine_details (at most `max`, skipping wines without one). */
+export async function loadLabels(db: Db, wines: { winery: string; name: string; label_image_path: string | null }[], max = 6): Promise<ShownLabel[]> {
+  const withPhoto = wines.filter((w) => w.label_image_path).slice(0, max);
+  const shown = await Promise.all(
+    withPhoto.map(async (w) => {
+      const { data } = await db.storage.from(LABEL_BUCKET).download(w.label_image_path!);
+      const jpeg = data ? await labelPreview(Buffer.from(await data.arrayBuffer())) : null;
+      return jpeg ? { who: `${w.winery} – ${w.name}`, jpeg } : null;
+    }),
+  );
+  return shown.filter((s) => s !== null);
+}
+
+/**
+ * The tool reply with the label photos after its text, so the AI sees what
+ * the user will see (MCP image content). `intro` says what to look for.
+ */
+export function withLabels(reply: { content: { type: "text"; text: string }[] }, shown: ShownLabel[], intro: string) {
+  if (shown.length === 0) return reply;
+  return {
+    content: [
+      ...reply.content,
+      { type: "text" as const, text: intro },
+      ...shown.flatMap((s) => [
+        { type: "text" as const, text: s.who },
+        { type: "image" as const, data: s.jpeg, mimeType: "image/jpeg" },
+      ]),
+    ],
+  };
+}
+
+/** What the AI checks in a label it just saved. */
+export const CHECK_SAVED =
+  "Below is each label photo you saved, as the app now shows it. Look at every one before telling the user it is done: if it shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, replace it with set_label_photo and another link.";
+
+/** The same for drafts, which set_label_photo cannot reach yet. */
+export const CHECK_DRAFT =
+  "Below is each label photo you saved with the drafts, as the app will show it. If one shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, say so: after the user approves, replace it with set_label_photo and another link.";
+
+/** What the AI checks in labels already in the cellar. */
+export const CHECK_EXISTING =
+  "The label photos in the cellar now, as the app shows them. If one shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, offer to replace it (set_label_photo).";
 
 /** One line for the tool reply about a saved photo: what to tell the user when it is not an exact match. */
 export function savedNote(who: string, match: ImageMatch, siteUrl: string): string {
@@ -62,10 +108,15 @@ export function labelKind(path: string | null): "none" | "own" | "web" {
   return !path ? "none" : path.includes("/web-") ? "web" : "own";
 }
 
+/** The wines whose "winery name" contains the query (as wine_details searches). */
+export function matchingWines<W extends { winery: string; name: string }>(wines: W[], query: string): W[] {
+  const q = query.trim().toLowerCase();
+  return wines.filter((w) => `${w.winery} ${w.name}`.toLowerCase().includes(q));
+}
+
 /** A line per matching wine for wine_details, so the AI knows which photos exist and where they came from. */
 export function formatLabelPhotos(wines: { winery: string; name: string; label_image_path: string | null }[], query: string, siteUrl: string): string {
-  const q = query.trim().toLowerCase();
-  const hits = wines.filter((w) => `${w.winery} ${w.name}`.toLowerCase().includes(q));
+  const hits = matchingWines(wines, query);
   if (hits.length === 0) return "";
   const say = { none: "none yet (set_label_photo, or the user takes it at " + labelsPage(siteUrl) + ")", own: "the user's own photo", web: "from the web (found by an AI; may be another vintage)" };
   return ["", "Label photo:", ...hits.slice(0, 10).map((w) => `${w.winery} – ${w.name}: ${say[labelKind(w.label_image_path)]}`)].join("\n");

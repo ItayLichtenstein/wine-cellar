@@ -1,5 +1,5 @@
 import { DRINK_WINDOW_SOURCES, LABEL_SOURCES } from "../drink-window-sources";
-import { countMissing, formatLabelPhotos, imageMatchSchema, missingNote, savedNote, saveWebLabel } from "./label-photos";
+import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, matchingWines, missingNote, savedNote, saveWebLabel, withLabels, type ShownLabel } from "./label-photos";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
@@ -167,7 +167,8 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         db.from("wines").select("winery, name, label_image_path").eq("cellar_id", cellarId),
       ]);
       const rows = buildRows(bottles, { ...EMPTY_FILTERS, text: query }, "year");
-      return text(formatWineDetails(rows, history, query, bottlePlaces(fridges)) + (rows.length ? formatLabelPhotos(wines ?? [], query, siteUrl) + `\n\n${PLACE_WORDS}` : ""));
+      const reply = text(formatWineDetails(rows, history, query, bottlePlaces(fridges)) + (rows.length ? formatLabelPhotos(wines ?? [], query, siteUrl) + `\n\n${PLACE_WORDS}` : ""));
+      return rows.length ? withLabels(reply, await loadLabels(db, matchingWines(wines ?? [], query)), CHECK_EXISTING) : reply;
     },
   );
 
@@ -257,6 +258,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       // Label photos from links: fetched and stored before the drafts, so a
       // draft only ever points at a photo that really exists.
       const imageNotes: string[] = [];
+      const shown: ShownLabel[] = [];
       const good = await Promise.all(
         parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft }) => {
           const link = bottles[i].image_url?.trim();
@@ -268,6 +270,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
             return draft;
           }
           imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
+          if (saved.preview) shown.push({ who: label, jpeg: saved.preview });
           const path = saved.path;
           return { ...draft, image: path };
         }),
@@ -289,7 +292,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           }
           lines.push(`${d.winery} – ${d.name}: added ${r.bottleIds.length} bottle(s), ${r.placed} in the requested place(s)${r.placed < r.bottleIds.length ? ", the rest outside the fridge" + (d.places.length > r.placed ? " (a place you gave does not exist, is taken, or names no fridge: check fridge_layout and move them with suggest_move)" : "") : ""}.`);
         }
-        return text(
+        return withLabels(text(
           [
             "Added at once (the user lets you make changes yourself).",
             APPROVE_ALL,
@@ -304,7 +307,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           ]
             .filter(Boolean)
             .join("\n"),
-        );
+        ), shown, CHECK_SAVED);
       }
       if (good.length > 0) {
         const { error } = await db
@@ -317,7 +320,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           };
         }
       }
-      return text(
+      return withLabels(text(
         [
           good.length
             ? `Not added yet: the user set you to suggest only, so ${good.length} draft(s) are waiting for their approval at ${siteUrl}/ai. Say so; never claim they were added.`
@@ -332,7 +335,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         ]
           .filter(Boolean)
           .join("\n"),
-      );
+      ), good.length ? shown : [], CHECK_DRAFT);
     },
   );
 
