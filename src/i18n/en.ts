@@ -237,7 +237,7 @@ export const en: Dictionary = {
     inTransit: "On the way",
     pickPlaces: (picked: number, total: number) => `Tap free places (${picked} of ${total} picked)`,
     tapAgain: "and tap again to undo",
-    leftOver: (n: number) => `${n} not placed will be saved as "outside the fridge"`,
+    leftOver: (n: number) => (n === 1 ? `A bottle not placed will be saved as "outside the fridge"` : `${n} not placed will be saved as "outside the fridge"`),
     clearPicks: "Clear the picks",
     saveLabel: (n: number, dest: "fridge" | "unplaced" | "in_transit") => {
       const what = n > 1 ? `${n} bottles` : "bottle";

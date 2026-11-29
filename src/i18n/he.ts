@@ -242,7 +242,7 @@ export const he = {
     inTransit: "בדרך אלינו",
     pickPlaces: (picked: number, total: number) => `לחצו על מקומות פנויים (נבחרו ${picked} מתוך ${total})`,
     tapAgain: "ולחיצה נוספת מבטלת",
-    leftOver: (n: number) => `${n} שלא ישובצו יישמרו כ"מחוץ למקרר"`,
+    leftOver: (n: number) => (n === 1 ? `בקבוק שלא ישובץ יישמר כ"מחוץ למקרר"` : `${n} שלא ישובצו יישמרו כ"מחוץ למקרר"`),
     clearPicks: "ניקוי הבחירה",
     saveLabel: (n: number, dest: "fridge" | "unplaced" | "in_transit") => {
       const what = n > 1 ? `${n} בקבוקים` : "בקבוק";
