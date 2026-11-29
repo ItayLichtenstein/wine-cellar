@@ -6,6 +6,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getWineNames } from "@/lib/fridges";
 import { ImportFlow } from "./import-flow";
 import { UndoImport } from "./undo-import";
 
@@ -38,7 +39,7 @@ async function WithData({ searchParams }: { searchParams: Promise<{ undone?: str
   const supabase = await createClient();
   const [bottles, wines, imports, fridges] = await Promise.all([
     supabase.from("bottles").select("id", { count: "exact", head: true }).eq("cellar_id", user.cellarId).neq("status", "consumed"),
-    supabase.from("wines").select("winery, name").eq("cellar_id", user.cellarId),
+    getWineNames(user.cellarId),
     supabase
       .from("imports")
       .select("file_hash, bottles, created_at, undone_at")
@@ -67,7 +68,8 @@ async function WithData({ searchParams }: { searchParams: Promise<{ undone?: str
         key={lastUndo}
         bottlesInCellar={bottles.count ?? 0}
         hasFridge={(fridges.count ?? 0) > 0}
-        wineKeys={(wines.data ?? []).map((w) => `${w.winery.toLowerCase()}\u0000${w.name.toLowerCase()}`)}
+        // Only wines with bottles in the cellar now are "already in the cellar".
+        wineKeys={wines.filter((w) => w.inCellar).map((w) => `${w.winery.toLowerCase()}\u0000${w.name.toLowerCase()}`)}
         importedHashes={list.filter((i) => !i.undone_at && i.file_hash).map((i) => i.file_hash as string)}
       />
       {undoable && (

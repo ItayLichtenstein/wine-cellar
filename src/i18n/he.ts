@@ -70,7 +70,7 @@ export const he = {
       allDone: "סיימתם את הצעדים הראשונים",
       fridge: "להגדיר מקרר",
       bottle: "להוסיף בקבוק ראשון",
-      people: "להזמין בן בית או חבר",
+      people: "להזמין שותף או חבר",
       go: "←",
       moreHelp: "יש גם",
       guide: "מדריך קצר",
@@ -88,7 +88,7 @@ export const he = {
     cancel: "ביטול",
     noRoom: "אין שם מקום, בחרו מקום אחר",
     moveFailed: "ההזזה לא הצליחה, נסו שוב",
-    showLabels: "הצג תוויות",
+    showLabels: "הצגת תוויות",
     fridges: "המקררים",
     placesTaken: (n: number, of: number) => `${n} מתוך ${of} מקומות`,
     outside: "מחוץ למקרר",
@@ -240,10 +240,16 @@ export const he = {
     inFridge: "במקרר",
     outside: "מחוץ למקרר",
     inTransit: "בדרך אלינו",
-    pickPlaces: (picked: number, total: number) => `לחצו על מקומות פנויים (נבחרו ${picked} מתוך ${total})`,
+    pickPlaces: (picked: number, total: number) => (total === 1 ? "בחרו מקום פנוי," : `בחרו מקומות פנויים (נבחרו ${picked} מתוך ${total})`),
     tapAgain: "ולחיצה נוספת מבטלת",
     leftOver: (n: number) => (n === 1 ? `בקבוק שלא ישובץ יישמר כ"מחוץ למקרר"` : `${n} שלא ישובצו יישמרו כ"מחוץ למקרר"`),
     clearPicks: "ניקוי הבחירה",
+    outsideAsk: (n: number, all: boolean) =>
+      all
+        ? n === 1 ? "הבקבוק יישמר מחוץ למקרר, כי לא נבחר לו מקום" : `${n} הבקבוקים יישמרו מחוץ למקרר, כי לא נבחר להם מקום`
+        : n === 1 ? "בקבוק אחד יישמר מחוץ למקרר, כי לא נבחר לו מקום" : `${n} בקבוקים יישמרו מחוץ למקרר, כי לא נבחר להם מקום`,
+    outsideYes: "לשמור ככה",
+    outsideNo: "לבחור מקום",
     saveLabel: (n: number, dest: "fridge" | "unplaced" | "in_transit") => {
       const what = n > 1 ? `${n} בקבוקים` : "בקבוק";
       const where = { fridge: "למקרר", unplaced: "מחוץ למקרר", in_transit: "כ״בדרך אלינו״" }[dest];
@@ -1044,6 +1050,7 @@ export const he = {
     empty: "עוד אין יינות במרתף",
   },
   wishlist: {
+    alreadyThere: "היין הזה כבר ב־Wishlist",
     intro: ["יינות שרוצים לקנות או לטעום.", "מוסיפים כאן, או מסמנים ״לקנות שוב״ כששותים בקבוק"],
     badYear: "שנת בציר לא תקינה",
     badLink: "הקישור צריך להתחיל ב־https://",
