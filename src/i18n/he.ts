@@ -506,7 +506,7 @@ export const he = {
     changeWishlistRemoved: "הסיר מרשימת המשאלות",
     changeTasteEdited: "תיקן יין ששתיתם",
     changeLabel: "שם תמונת תווית מהאינטרנט",
-    undo: "ביטול הפעולה",
+    undo: "ביטול",
     undone: "בוטל ✓",
     undoFailed: "אי אפשר לבטל, אולי הבקבוק כבר השתנה",
     disconnect: "ניתוק",
