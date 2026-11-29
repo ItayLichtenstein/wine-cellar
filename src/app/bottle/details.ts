@@ -8,7 +8,10 @@ export type WineType = Database["public"]["Enums"]["wine_type"];
 /** Everything the bottle card shows, flattened from wine → vintage → bottle. */
 export type BottleDetails = {
   id: string;
-  status: string;
+  status: Database["public"]["Enums"]["bottle_status"];
+  /** Where it stands now, so "Undo" after drinking can put it back. */
+  zoneId: string | null;
+  slot: number | null;
   wineId: string;
   vintageId: string;
   winery: string;
@@ -71,7 +74,7 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
   const { data: b, error } = await supabase
     .from("bottles")
     .select(
-      "id, status, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, alcohol, window_source, wine_id, critic_scores(critic, score), wines(winery, name, type, grape, country, region, kosher, shape, body, cellar_id, label_image_path))",
+      "id, status, zone_id, slot, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, alcohol, window_source, wine_id, critic_scores(critic, score), wines(winery, name, type, grape, country, region, kosher, shape, body, cellar_id, label_image_path))",
     )
     .eq("id", bottleId)
     .single();
@@ -110,6 +113,8 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
   return {
     id: b.id,
     status: b.status,
+    zoneId: b.zone_id,
+    slot: b.slot,
     wineId: v.wine_id,
     vintageId: v.id,
     winery: v.wines?.winery ?? "",

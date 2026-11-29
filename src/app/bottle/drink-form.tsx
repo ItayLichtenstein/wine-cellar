@@ -6,6 +6,7 @@ import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { inputClass, type BottleDetails } from "./details";
 import { ErrorNote } from "./error-note";
+import { offerDrinkUndo } from "@/components/undo-drink-bar";
 
 // Local date, not UTC: after midnight in Israel, toISOString() still says "yesterday".
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -45,7 +46,7 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
     setError(null);
     const supabase = createClient();
 
-    const { error: drinkError } = await supabase.rpc("drink_bottle", {
+    const { data: tastingId, error: drinkError } = await supabase.rpc("drink_bottle", {
       p_bottle_id: d.id,
       p_tasted_on: date,
       p_notes: notes.trim() || undefined,
@@ -55,6 +56,8 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
       setError(t.drink.saveFailed);
       return;
     }
+    // A few seconds of "Undo", in case "Cheers!" was pressed by mistake.
+    offerDrinkUndo({ tastingId, status: d.status, zoneId: d.zoneId, slot: d.slot });
 
     // "לקנות שוב" puts the wine on the wishlist (this vintage).
     if (buyAgain) {

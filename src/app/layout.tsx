@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Heebo } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
+import { UndoDrinkBar } from "@/components/undo-drink-bar";
 import { I18nProvider } from "@/i18n/provider";
 import { getLocale, getT } from "@/i18n/server";
 import "./globals.css";
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <WithLocale>
             {children}
+            <UndoDrinkBar />
             <BottomNav />
           </WithLocale>
         </Suspense>
