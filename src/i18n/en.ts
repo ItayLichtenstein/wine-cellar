@@ -1047,7 +1047,6 @@ export const en: Dictionary = {
     add: "Add",
   },
   wine: {
-    backToList: "The list",
     vintages: "Vintages",
     inCellarCount: (n: number) => `${n} in the cellar`,
     scores: "Scores",
