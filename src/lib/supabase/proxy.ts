@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./env";
+import { LOCALE_COOKIE, languageFromLink } from "@/i18n/locales";
 
 // Pages anyone may open without signing in.
 // /dev-login guards itself (404 outside local development).
@@ -14,6 +15,7 @@ function isPublic(path: string) {
  * Runs before every page (called from src/proxy.ts):
  * 1. Refreshes the login session and writes fresh cookies.
  * 2. Sends signed-out visitors to /login, and signed-in ones away from it.
+ * 3. A ?lang=en link sets the language for a first visit (see languageFromLink).
  *
  * Step 2 is for convenience only. The real protection is RLS in the
  * database: even without this redirect, a signed-out visitor gets no data.
@@ -21,6 +23,17 @@ function isPublic(path: string) {
  * see CVE-2025-29927 in docs/security.md.)
  */
 export async function updateSession(request: NextRequest) {
+  const lang = languageFromLink(request.nextUrl.searchParams.get("lang"), request.cookies.get(LOCALE_COOKIE)?.value);
+  // This very request already renders in the link's language.
+  if (lang) request.cookies.set(LOCALE_COOKIE, lang);
+  const response = await routeSession(request);
+  // Same cookie and lifetime as setLanguage (src/i18n/actions.ts). Set on a
+  // redirect too, so the login page a link leads to is already in that language.
+  if (lang) response.cookies.set(LOCALE_COOKIE, lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  return response;
+}
+
+async function routeSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {

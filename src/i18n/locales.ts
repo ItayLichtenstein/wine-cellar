@@ -24,3 +24,13 @@ export function dirOf(locale: Locale): "rtl" | "ltr" {
 export function intlTag(locale: Locale): string {
   return locale === "he" ? "he-IL" : "en-GB";
 }
+
+/**
+ * A link like /?lang=en picks the language for a first visit (a link on
+ * GitHub opens in English). Someone who already chose a language keeps it:
+ * returns the language to remember, or null when there is nothing to do.
+ */
+export function languageFromLink(param: string | null, saved: string | undefined): Locale | null {
+  if (isLocale(saved) || !isLocale(param)) return null;
+  return param;
+}
