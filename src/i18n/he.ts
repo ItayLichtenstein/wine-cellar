@@ -88,7 +88,7 @@ export const he = {
     cancel: "ביטול",
     noRoom: "אין שם מקום, בחרו מקום אחר",
     moveFailed: "ההזזה לא הצליחה, נסו שוב",
-    showLabels: "הצג תוויות",
+    showLabels: "הצגת תוויות",
     fridges: "המקררים",
     placesTaken: (n: number, of: number) => `${n} מתוך ${of} מקומות`,
     outside: "מחוץ למקרר",
