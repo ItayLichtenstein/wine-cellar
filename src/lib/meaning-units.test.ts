@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meaningUnits } from "./meaning-units";
+import { meaningUnits, quotedParts } from "./meaning-units";
 
 describe("meaningUnits", () => {
   it("splits after commas and periods, keeping the punctuation", () => {
@@ -29,5 +29,20 @@ describe("meaningUnits", () => {
 
   it("returns one unit when there is nothing to split", () => {
     expect(meaningUnits("Tap a bottle")).toEqual(["Tap a bottle"]);
+  });
+});
+
+describe("quotedParts", () => {
+  it("marks quoted button names", () => {
+    expect(quotedParts('לוחצים "הצגת עוד" ובוחרים "הוספה למסך הבית"')).toEqual([
+      { text: "לוחצים ", quoted: false },
+      { text: '"הצגת עוד"', quoted: true },
+      { text: " ובוחרים ", quoted: false },
+      { text: '"הוספה למסך הבית"', quoted: true },
+    ]);
+  });
+
+  it("glues a menu sign to the word before it", () => {
+    expect(quotedParts("הוא בתפריט ⋯")).toEqual([{ text: "הוא בתפריט\u00a0⋯", quoted: false }]);
   });
 });
