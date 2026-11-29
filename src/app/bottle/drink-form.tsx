@@ -109,8 +109,9 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
       </label>
 
       <fieldset className="flex flex-col gap-2 text-sm">
-        <legend className="mb-1 text-muted">
-          {t.drink.scoreOptional}
+        <legend className="mb-1 flex w-full justify-between gap-2 text-muted">
+          <span>{t.drink.scoreOptional}</span>
+          {current ? <span>{t.drink.currentScore(Number(current).toFixed(1))}</span> : null}
         </legend>
         {separate ? (
           d.members.map((m) => (
@@ -118,11 +119,11 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
               <span dir="auto" className="font-medium">
                 {m.name}
               </span>
-              <ScoreInput value={scores[m.id] ?? ""} onChange={(v) => setScores((s) => ({ ...s, [m.id]: v }))} label={t.drink.scoreOf(m.name)} saved={ownScore(m.id) ? String(ownScore(m.id)) : undefined} />
+              <ScoreInput value={scores[m.id] ?? ""} onChange={(v) => setScores((s) => ({ ...s, [m.id]: v }))} label={t.drink.scoreOf(m.name)} />
             </div>
           ))
         ) : (
-          <ScoreInput value={score} onChange={setScore} saved={current ? String(current) : undefined} />
+          <ScoreInput value={score} onChange={setScore} />
         )}
         {canSplit && (
           <label className="flex items-center gap-2">
