@@ -86,8 +86,11 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
         {shown.map((p) => {
           const a = p.action;
           const wine = (
-            <span dir="auto">
-              {a.winery} – {a.name} <span className="text-muted">{a.year ?? "NV"}</span>
+            <span>
+              <span dir="auto">
+                {a.winery} – {a.name}
+              </span>{" "}
+              <span className="text-muted">{a.year ?? "NV"}</span>
             </span>
           );
           const problem = !p.bottle ? ai.noBottle : a.kind === "move" && !p.target ? ai.badTarget : null;

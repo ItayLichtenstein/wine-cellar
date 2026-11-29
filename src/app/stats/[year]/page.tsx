@@ -95,8 +95,8 @@ async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"
           <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
             {s.openingNextYear.map((o) => (
               <li key={`${o.title}${o.year}`} className="flex items-baseline justify-between gap-2 px-4 py-2">
-                <span dir="auto">
-                  {o.title} <span className="text-muted">{o.year ?? "NV"}</span>
+                <span>
+                  <span dir="auto">{o.title}</span> <span className="text-muted">{o.year ?? "NV"}</span>
                 </span>
                 {o.count > 1 && (
                   <span className="text-sm text-muted" dir="ltr">

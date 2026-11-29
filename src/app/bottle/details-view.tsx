@@ -41,7 +41,7 @@ export function DetailsView({
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{d.winery}</p>
         <h2 className="text-2xl font-bold">
-          {d.name} <span className="font-normal text-muted">{d.year ?? "NV"}</span>
+          <span dir="auto">{d.name}</span> <span className="font-normal text-muted">{d.year ?? "NV"}</span>
         </h2>
       </header>
 
