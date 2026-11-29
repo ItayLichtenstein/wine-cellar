@@ -23,8 +23,13 @@ const ITEMS = [
 /** Pages reached through "More": while on one, "More" is the active tab. */
 const UNDER_MORE = ["/more", "/history", "/ai", "/guide", "/sharing", "/settings", "/install"];
 
-/** Setting up or editing a fridge belongs to the fridge tab, wherever it was opened from. */
-const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWith("/fridges");
+/**
+ * Setting up a fridge and adding bottles belong to the fridge tab, wherever
+ * they were opened from; a wine's page belongs to the list. Same as where
+ * each page's back link leads.
+ */
+const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWith("/fridges") || pathname.startsWith("/bottles/new");
+const isListPage = (pathname: string) => (pathname.startsWith("/bottles") && !isFridgePage(pathname)) || pathname.startsWith("/wines");
 
 // Pages for signed-out visitors have no navigation.
 const HIDDEN_ON = ["/login", "/privacy", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/oauth"];
@@ -36,7 +41,7 @@ export function BottomNav() {
   const t = useT();
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
-  const isActive = (href: string) => (href === "/" ? isFridgePage(pathname) : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/" ? isFridgePage(pathname) : href === "/bottles" ? isListPage(pathname) : pathname.startsWith(href));
 
   return (
     <>
