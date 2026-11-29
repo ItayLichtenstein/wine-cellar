@@ -68,8 +68,12 @@ async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"
               {st.valueChange(nis(s.valueStart), nis(s.valueEnd), year === thisYear)}
             </span>{" "}
             <span className="inline-block text-muted">
-              ({diff >= 0 ? "+" : "−"}
-              {nis(Math.abs(diff))})
+              {/* ltr: the sign stays before the number in Hebrew too ("+1,100", not "1,100+"). */}
+              (<span dir="ltr">
+                {diff >= 0 ? "+" : "−"}
+                {nis(Math.abs(diff))}
+              </span>
+              )
             </span>
           </p>
           <p className="text-xs text-muted">{st.valueNote}</p>
