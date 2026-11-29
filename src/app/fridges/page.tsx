@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
-import { fridgeCapacity } from "@/lib/fridge-layout";
+import { bottlesIn, fridgeCapacity } from "@/lib/fridge-layout";
 import { getFridges } from "@/lib/fridges";
 import { FridgeList } from "./fridge-list";
 
@@ -41,7 +41,7 @@ async function Fridges() {
           fridges={fridges.map((fr) => ({
             id: fr.id,
             name: fr.name,
-            details: [[fr.brand, fr.model].filter(Boolean).join(" "), f.roomFor(fridgeCapacity(fr.shelves))].filter(Boolean).join(" · "),
+            details: [[fr.brand, fr.model].filter(Boolean).join(" "), t.cellar.placesTaken(bottlesIn(fr.shelves), fridgeCapacity(fr.shelves))].filter(Boolean).join(" · "),
           }))}
         />
       )}

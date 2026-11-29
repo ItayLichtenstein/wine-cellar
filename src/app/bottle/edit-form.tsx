@@ -95,7 +95,7 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
         <Field label={t.bottleForm.winery}>
           <input value={winery} onChange={(e) => setWinery(e.target.value)} dir="auto" maxLength={120} className={inputClass} />
         </Field>
-        <Field label={t.bottleForm.name}>
+        <Field label={t.bottleForm.wineName}>
           <input value={name} onChange={(e) => setName(e.target.value)} dir="auto" maxLength={120} className={inputClass} />
         </Field>
         <Field label={t.bottleForm.type}>

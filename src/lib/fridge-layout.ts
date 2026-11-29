@@ -110,6 +110,11 @@ export function fridgeCapacity(shelves: Shelf[]): number {
   return shelves.reduce((sum, s) => sum + shelfCapacity(s), 0);
 }
 
+/** How many bottles stand in a fridge now (shelves as the fridge queries return them). */
+export function bottlesIn(shelves: { zones: { bottles: unknown[] }[] }[]): number {
+  return shelves.reduce((sum, s) => sum + s.zones.reduce((n, z) => n + z.bottles.length, 0), 0);
+}
+
 /** Keeps a number inside [min, max]; NaN becomes min. */
 export function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) return min;
