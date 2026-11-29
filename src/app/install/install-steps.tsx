@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/provider";
+import { quotedParts } from "@/lib/meaning-units";
 
 type Platform = "ios" | "android" | "other";
 
@@ -74,7 +75,13 @@ function Steps({ title, steps, mine, children }: { title: string; steps: readonl
       </h2>
       <ol className="flex list-decimal flex-col gap-2 ps-5">
         {steps.map((s) => (
-          <li key={s}>{s}</li>
+          <li key={s}>
+            {quotedParts(s).map((part, i) => (
+              <span key={i} className={part.quoted ? "whitespace-nowrap" : undefined}>
+                {part.text}
+              </span>
+            ))}
+          </li>
         ))}
       </ol>
       {children}

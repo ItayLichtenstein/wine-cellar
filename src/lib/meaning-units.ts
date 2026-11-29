@@ -8,3 +8,16 @@
 export function meaningUnits(text: string): string[] {
   return text.split(/(?<=[,.?!]) +| +(?=\()/).filter(Boolean);
 }
+
+/**
+ * Splits a step into plain text and "quoted" button names, so the UI can keep
+ * each quoted name on one line ("Add to Home Screen" never splits). A menu
+ * sign (⋯ or ⋮) is glued to the word before it with a no-break space.
+ */
+export function quotedParts(text: string): { text: string; quoted: boolean }[] {
+  return text
+    .replace(/ ([⋯⋮])/g, " $1")
+    .split(/("[^"]+")/)
+    .filter(Boolean)
+    .map((part) => ({ text: part, quoted: part.startsWith('"') }));
+}
