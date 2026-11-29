@@ -2,8 +2,9 @@
 
 import { LineIcon, type IconName } from "@/components/line-icon";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { GUIDE_SEEN_COOKIE } from "@/lib/guide-first";
+import { meaningUnits } from "@/lib/meaning-units";
 import { useT } from "@/i18n/provider";
 import { useDragToMove } from "@/components/drag-to-move";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
@@ -130,7 +131,14 @@ export function GuideTour() {
           {step.emoji}
         </div>
         <h2 className="text-xl font-bold">{step.title}</h2>
-        <p className="text-muted">{step.text}</p>
+        <p className="text-muted">
+          {/* Break lines between meaning units, not inside one ("19 for 2019"). */}
+          {meaningUnits(step.text).map((part) => (
+            <Fragment key={part}>
+              <span className="inline-block">{part}</span>{" "}
+            </Fragment>
+          ))}
+        </p>
         {step.practice && (
           <p className="-mb-2 text-center text-xs text-muted">{t.guide.sample}</p>
         )}
