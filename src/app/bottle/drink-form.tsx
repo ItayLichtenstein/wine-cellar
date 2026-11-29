@@ -103,7 +103,7 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
 
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-muted">{t.drink.notes}</span>
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={4000} className={inputClass} />
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} dir="auto" rows={3} maxLength={4000} className={inputClass} />
       </label>
 
       <fieldset className="flex flex-col gap-2 text-sm">
