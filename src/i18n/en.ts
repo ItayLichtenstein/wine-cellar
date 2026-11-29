@@ -124,7 +124,7 @@ export const en: Dictionary = {
     connect: "Connect an AI to the cellar",
     emptyText: ["Already have lots of bottles?", "Photograph the fridge shelf by shelf and the AI puts each bottle in its place"],
     fullText: ["Photograph a label and the bottles go into your cellar,", "or ask what to open tonight from what's in the fridge"],
-    withWhich: "With Claude or Gemini",
+    withWhich: "With Claude, ChatGPT or Gemini",
     yourAi: "Your AI",
     fill: ["Fill the fridge", "Photograph shelf by shelf, each bottle goes to its place"],
     scan: ["Add from a photo", "Opens the chat, you attach a photo"],
@@ -321,7 +321,7 @@ export const en: Dictionary = {
   guide: {
     sample: "A sample fridge to practice on, nothing here is saved",
     aiTitle: "Wine advice comes from your own AI",
-    aiText: "The app keeps track of what you have and where. To know when to open each bottle and get recommendations, connect the AI you already use, like Claude or Gemini",
+    aiText: "The app keeps track of what you have and where. To know when to open each bottle and get recommendations, connect the AI you already use, like Claude, ChatGPT or Gemini",
     aiWhere: "Details and setup in \"More\" → \"Your AI\"",
     tour: "Cellar tour",
     stepsLabel: "Tour steps",
