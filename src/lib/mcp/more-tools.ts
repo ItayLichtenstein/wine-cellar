@@ -118,7 +118,9 @@ export function registerMoreTools(
                 .int()
                 .nullable()
                 .optional()
-                .describe("Vintage; null for NV"),
+                .describe(
+                  "Vintage; null for NV. Omit it when unsure: if the cellar has this wine in one vintage only, that one is used",
+                ),
               at: placeSchema
                 .optional()
                 .describe(

@@ -362,7 +362,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   const bottleRef = {
     winery: z.string().describe("Exactly as in search_cellar"),
     name: z.string().describe("Exactly as in search_cellar"),
-    year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
+    year: z.number().int().nullable().optional().describe("Vintage; null for NV. Omit it when unsure: if the cellar has this wine in one vintage only, that one is used"),
     at: placeSchema.optional().describe("Where the bottle is, as search_cellar shows it; needed when the same wine is in several places"),
   };
   const ONE_CALL = "Takes a list: several bottles go in one call.";
