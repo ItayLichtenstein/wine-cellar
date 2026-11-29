@@ -1,3 +1,4 @@
+import { MeaningUnits } from "@/components/meaning-units";
 import Link from "next/link";
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
@@ -16,7 +17,9 @@ export default async function PrivacyPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10 leading-relaxed">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">{p.title}</h1>
-        <p className="text-muted">{p.intro}</p>
+        <p className="text-muted">
+          <MeaningUnits text={p.intro} />
+        </p>
       </header>
 
       <Section title={p.keptTitle}>

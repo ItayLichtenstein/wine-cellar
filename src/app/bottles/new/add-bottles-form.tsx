@@ -1,7 +1,12 @@
 "use client";
 
 import { attachDraftImage } from "@/lib/draft-image";
-import { markAiHintSeen, readAiHintSeen, shouldShowAiHint, writeAiHintSeen } from "@/lib/ai-hint";
+import {
+  markAiHintSeen,
+  readAiHintSeen,
+  shouldShowAiHint,
+  writeAiHintSeen,
+} from "@/lib/ai-hint";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -15,12 +20,26 @@ import { EMPTY_EXTRA, validateExtra, type WineExtra } from "@/lib/wine-extra";
 import { saveExtra } from "@/app/bottle/details";
 import { ExtraFields } from "@/app/bottle/extra-fields";
 
-type WineType = "red" | "white" | "rose" | "orange" | "sparkling" | "dessert" | "fortified" | "other";
+type WineType =
+  | "red"
+  | "white"
+  | "rose"
+  | "orange"
+  | "sparkling"
+  | "dessert"
+  | "fortified"
+  | "other";
 type Destination = "fridge" | "unplaced" | "in_transit";
 
 // The common three first, the rest under "other". Names come from the dictionary.
 const MAIN_TYPES: WineType[] = ["red", "white", "rose"];
-const OTHER_TYPES: WineType[] = ["orange", "sparkling", "dessert", "fortified", "other"];
+const OTHER_TYPES: WineType[] = [
+  "orange",
+  "sparkling",
+  "dessert",
+  "fortified",
+  "other",
+];
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -77,10 +96,22 @@ export function AddBottlesForm({
   const [morePrice, setMorePrice] = useState(false);
   const [regular, setRegular] = useState("");
   const [isGift, setIsGift] = useState(false);
-  const [drinkFrom, setDrinkFrom] = useState(prefill?.drinkFrom ? String(prefill.drinkFrom) : "");
-  const [drinkTo, setDrinkTo] = useState(prefill?.drinkTo ? String(prefill.drinkTo) : "");
-  const [destination, setDestination] = useState<Destination>(prefill?.onTheWay ? "in_transit" : fridges.length ? "fridge" : "unplaced");
-  const [picked, setPicked] = useState<Place[]>(prefill?.places?.length ? prefill.places : initialPlace ? [initialPlace] : []);
+  const [drinkFrom, setDrinkFrom] = useState(
+    prefill?.drinkFrom ? String(prefill.drinkFrom) : "",
+  );
+  const [drinkTo, setDrinkTo] = useState(
+    prefill?.drinkTo ? String(prefill.drinkTo) : "",
+  );
+  const [destination, setDestination] = useState<Destination>(
+    prefill?.onTheWay ? "in_transit" : fridges.length ? "fridge" : "unplaced",
+  );
+  const [picked, setPicked] = useState<Place[]>(
+    prefill?.places?.length
+      ? prefill.places
+      : initialPlace
+        ? [initialPlace]
+        : [],
+  );
   const [extra, setExtra] = useState({ ...EMPTY_EXTRA, ...prefill?.extra });
   const [note, setNote] = useState(prefill?.note ?? "");
   const [saving, setSaving] = useState(false);
@@ -88,26 +119,39 @@ export function AddBottlesForm({
   const [error, setError] = useState<string | null>(null);
   // "In the fridge" with places left to pick: the first press shows the
   // fridge, the second asks before saving bottles outside it.
-  const [placeStep, setPlaceStep] = useState<"none" | "shown" | "asking">("none");
+  const [placeStep, setPlaceStep] = useState<"none" | "shown" | "asking">(
+    "none",
+  );
   const whereRef = useRef<HTMLFieldSetElement>(null);
 
   // Autocomplete: wineries in the cellar, and names for the chosen winery.
-  const wineries = useMemo(() => [...new Set(wines.map((w) => w.winery))], [wines]);
+  const wineries = useMemo(
+    () => [...new Set(wines.map((w) => w.winery))],
+    [wines],
+  );
   const namesForWinery = useMemo(
-    () => wines.filter((w) => w.winery.toLowerCase() === winery.trim().toLowerCase()).map((w) => w.name),
+    () =>
+      wines
+        .filter((w) => w.winery.toLowerCase() === winery.trim().toLowerCase())
+        .map((w) => w.name),
     [wines, winery],
   );
   // Only a wine with bottles in the cellar now is "already in the cellar"
   // (not one that is only in the Wishlist, or whose bottles were all drunk).
   const known = wines.find(
-    (w) => w.winery.toLowerCase() === winery.trim().toLowerCase() && w.name.toLowerCase() === name.trim().toLowerCase(),
+    (w) =>
+      w.winery.toLowerCase() === winery.trim().toLowerCase() &&
+      w.name.toLowerCase() === name.trim().toLowerCase(),
   );
   const isExistingWine = known?.inCellar ?? false;
 
   function pick(place: Place) {
     setPlaceStep((s) => (s === "asking" ? "shown" : s));
     setPicked((prev) => {
-      const i = prev.findIndex((p) => p.zoneId === place.zoneId && p.slot === place.slot && p.slot !== null);
+      const i = prev.findIndex(
+        (p) =>
+          p.zoneId === place.zoneId && p.slot === place.slot && p.slot !== null,
+      );
       if (i >= 0) return prev.filter((_, k) => k !== i); // tap a picked slot again to un-pick it
       if (prev.length >= quantity) return prev; // can't place more bottles than we have
       return [...prev, place];
@@ -117,7 +161,9 @@ export function AddBottlesForm({
   /** A pile place has no number: un-picking takes back one pick from that layer. */
   function unpick(place: Place) {
     setPicked((prev) => {
-      const i = prev.findLastIndex((p) => p.zoneId === place.zoneId && p.slot === null);
+      const i = prev.findLastIndex(
+        (p) => p.zoneId === place.zoneId && p.slot === null,
+      );
       return i < 0 ? prev : prev.filter((_, k) => k !== i);
     });
   }
@@ -137,7 +183,14 @@ export function AddBottlesForm({
     }
     // An empty year means a non-vintage wine (NV); only a typed, wrong year is an error.
     const yearNum = year.trim() ? Number(year) : null;
-    if (yearNum !== null && !(Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= THIS_YEAR + 1)) {
+    if (
+      yearNum !== null &&
+      !(
+        Number.isInteger(yearNum) &&
+        yearNum >= 1900 &&
+        yearNum <= THIS_YEAR + 1
+      )
+    ) {
       setError(t.bottleForm.yearRange(THIS_YEAR + 1));
       return;
     }
@@ -167,7 +220,11 @@ export function AddBottlesForm({
       p_quantity: quantity,
       p_type: type,
       p_year: yearNum ?? undefined,
-      p_places: places.map((p) => (p.slot === null ? { zone_id: p.zoneId } : { zone_id: p.zoneId, slot: p.slot })),
+      p_places: places.map((p) =>
+        p.slot === null
+          ? { zone_id: p.zoneId }
+          : { zone_id: p.zoneId, slot: p.slot },
+      ),
       p_rest_status: destination === "in_transit" ? "in_transit" : "unplaced",
       p_paid: paid ? Number(paid) : isGift ? 0 : undefined,
       p_regular: morePrice && regular ? Number(regular) : undefined,
@@ -188,10 +245,26 @@ export function AddBottlesForm({
     // Extra details only if something was filled in (same wine + vintage for all new bottles).
     const hasExtra = JSON.stringify(extra) !== JSON.stringify(EMPTY_EXTRA);
     if ((hasExtra || note.trim()) && ids?.length) {
-      const { data: v } = await supabase.from("bottles").select("vintage_id, wine_vintages(wine_id)").eq("id", ids[0]).single();
-      const extraOk = !hasExtra || (v?.wine_vintages && (await saveExtra(v.wine_vintages.wine_id, v.vintage_id, ids, extra)));
+      const { data: v } = await supabase
+        .from("bottles")
+        .select("vintage_id, wine_vintages(wine_id)")
+        .eq("id", ids[0])
+        .single();
+      const extraOk =
+        !hasExtra ||
+        (v?.wine_vintages &&
+          (await saveExtra(v.wine_vintages.wine_id, v.vintage_id, ids, extra)));
       // The note goes on each new bottle, the way the AI's changes save it.
-      const noteOk = !note.trim() || (v && !(await supabase.rpc("ai_edit_wine", { p_vintage_id: v.vintage_id, p_bottle_ids: ids, p_changes: { note: note.trim() } })).error);
+      const noteOk =
+        !note.trim() ||
+        (v &&
+          !(
+            await supabase.rpc("ai_edit_wine", {
+              p_vintage_id: v.vintage_id,
+              p_bottle_ids: ids,
+              p_changes: { note: note.trim() },
+            })
+          ).error);
       if (!extraOk || !noteOk) {
         setSaving(false);
         setError(t.bottleForm.addExtraFailed);
@@ -199,11 +272,16 @@ export function AddBottlesForm({
       }
     }
     // Bought it: the wish is done. (If this fails the wish just stays.)
-    if (prefill?.wishId) await supabase.from("wishlist_items").delete().eq("id", prefill.wishId);
+    if (prefill?.wishId)
+      await supabase.from("wishlist_items").delete().eq("id", prefill.wishId);
     // Approved: the draft leaves the waiting list.
     if (prefill?.draftId) {
-      if (prefill.image && ids?.length) await attachDraftImage(supabase, ids[0], prefill.image);
-      await supabase.from("drafts").update({ status: "approved", decided_at: new Date().toISOString() }).eq("id", prefill.draftId);
+      if (prefill.image && ids?.length)
+        await attachDraftImage(supabase, ids[0], prefill.image);
+      await supabase
+        .from("drafts")
+        .update({ status: "approved", decided_at: new Date().toISOString() })
+        .eq("id", prefill.draftId);
     }
     if (!aiConnected) {
       const seen = readAiHintSeen();
@@ -226,10 +304,17 @@ export function AddBottlesForm({
           <MeaningUnits text={t.bottleForm.savedAiHint} />
         </p>
         <div className="flex w-full flex-col gap-2">
-          <Link href="/ai" className="rounded-full bg-accent px-4 py-3 font-medium text-white dark:text-black">
+          <Link
+            href="/ai"
+            className="rounded-full bg-accent px-4 py-3 font-medium text-white dark:text-black"
+          >
             {t.bottleForm.savedConnect}
           </Link>
-          <Link href="/" onClick={() => router.refresh()} className="rounded-full border border-muted/40 px-4 py-3">
+          <Link
+            href="/"
+            onClick={() => router.refresh()}
+            className="rounded-full border border-muted/40 px-4 py-3"
+          >
             {t.bottleForm.savedToFridge}
           </Link>
         </div>
@@ -242,9 +327,19 @@ export function AddBottlesForm({
   return (
     <form onSubmit={save} className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-lg font-semibold">{t.bottleForm.whichWine}</legend>
+        <legend className="mb-2 text-lg font-semibold">
+          {t.bottleForm.whichWine}
+        </legend>
         <Field label={t.bottleForm.winery}>
-          <input value={winery} onChange={(e) => setWinery(e.target.value)} dir="auto" list="wineries" maxLength={120} required className={inputClass} />
+          <input
+            value={winery}
+            onChange={(e) => setWinery(e.target.value)}
+            dir="auto"
+            list="wineries"
+            maxLength={120}
+            required
+            className={inputClass}
+          />
           <datalist id="wineries">
             {wineries.map((w) => (
               <option key={w} value={w} />
@@ -252,7 +347,15 @@ export function AddBottlesForm({
           </datalist>
         </Field>
         <Field label={t.bottleForm.wineName}>
-          <input value={name} onChange={(e) => setName(e.target.value)} dir="auto" list="wine-names" maxLength={120} required className={inputClass} />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            dir="auto"
+            list="wine-names"
+            maxLength={120}
+            required
+            className={inputClass}
+          />
           <datalist id="wine-names">
             {namesForWinery.map((n) => (
               <option key={n} value={n} />
@@ -295,75 +398,169 @@ export function AddBottlesForm({
               className={`${inputClass} w-24`}
             />
           </Field>
-          <span className="pb-2 text-sm text-muted">{year.trim() ? "" : t.bottleForm.noVintage}</span>
+          <span className="pb-2 text-sm text-muted">
+            {year.trim() ? "" : t.bottleForm.noVintage}
+          </span>
         </div>
         <ExtraFields value={extra} onChange={setExtra} />
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-lg font-semibold">{t.bottleForm.howMany}</legend>
+        <legend className="mb-2 text-lg font-semibold">
+          {t.bottleForm.howMany}
+        </legend>
         <div className="flex items-center gap-3">
           <span>{t.bottleForm.quantity}</span>
-          <Stepper value={quantity} onChange={changeQuantity} min={1} max={48} />
+          <Stepper
+            value={quantity}
+            onChange={changeQuantity}
+            min={1}
+            max={48}
+          />
         </div>
         <Field label={t.bottleForm.paidOptional}>
-          <input value={paid} onChange={(e) => setPaid(e.target.value)} inputMode="decimal" className={`${inputClass} w-32`} />
+          <input
+            value={paid}
+            onChange={(e) => setPaid(e.target.value)}
+            inputMode="decimal"
+            className={`${inputClass} w-32`}
+          />
         </Field>
         {!morePrice ? (
-          <button type="button" onClick={() => setMorePrice(true)} className="self-start text-sm underline underline-offset-2">
+          <button
+            type="button"
+            onClick={() => setMorePrice(true)}
+            className="self-start text-sm underline underline-offset-2"
+          >
             {t.bottleForm.dealOrGift}
           </button>
         ) : (
           <div className="flex flex-wrap items-end gap-4">
             <Field label={t.bottleForm.regular}>
-              <input value={regular} onChange={(e) => setRegular(e.target.value)} inputMode="decimal" className={`${inputClass} w-32`} />
+              <input
+                value={regular}
+                onChange={(e) => setRegular(e.target.value)}
+                inputMode="decimal"
+                className={`${inputClass} w-32`}
+              />
             </Field>
             <label className="flex items-center gap-2 pb-2 text-sm">
-              <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={isGift}
+                onChange={(e) => setIsGift(e.target.checked)}
+              />
               {t.bottleForm.gotAsGift}
             </label>
           </div>
         )}
-        <div className="flex items-end gap-3">
-          <Field label={t.bottleForm.windowFromOptional}>
-            <input value={drinkFrom} onChange={(e) => setDrinkFrom(e.target.value)} inputMode="numeric" maxLength={4} className={`${inputClass} w-24`} />
-          </Field>
-          <Field label={t.bottleForm.toYear}>
-            <input value={drinkTo} onChange={(e) => setDrinkTo(e.target.value)} inputMode="numeric" maxLength={4} className={`${inputClass} w-24`} />
-          </Field>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">
+            {t.bottleForm.drinkWindowOptional}
+          </p>
+          <div className="flex items-end gap-3">
+            <Field label={t.bottleForm.fromYear}>
+              <input
+                value={drinkFrom}
+                onChange={(e) => setDrinkFrom(e.target.value)}
+                inputMode="numeric"
+                maxLength={4}
+                className={`${inputClass} w-24`}
+              />
+            </Field>
+            <Field label={t.bottleForm.toYear}>
+              <input
+                value={drinkTo}
+                onChange={(e) => setDrinkTo(e.target.value)}
+                inputMode="numeric"
+                maxLength={4}
+                className={`${inputClass} w-24`}
+              />
+            </Field>
+          </div>
         </div>
         <Field label={t.bottleForm.note}>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} dir="auto" rows={2} maxLength={1000} className={inputClass} />
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            dir="auto"
+            rows={2}
+            maxLength={1000}
+            className={inputClass}
+          />
         </Field>
       </fieldset>
 
       <fieldset ref={whereRef} className="flex scroll-mt-4 flex-col gap-3">
-        <legend className="mb-2 text-lg font-semibold">{t.bottleForm.where(quantity)}</legend>
+        <legend className="mb-2 text-lg font-semibold">
+          {t.bottleForm.where(quantity)}
+        </legend>
         {/* A choice, not an action: radio options in one row. Saving is only the button at the bottom. */}
-        <div role="radiogroup" aria-label={t.bottleForm.location} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface p-1 text-sm shadow-sm">
-          {fridges.length > 0 && <Choice value="fridge" current={destination} onChange={setDestination} label={t.bottleForm.inFridge} />}
-          <Choice value="unplaced" current={destination} onChange={setDestination} label={t.bottleForm.outside} />
-          <Choice value="in_transit" current={destination} onChange={setDestination} label={t.bottleForm.inTransit} />
+        <div
+          role="radiogroup"
+          aria-label={t.bottleForm.location}
+          className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface p-1 text-sm shadow-sm"
+        >
+          {fridges.length > 0 && (
+            <Choice
+              value="fridge"
+              current={destination}
+              onChange={setDestination}
+              label={t.bottleForm.inFridge}
+            />
+          )}
+          <Choice
+            value="unplaced"
+            current={destination}
+            onChange={setDestination}
+            label={t.bottleForm.outside}
+          />
+          <Choice
+            value="in_transit"
+            current={destination}
+            onChange={setDestination}
+            label={t.bottleForm.inTransit}
+          />
         </div>
 
         {destination === "fridge" && (
           <>
             {/* Stands out after a save press with places still to pick. */}
-            <p className={`text-sm ${placeStep !== "none" && leftOver > 0 ? "font-semibold text-accent" : "text-muted"}`}>
-              <span className="inline-block">{t.bottleForm.pickPlaces(picked.length, quantity)}</span>{" "}
+            <p
+              className={`text-sm ${placeStep !== "none" && leftOver > 0 ? "font-semibold text-accent" : "text-muted"}`}
+            >
+              <span className="inline-block">
+                {t.bottleForm.pickPlaces(picked.length, quantity)}
+              </span>{" "}
               <span className="inline-block">{t.bottleForm.tapAgain}</span>
             </p>
             {/* Its own line: a separate fact, not the end of the "tap" sentence. */}
-            {leftOver > 0 && <p className="text-sm text-muted">{t.bottleForm.leftOver(leftOver)}</p>}
+            {leftOver > 0 && (
+              <p className="text-sm text-muted">
+                {t.bottleForm.leftOver(leftOver)}
+              </p>
+            )}
             {picked.length > 0 && (
-              <button type="button" onClick={() => setPicked([])} className="self-start text-sm underline underline-offset-2">
+              <button
+                type="button"
+                onClick={() => setPicked([])}
+                className="self-start text-sm underline underline-offset-2"
+              >
                 {t.bottleForm.clearPicks}
               </button>
             )}
             {fridges.map((f) => (
               <div key={f.id} className="flex flex-col gap-1">
-                {fridges.length > 1 && <h3 className="font-medium">{f.name}</h3>}
-                <FridgePreview shelves={f.shelves} cabinet={f.kind === "cabinet"} onPick={pick} onUnpick={unpick} picked={picked} />
+                {fridges.length > 1 && (
+                  <h3 className="font-medium">{f.name}</h3>
+                )}
+                <FridgePreview
+                  shelves={f.shelves}
+                  cabinet={f.kind === "cabinet"}
+                  onPick={pick}
+                  onUnpick={unpick}
+                  picked={picked}
+                />
               </div>
             ))}
           </>
@@ -371,7 +568,10 @@ export function AddBottlesForm({
       </fieldset>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
+        >
           {error}
         </p>
       )}
@@ -379,33 +579,60 @@ export function AddBottlesForm({
       {/* Always in view, just above the tab bar: nothing is saved until this is pressed. */}
       <div className="sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
         {placeStep === "asking" && leftOver > 0 && (
-          <div role="alert" className="mb-2 flex flex-col gap-2 rounded-2xl bg-surface p-4 text-sm shadow-lg">
-            <p className="font-medium">{t.bottleForm.outsideAsk(leftOver, leftOver === quantity)}</p>
+          <div
+            role="alert"
+            className="mb-2 flex flex-col gap-2 rounded-2xl bg-surface p-4 text-sm shadow-lg"
+          >
+            <p className="font-medium">
+              {t.bottleForm.outsideAsk(leftOver, leftOver === quantity)}
+            </p>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+              <button
+                type="submit"
+                className="rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black"
+              >
                 {t.bottleForm.outsideYes}
               </button>
-              <button type="button" onClick={() => {
+              <button
+                type="button"
+                onClick={() => {
                   setPlaceStep("shown");
-                  whereRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  whereRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
                 }}
-                className="rounded-full border border-muted/40 px-4 py-2">
+                className="rounded-full border border-muted/40 px-4 py-2"
+              >
                 {t.bottleForm.outsideNo}
               </button>
             </div>
           </div>
         )}
-        <button type="submit" disabled={saving} className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black">
-          {saving ? t.bottleForm.saving : t.bottleForm.saveLabel(quantity, destination)}
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black"
+        >
+          {saving
+            ? t.bottleForm.saving
+            : t.bottleForm.saveLabel(quantity, destination)}
         </button>
       </div>
     </form>
   );
 }
 
-const inputClass = "rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base";
+const inputClass =
+  "rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-muted">{label}</span>
@@ -413,7 +640,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
-
 
 function Choice({
   value,
@@ -430,27 +656,58 @@ function Choice({
   return (
     <label
       className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center has-[:focus-visible]:outline-2 ${
-        on ? "bg-background font-medium text-foreground shadow-sm" : "text-muted"
+        on
+          ? "bg-background font-medium text-foreground shadow-sm"
+          : "text-muted"
       }`}
     >
-      <input type="radio" name="destination" checked={on} onChange={() => onChange(value)} className="size-3.5 shrink-0 accent-[var(--accent)]" />
+      <input
+        type="radio"
+        name="destination"
+        checked={on}
+        onChange={() => onChange(value)}
+        className="size-3.5 shrink-0 accent-[var(--accent)]"
+      />
       {label}
     </label>
   );
 }
 
-function Stepper({ value, onChange, min, max }: { value: number; onChange: (v: number) => void; min: number; max: number }) {
+function Stepper({
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+}) {
   const t = useT();
-  const button = "size-9 rounded-full border border-muted/40 text-lg leading-none disabled:opacity-40";
+  const button =
+    "size-9 rounded-full border border-muted/40 text-lg leading-none disabled:opacity-40";
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" className={button} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={t.bottleForm.less}>
+      <button
+        type="button"
+        className={button}
+        onClick={() => onChange(value - 1)}
+        disabled={value <= min}
+        aria-label={t.bottleForm.less}
+      >
         −
       </button>
       <span className="w-6 text-center tabular-nums" aria-live="polite">
         {value}
       </span>
-      <button type="button" className={button} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={t.bottleForm.more}>
+      <button
+        type="button"
+        className={button}
+        onClick={() => onChange(value + 1)}
+        disabled={value >= max}
+        aria-label={t.bottleForm.more}
+      >
         +
       </button>
     </span>

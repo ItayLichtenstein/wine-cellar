@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 
-type Plan = "delete_cellar" | "leave" | "last_member";
+// "last_member" (sole partner with viewers) can no longer happen: there are no viewers since migration 35.
+type Plan = "delete_cellar" | "leave";
 
 /**
  * Deleting the account: deep in "Account", folded, and confirmed by typing
@@ -21,8 +22,8 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
 
   async function open() {
     const { data, error: e } = await createClient().rpc("account_deletion_plan");
-    if (e || !data) setError(t.account.checkFailed);
-    else setPlan(data as Plan);
+    if (e || (data !== "delete_cellar" && data !== "leave")) setError(t.account.checkFailed);
+    else setPlan(data);
   }
 
   async function remove() {
@@ -38,7 +39,7 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
     const { error: e } = await supabase.rpc("delete_my_account");
     if (e) {
       setBusy(false);
-      setError(e.hint === "last_member" ? t.account.lastMemberError : t.account.deleteFailed);
+      setError(t.account.deleteFailed);
       return;
     }
     await supabase.auth.signOut();
@@ -64,16 +65,6 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
         {plan === "leave" && (
           <p>
 {t.account.leaveLines.map((line, i) => (
-              <span key={i}>
-                {i > 0 && " "}
-                <span className="inline-block">{line}</span>
-              </span>
-            ))}
-          </p>
-        )}
-        {plan === "last_member" && (
-          <p>
-{t.account.lastMemberLines.map((line, i) => (
               <span key={i}>
                 {i > 0 && " "}
                 <span className="inline-block">{line}</span>
