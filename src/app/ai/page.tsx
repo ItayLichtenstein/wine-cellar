@@ -27,7 +27,7 @@ export default async function AiPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-1">
-        <BackLink href="/" label={t.friends.toMine} />
+        <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.ai.title}</h1>
         <p className="text-sm text-muted">
           <span className="inline-block">{t.ai.intro[0]}</span>{" "}

@@ -12,7 +12,6 @@ export const en: Dictionary = {
   },
   settings: {
     title: "Settings",
-    back: "Fridge",
     loading: "Loading…",
     myName: "My name",
     look: "Look",
@@ -330,7 +329,6 @@ export const en: Dictionary = {
     start: "Let's start →",
     next: "Next →",
     toFridge: "To my fridge →",
-    back: "Fridge",
     steps: {
       welcome: ["Welcome to the cellar", "What's at home, where each bottle is and when to open it, in a short tour of a sample fridge"],
       draw: ["Draw your fridge", "Pick an arrangement for each shelf, like in your own fridge. Try it"],

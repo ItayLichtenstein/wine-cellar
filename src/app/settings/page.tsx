@@ -20,7 +20,7 @@ export default async function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-1">
-        <BackLink href="/" label={t.settings.back} />
+        <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.settings.title}</h1>
       </header>
       <Suspense fallback={<p className="text-muted">{t.settings.loading}</p>}>

@@ -9,7 +9,7 @@ export const generateMetadata = pageTitle((t) => t.titles.guide);
 export default async function GuidePage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-6">
-      <BackLink href="/" label={(await getT()).guide.back} />
+      <BackLink href="/" label={(await getT()).nav.fridge} />
       <GuideTour />
     </main>
   );
