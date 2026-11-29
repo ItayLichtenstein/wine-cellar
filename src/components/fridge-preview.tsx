@@ -108,8 +108,8 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
     // w-fit: the fridge is as wide as its widest shelf, not the whole page.
     <ol className={`mx-auto flex w-fit min-w-72 max-w-full touch-manipulation flex-col gap-2 ${cabinet ? "rounded-md bg-cabinet" : "rounded-2xl bg-fridge"} p-3 select-none [-webkit-touch-callout:none]`} aria-label={t.fridge.drawing}>
       {shown.map(({ shelf, no }) => (
-        <li key={no} className="wood flex items-start gap-2 rounded-lg p-2">
-          <span className="w-5 shrink-0 pt-1 text-center text-xs text-on-fridge/60" aria-hidden="true">
+        <li key={no} className="wood flex items-center gap-2 rounded-lg p-2">
+          <span className="w-5 shrink-0 text-center text-xs text-on-fridge/60" aria-hidden="true">
             {no}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
