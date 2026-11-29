@@ -1,3 +1,4 @@
+import { MeaningUnits } from "@/components/meaning-units";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
@@ -91,7 +92,9 @@ async function AdminData() {
       <header className="flex flex-col gap-1">
         <BackLink href="/settings" label={t.settings.title} />
         <h1 className="text-2xl font-bold">{a.title}</h1>
-        <p className="text-muted">{a.intro}</p>
+        <p className="text-muted">
+          <MeaningUnits text={a.intro} />
+        </p>
       </header>
       {groups.map((g) => (
         <section key={g.title} className="flex flex-col gap-2">

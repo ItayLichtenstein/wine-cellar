@@ -96,6 +96,7 @@ async function loadDraft(cellarId: string, id: string, fridges: FridgeView[]): P
       alcohol: d.alcohol ? String(d.alcohol) : "",
       peakFrom: d.peakFrom ? String(d.peakFrom) : "",
       peakTo: d.peakTo ? String(d.peakTo) : "",
+      link: d.link ?? "",
     },
     note: d.note,
     // Where the AI saw the bottles: picked already, when those spots are free.

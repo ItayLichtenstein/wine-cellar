@@ -55,7 +55,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Fix a wine's details",
       description:
-        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, or the user's note on the bottles. Window, alcohol and wine details apply to every bottle of that wine and vintage; the price and the note to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
+        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -64,7 +64,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
               winery: z.string().describe("Exactly as in search_cellar"),
               name: z.string().describe("Exactly as in search_cellar"),
               year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
-              at: placeSchema.optional().describe("Only for the price or note of one bottle: where it is"),
+              at: placeSchema.optional().describe("Only for the price, note or link of one bottle: where it is"),
               drink_from: z.number().int().nullable().optional().describe(DRINK_WINDOW_SOURCES),
               drink_to: z.number().int().nullable().optional(),
               peak_from: z.number().int().nullable().optional(),
@@ -79,6 +79,12 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
               shape: z.enum(["standard", "burgundy"]).optional().describe("burgundy = the wide, sloping bottle (Pinot Noir, Chardonnay); it takes more room"),
               alcohol: z.number().min(0).max(25).nullable().optional().describe("% ABV, as on the label"),
               note: z.string().max(1000).optional().describe("The user's own note on the bottles (replaces the note there); empty to clear"),
+              link_url: z
+                .string()
+                .max(2048)
+                .regex(/^(https?:\/\/\S+)?$/, "an http(s) address")
+                .optional()
+                .describe("Only when the user asks for it: a page for these bottles (a shop or the winery), the one they gave or asked you to find; never add one on your own. Replaces the link there; empty to clear"),
             }),
           )
           .min(1)
@@ -110,7 +116,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
           bottleIds = [one.id];
         }
         const changes = Object.fromEntries(
-          (["drink_from", "drink_to", "peak_from", "peak_to", "price", "type", "grape", "country", "region", "body", "kosher", "shape", "alcohol", "note"] as const)
+          (["drink_from", "drink_to", "peak_from", "peak_to", "price", "type", "grape", "country", "region", "body", "kosher", "shape", "alcohol", "note", "link_url"] as const)
             .filter((k) => w[k] !== undefined)
             .map((k) => [k, w[k]]),
         );
@@ -124,7 +130,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
           continue;
         }
         await logChange("edit", { winery: w.winery, name: w.name, year }, undo as Record<string, unknown>);
-        lines.push(`${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "note" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`);
+        lines.push(`${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`);
       }
       return done(lines);
     },
