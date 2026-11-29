@@ -1036,6 +1036,7 @@ export const en: Dictionary = {
     empty: "No wines in the cellar yet",
   },
   wishlist: {
+    alreadyThere: "This wine is already in the Wishlist",
     intro: ["Wines you want to buy or taste.", "Add them here, or mark \"Buy again\" when you drink a bottle"],
     badYear: "That vintage isn't valid",
     badLink: "The link must start with https://",

@@ -28,6 +28,7 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
     const y = year.trim() ? Number(year) : null;
     if (y !== null && !(Number.isInteger(y) && y >= 1900 && y <= 2100)) return setError(WL.badYear);
     if (link.trim() && !linkLabel(link.trim())) return setError(WL.badLink);
+    if (isDuplicate) return;
     setBusy(true);
     setError(null);
     const { error: e } = await createClient().rpc("add_to_wishlist", {
@@ -48,6 +49,15 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
   }
 
   const shownWishes = wishes.filter((w) => !gone.includes(w.id));
+  // Same wine and vintage as a wish already on the list (the database keeps
+  // one per wine and vintage, so adding it again would add nothing new).
+  const typedYear = year.trim() ? Number(year) : null;
+  const isDuplicate = shownWishes.some(
+    (w) =>
+      w.winery.toLowerCase() === winery.trim().toLowerCase() &&
+      w.name.toLowerCase() === name.trim().toLowerCase() &&
+      w.year === typedYear,
+  );
 
   async function remove(id: string) {
     setGone((g) => [...g, id]);
@@ -117,7 +127,8 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
             <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={WL.linkPlaceholder} type="url" dir="ltr" maxLength={500} aria-label={WL.link} className={inputClass} />
           </div>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={WL.notePlaceholder} dir="auto" maxLength={500} aria-label={WL.note} className={inputClass} />
-          <button type="submit" disabled={busy} className="self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:text-black">
+          {isDuplicate && <p className="text-sm font-medium text-accent">{WL.alreadyThere}</p>}
+          <button type="submit" disabled={busy || isDuplicate} className="self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:text-black">
             {busy ? WL.adding : WL.add}
           </button>
         </form>
