@@ -107,15 +107,16 @@ describe("findBottle", () => {
 describe("placeText", () => {
   it("names the zone from the fridge", () => {
     expect(placeText([fridge], { fridge: "", shelf: 2, zone: 2, slot: null })).toBe("מדף 2, שכבה תחתונה");
-    expect(placeText([fridge], { fridge: "", shelf: 1, zone: 1, slot: 3 })).toBe("מדף 1, שורה, מקום 3");
+    expect(placeText([fridge], { fridge: "", shelf: 1, zone: 1, slot: 3 })).toBe("מדף 1, מקום 3");
   });
 });
 
 describe("placeText in English", () => {
   it("names the shelf, the translated zone and the place", () => {
-    const fridges = [{ name: "Main", shelves: [{ zones: [{ id: "z", kind: "row" as const, capacity: 3, label: "קדמי", bottles: [] }] }] }];
-    expect(placeText(fridges, { fridge: "", shelf: 1, zone: 1, slot: 2 }, "en")).toBe("Shelf 1, Front, Place 2");
-    expect(placeText(fridges, { fridge: "", shelf: 1, zone: 1, slot: 2 })).toBe("מדף 1, קדמי, מקום 2");
+    const row = (id: string, label: string) => ({ id, kind: "row" as const, capacity: 3, label, bottles: [] });
+    const fridges = [{ name: "Main", shelves: [{ zones: [row("b", "אחורי"), row("z", "קדמי")] }] }];
+    expect(placeText(fridges, { fridge: "", shelf: 1, zone: 2, slot: 2 }, "en")).toBe("Shelf 1, Front, Place 2");
+    expect(placeText(fridges, { fridge: "", shelf: 1, zone: 2, slot: 2 })).toBe("מדף 1, קדמי, מקום 2");
   });
 });
 

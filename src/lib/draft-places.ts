@@ -142,10 +142,15 @@ export function findBottle(
   return outside ? { id: outside.id, where: "מחוץ למקרר" } : null;
 }
 
-/** "מדף 1, קדמי, מקום 1": one place in words, with the zone's own name from the fridge. */
+/**
+ * "מדף 1, קדמי, מקום 1": one place in words, with the zone's own name from
+ * the fridge. A shelf's only zone goes unnamed ("מדף 1, מקום 3"), as in the
+ * fridge drawing.
+ */
 export function placeText(fridges: Fridge[], p: DraftPlace, locale: Locale = "he"): string {
   const fridge = pickFridge(fridges, p.fridge);
-  const zone = fridge?.shelves[p.shelf - 1]?.zones[p.zone - 1];
+  const zones = fridge?.shelves[p.shelf - 1]?.zones ?? [];
+  const zone = zones.length > 1 ? zones[p.zone - 1] : undefined;
   const en = locale === "en";
   return [
     fridges.length > 1 && fridge ? fridge.name : "",
