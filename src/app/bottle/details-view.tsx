@@ -91,8 +91,13 @@ export function DetailsView({
             <span dir="ltr">{vintageBreakdown(d.wineYears)}</span>
           </Row>
         )}
-        <dt className="text-muted">{t.bottle.price}</dt>
-        <dd>{formatPrice(d, t)}</dd>
+        {/* A friend who hides prices sends none: no row, not a "—" that reads as "no price". */}
+        {(d.canEdit || formatPrice(d, t) !== "—") && (
+          <>
+            <dt className="text-muted">{t.bottle.price}</dt>
+            <dd>{formatPrice(d, t)}</dd>
+          </>
+        )}
         {/* No score yet: no row at all (an empty "not yet" on every new bottle was noise). */}
         {ratingLine(d.personalRatings, rating, d.vintageId, t) && (
           <Row label={t.bottle.score}>{ratingLine(d.personalRatings, rating, d.vintageId, t)}</Row>

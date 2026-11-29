@@ -61,7 +61,8 @@ export function SharedView() {
         <h1 className="text-2xl font-bold" dir="auto">
           {cellarTitle(cellar.names, customName, locale)}
         </h1>
-        <p className="text-sm text-muted">{t.guest.inFridge(stored)}</p>
+        {/* No fridge yet: "0 bottles in the fridge" above "no fridge here yet" says the same twice. */}
+        {cellar.fridges.length > 0 && <p className="text-sm text-muted">{t.guest.inFridge(stored, cellar.fridges.length)}</p>}
       </header>
 
       {cellar.fridges.length === 0 ? (

@@ -39,7 +39,7 @@ export function DeleteFridge({ id, stored }: { id: string; stored: number }) {
         <>
           <p>
             {stored > 0
-              ? f.deleteMoves(f.bottles(stored))
+              ? f.deleteMoves(stored)
               : f.empty}
           </p>
           <div className="flex gap-2">

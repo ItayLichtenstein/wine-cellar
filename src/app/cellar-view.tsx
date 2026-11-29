@@ -27,12 +27,15 @@ export function CellarView({
   drinkNow,
   canEdit = true,
   sheet,
+  openFridge,
 }: {
   fridges: FridgeView[];
   loose: LooseBottle[];
   drinkNow: ListRow[];
   /** false for a viewer: no "add here" on empty slots. */
   canEdit?: boolean;
+  /** The fridge to show first (one just set up or edited); else the first one. */
+  openFridge?: string;
   /**
    * What opens when a bottle is tapped. Default: the full bottle card (reads
    * the database as the signed-in user). The guest page passes its own,
@@ -57,7 +60,7 @@ export function CellarView({
   const fridges = pending ? applyMove(serverFridges, pending.bottleId, pending.place) : serverFridges;
   // Several fridges: one at a time, with tabs (a long page of fridges is
   // hard to use on a phone). A moved bottle can still go to another fridge.
-  const [fridgeId, setFridgeId] = useState<string | null>(null);
+  const [fridgeId, setFridgeId] = useState<string | null>(fridges.some((f) => f.id === openFridge) ? (openFridge ?? null) : null);
   const shown = fridges.length > 1 ? fridges.filter((f) => f.id === (fridgeId ?? fridges[0].id)) : fridges;
 
   function refresh() {

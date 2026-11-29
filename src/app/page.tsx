@@ -19,14 +19,14 @@ import { LabelThumbBackfill } from "./label-thumb-backfill";
 import { FirstSteps } from "./first-steps";
 import { NamePrompt } from "./name-prompt";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ fridge?: string }> }) {
   const t = await getT();
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       {/* Everything personal reads the session, so it streams in behind Suspense. */}
       <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
         <Header />
-        <Fridges />
+        <Fridges searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -65,7 +65,9 @@ async function Header() {
   );
 }
 
-async function Fridges() {
+/** `?fridge=<id>` opens on that fridge (after one is set up or edited). */
+async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: string }> }) {
+  const { fridge: openFridge } = await searchParams;
   const [user, t] = await Promise.all([getCurrentUser(), getT()]);
   const [fridges, loose, all, drafts, ais] = await Promise.all([
     getFridges(user.cellarId),
@@ -106,7 +108,7 @@ async function Fridges() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          {stored.length === 0 ? t.home.fridgeEmpty : t.home.inFridge(stored.length)}
+          {stored.length === 0 ? t.home.fridgeEmpty : t.home.inFridge(stored.length, fridges.length)}
           {unplaced > 0 && ` · ${t.home.outside(unplaced)}`}
           {inTransit > 0 && ` · ${t.home.onTheWay(inTransit)}`}
         </p>
@@ -124,7 +126,7 @@ async function Fridges() {
       {/* A fridge with hardly any bottles yet: offer to fill it with the AI. */}
       {user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty={stored.length + loose.length < 6} />}
 
-      <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} />
+      <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
       {user.canEdit && <LabelThumbBackfill cellarId={user.cellarId} />}
 
     </section>
