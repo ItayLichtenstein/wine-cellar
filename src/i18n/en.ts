@@ -1101,7 +1101,7 @@ export const en: Dictionary = {
     whoIn: "Who's in the cellar",
     you: "(you)",
     invitePartner: "Invite a partner",
-    partnerLinkHelp: ["Send the link to someone in your household,", "it works once and lasts 7 days"],
+    partnerLinkHelp: ["Send the link to your partner,", "it works once and lasts 7 days"],
     partnerLinkLabel: "Partner invite link",
     lastMember: "The cellar must keep at least one partner",
     alone: "There's nothing to leave, you're the only one here",
