@@ -29,10 +29,13 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
   const router = useRouter();
   const ai = useT().ai;
   const [busy, setBusy] = useState<string | null>(null);
+  // Rejected ones leave the list at once, not after the server answers (it comes back if that fails).
+  const [gone, setGone] = useState<string[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
 
   async function decide(id: string, status: "approved" | "rejected") {
-    await createClient().from("drafts").update({ status, decided_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await createClient().from("drafts").update({ status, decided_at: new Date().toISOString() }).eq("id", id);
+    return !error;
   }
 
   async function approve(p: PendingAction) {
@@ -69,16 +72,18 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
   }
 
   async function reject(id: string) {
-    await decide(id, "rejected");
+    setGone((g) => [...g, id]);
+    if (!(await decide(id, "rejected"))) setGone((g) => g.filter((x) => x !== id));
     router.refresh();
   }
 
-  if (actions.length === 0) return null;
+  const shown = actions.filter((p) => !gone.includes(p.id));
+  if (shown.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{ai.actionsTitle(actions.length)}</h2>
+      <h2 className="text-lg font-semibold">{ai.actionsTitle(shown.length)}</h2>
       <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
-        {actions.map((p) => {
+        {shown.map((p) => {
           const a = p.action;
           const wine = (
             <span dir="auto">
