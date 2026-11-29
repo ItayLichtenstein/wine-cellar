@@ -616,7 +616,6 @@ export const he = {
     listTitle: "המקררים",
     none: "עוד אין כאן מקרר",
     firstShown: "המקרר הראשון ברשימה הוא זה שמופיע במסך הראשי",
-    roomFor: (n: number) => `מקום ל־${n}`,
     add: "+ הוספת מקרר",
     opensFirst: "(נפתח ראשון)",
     edit: "עריכה",

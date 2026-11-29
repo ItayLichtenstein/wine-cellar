@@ -7,7 +7,7 @@ import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { useDragToMove } from "@/components/drag-to-move";
 import type { ListRow } from "@/lib/bottle-list";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
-import { fridgeCapacity } from "@/lib/fridge-layout";
+import { bottlesIn, fridgeCapacity } from "@/lib/fridge-layout";
 import type { FridgeView, LooseBottle } from "@/lib/fridges";
 import { applyMove } from "@/lib/optimistic-move";
 import { useClosedThisVisit } from "./use-closed-this-visit";
@@ -321,9 +321,4 @@ function Legend() {
       ))}
     </ul>
   );
-}
-
-/** How many bottles stand in a fridge now. */
-function bottlesIn(shelves: { zones: { bottles: unknown[] }[] }[]): number {
-  return shelves.reduce((sum, s) => sum + s.zones.reduce((n, z) => n + z.bottles.length, 0), 0);
 }

@@ -602,7 +602,6 @@ export const en: Dictionary = {
     listTitle: "Fridges",
     none: "No fridge here yet",
     firstShown: "The first fridge in the list is the one on the main screen",
-    roomFor: (n: number) => `Room for ${n}`,
     add: "+ Add a fridge",
     opensFirst: "(opens first)",
     edit: "Edit",

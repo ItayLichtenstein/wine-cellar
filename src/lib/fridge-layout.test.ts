@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pileLayer, staggeredZone } from "@/components/fridge-preview";
-import { CHOOSABLE_PRESETS, FRONT_LABEL, LIMITS, frontZone, withoutFront, SHELF_PRESETS, bottlesLeaving, clamp, fridgeCapacity, shelfCapacity } from "./fridge-layout";
+import { CHOOSABLE_PRESETS, FRONT_LABEL, LIMITS, frontZone, withoutFront, SHELF_PRESETS, bottlesIn, bottlesLeaving, clamp, fridgeCapacity, shelfCapacity } from "./fridge-layout";
 
 describe("shelf presets", () => {
   it("every preset stays within the database limits", () => {
@@ -121,5 +121,16 @@ describe("front row", () => {
     expect(frontZone([z("row", FRONT_LABEL), z("row", "קדמי")])).toBeUndefined();
     expect(frontZone([z("row", FRONT_LABEL)])).toBeUndefined();
     expect(withoutFront([z("row", "שורה")])).toHaveLength(1);
+  });
+});
+
+describe("bottlesIn", () => {
+  it("counts the bottles in every zone of every shelf", () => {
+    const shelves = [{ zones: [{ bottles: [1, 2] }, { bottles: [] }] }, { zones: [{ bottles: [3] }] }];
+    expect(bottlesIn(shelves)).toBe(3);
+  });
+
+  it("is 0 for an empty fridge", () => {
+    expect(bottlesIn([{ zones: [{ bottles: [] }] }])).toBe(0);
   });
 });
