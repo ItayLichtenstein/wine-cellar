@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
+import { MeaningUnits } from "@/components/meaning-units";
 import { clamp } from "@/lib/fridge-layout";
 import type { FridgeView } from "@/lib/fridges";
 import { useT } from "@/i18n/provider";
@@ -201,7 +202,9 @@ export function AddBottlesForm({
     return (
       <section className="flex flex-col items-center gap-4 py-8 text-center">
         <h2 className="text-2xl font-bold">{t.bottleForm.savedTitle} 🍷</h2>
-        <p className="text-muted">{t.bottleForm.savedAiHint}</p>
+        <p className="text-muted">
+          <MeaningUnits text={t.bottleForm.savedAiHint} />
+        </p>
         <div className="flex w-full flex-col gap-2">
           <Link href="/ai" className="rounded-full bg-accent px-4 py-3 font-medium text-white dark:text-black">
             {t.bottleForm.savedConnect}

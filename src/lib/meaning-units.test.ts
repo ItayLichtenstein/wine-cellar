@@ -11,6 +11,14 @@ describe("meaningUnits", () => {
     ]);
   });
 
+  it("splits after a question mark too", () => {
+    expect(meaningUnits("רוצים לדעת מתי לפתוח? חברו את ה־AI שלכם, והוא ימליץ")).toEqual([
+      "רוצים לדעת מתי לפתוח?",
+      "חברו את ה־AI שלכם,",
+      "והוא ימליץ",
+    ]);
+  });
+
   it("leaves a number with a decimal point whole", () => {
     expect(meaningUnits("Rated 4.5 out of 5")).toEqual(["Rated 4.5 out of 5"]);
   });
