@@ -1,5 +1,6 @@
 "use client";
 
+import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
 import { useT } from "@/i18n/provider";
 import { DRINK_STATES } from "@/lib/drink-state";
@@ -19,13 +20,13 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const range = (from: number | null, to: number | null) => (from || to ? `${from ?? "?"}–${to ?? "?"}` : "");
+  const range = (from: number | null, to: number | null) => yearRangeText(from, to, t.common);
   const rows: [string, string, ("ltr" | "auto")?][] = [
     [t.guest.type, t.wineType[b.type as keyof typeof t.wineType] ?? ""],
     [t.bottle.grape, b.grape, "auto"],
     [t.bottle.origin, [b.region, b.country].filter(Boolean).join(", "), "auto"],
     [t.bottle.body, b.body ? t.body[b.body] : ""],
-    [t.bottle.peak, range(b.peakFrom, b.peakTo), "ltr"],
+    [t.bottle.peak, range(b.peakFrom, b.peakTo), b.peakFrom && b.peakTo ? "ltr" : "auto"],
     [t.bottle.critics, criticSummary(b.critics, t) ?? "", "auto"],
     [t.bottle.alcohol, b.alcohol ? `${b.alcohol}%` : ""],
     [t.bottle.kosher, b.kosher === "yes" ? t.bottle.kosherYes : b.kosher === "no" ? t.bottle.kosherNo : ""],
@@ -63,9 +64,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
             <span className="size-3 rounded-sm" style={{ backgroundColor: DRINK_STATES[b.state].color }} aria-hidden="true" />
             {t.drinkState[b.state]}
             {range(b.drinkFrom, b.drinkTo) && (
-              <span className="text-muted" dir="ltr">
-                ({range(b.drinkFrom, b.drinkTo)})
-              </span>
+              <YearRange from={b.drinkFrom} to={b.drinkTo} words={t.common} parens className="text-muted" />
             )}
           </dd>
           {rows

@@ -34,6 +34,8 @@ export const en: Dictionary = {
     save: "Save",
     saveFailed: "Saving didn't work, please try again",
     settings: "Settings",
+    fromYear: (y: number) => `from ${y}`,
+    untilYear: (y: number) => `until ${y}`,
   },
   drinkState: {
     past: "Past its drinking window",
