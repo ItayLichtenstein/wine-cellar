@@ -18,6 +18,13 @@ describe("parseBottleDraft", () => {
     expect(parseBottleDraft({ winery: "a", name: "b", drink_from: 2030, drink_to: 2025 }, 2026).ok).toBe(false);
   });
 
+  it("keeps an http(s) link and drops anything else", () => {
+    const r = parseBottleDraft({ winery: "a", name: "b", link_url: "https://shop.example.com/b" }, 2026);
+    expect(r.ok && r.draft.link).toBe("https://shop.example.com/b");
+    const bad = parseBottleDraft({ winery: "a", name: "b", link: "javascript:alert(1)" }, 2026);
+    expect(bad.ok && "link" in bad.draft).toBe(false);
+  });
+
   it("caps text length", () => {
     const r = parseBottleDraft({ winery: "a".repeat(500), name: "b" }, 2026);
     expect(r.ok && r.draft.winery.length).toBe(120);

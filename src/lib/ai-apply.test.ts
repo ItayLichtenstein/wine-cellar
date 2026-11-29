@@ -13,4 +13,8 @@ describe("draftDetails", () => {
     expect(draftDetails(d, true)).toEqual({ grape: "Syrah", country: "Israel", body: "full", kosher: "yes", peak_from: 2026, alcohol: 14, note: "a gift" });
     expect(draftDetails(d, false)).toEqual({ peak_from: 2026, alcohol: 14, note: "a gift" });
   });
+
+  it("sends the link with the note when the AI gave one", () => {
+    expect(draftDetails({ ...d, link: "https://shop.example.com/x" }, false)).toEqual({ peak_from: 2026, alcohol: 14, note: "a gift", link_url: "https://shop.example.com/x" });
+  });
 });

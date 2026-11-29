@@ -1,3 +1,4 @@
+import { MeaningUnits } from "@/components/meaning-units";
 import { pageTitle } from "@/i18n/metadata";
 import { BackLink } from "@/components/back-link";
 import { getT } from "@/i18n/server";
@@ -13,7 +14,9 @@ export default async function InstallPage() {
       <header className="flex flex-col gap-1">
         <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.install.title}</h1>
-        <p className="text-sm text-muted">{t.install.intro}</p>
+        <p className="text-sm text-muted">
+        <MeaningUnits text={t.install.intro} />
+      </p>
       </header>
       <InstallSteps />
     </main>

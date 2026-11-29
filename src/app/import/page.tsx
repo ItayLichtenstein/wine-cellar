@@ -1,3 +1,4 @@
+import { MeaningUnits } from "@/components/meaning-units";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
@@ -20,7 +21,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       <header className="flex flex-col gap-1">
         <BackLink href="/settings" label={t.settings.title} />
         <h1 className="text-2xl font-bold">{t.importer.title}</h1>
-        <p className="text-muted">{t.importer.intro}</p>
+        <p className="text-muted">
+          <MeaningUnits text={t.importer.intro} />
+        </p>
       </header>
       <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
         <WithData searchParams={searchParams} />

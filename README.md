@@ -2,15 +2,15 @@
 
 A web app for managing home wine fridges: a visual map of every shelf and slot, drinking windows at a glance, shared households with real-time sync, and friends who can browse each other's cellars.
 
-> **Status:** all 8 stages are built: cellar, households with live sync, multiple fridges with a model catalog, friends and privacy, wishlist, stats, and an MCP server so your own AI can read your cellar and suggest bottles as drafts you approve. Next: going live.
+> **Status:** live at [the-wine-cellar-app.vercel.app](https://the-wine-cellar-app.vercel.app) (Google sign-in, by invitation while in testing). All 8 stages are built: cellar, households with live sync, multiple fridges with a model catalog, friends and privacy, wishlist, stats, and an MCP server so your own AI can manage the cellar with you.
 
 ## Highlights
 
 - **Visual fridge layout** that matches the real fridge: rows, front/back layers, stacks. Start from a model preset and adjust.
 - **Drinking-window colors**: each vintage shows whether it is past its peak, at its peak, or still young.
-- **Shared households**: two accounts, one cellar, live updates.
+- **Shared households**: several accounts, one cellar, live updates.
 - **Friends and privacy**: friends can browse your cellar; prices stay hidden unless you allow them, per friend.
-- **AI through your own assistant**: an MCP server lets your own AI read your cellar and suggest bottles. Every AI change is a draft you approve.
+- **AI through your own assistant** (Claude, ChatGPT, Gemini): an MCP server lets your own AI read the cellar, add bottles from a label photo, and move or drink bottles. You choose at sign-in whether it makes changes itself (each one listed with an undo) or only suggests drafts you approve.
 - **Hebrew first**, full right-to-left support, mobile first, installable as a PWA.
 
 ## Tech stack
@@ -28,8 +28,8 @@ Authorization is enforced **in the database** with Row Level Security, not in th
 - **Multi-step changes are single transactions** (joining a household with your bottles, accepting a friendship, "we drank it") implemented as `security definer` functions with a pinned `search_path` and their own permission checks.
 - **Invite and share tokens**: 32 random bytes, stored only as a SHA-256 hash, carried after `#` so they never reach a server log. Guests without an account have no table access at all; their only door is one function that takes the token.
 - **Defense in depth**: CSP and security headers, EXIF stripped from photos in the browser, CSV export escaped against formula injection, CI fails if a server secret ever lands in the browser bundle.
-- **AI without an AI bill**: the site never calls a model. Your own assistant connects to `/api/mcp` through OAuth 2.1 (Supabase Auth, PKCE, a consent screen), and a PostgREST pre-request hook makes any AI token read-only except for drafts ([ADR 0009](docs/decisions/0009-ai-clients-read-only-in-the-database.md)).
-- **Tests**: Vitest for pure logic, pgTAP for every permission rule (160+ database assertions), and CI that also runs a production build.
+- **AI without an AI bill**: the site never calls a model. Your own assistant connects to `/api/mcp` through OAuth 2.1 (Supabase Auth, PKCE, a consent screen), and a PostgREST pre-request hook limits any AI token to reads, drafts and a short list of functions ([ADR 0009](docs/decisions/0009-ai-clients-read-only-in-the-database.md), [ADR 0013](docs/decisions/0013-ai-edit-mode-with-undo.md)).
+- **Tests**: Vitest for pure logic, pgTAP for every permission rule (300+ database assertions), and CI that also runs a production build.
 
 ## Documentation
 
