@@ -6,14 +6,11 @@ import { useT } from "@/i18n/provider";
  * A score from 1.0 to 5.0, one decimal (the database stores numeric(2,1)).
  * A big number to read, a slider to set it quickly, and −/+ for 0.1 steps.
  * The value is a string ("" = no score yet), like the forms that use it.
- * `saved`: the score already given; while the value is still that one it
- * shows faded, so it reads as "this is the score now, change it if you like".
  */
-export function ScoreInput({ value, onChange, label, saved }: { value: string; onChange: (v: string) => void; label?: string; saved?: string }) {
+export function ScoreInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label?: string }) {
   const t = useT();
   const name = label ?? t.score.label;
   const n = value === "" ? null : Number(value);
-  const unchanged = saved !== undefined && n !== null && n === Number(saved);
   const set = (x: number) => onChange((Math.round(Math.min(5, Math.max(1, x)) * 10) / 10).toFixed(1));
   const button = "size-10 shrink-0 rounded-full border border-muted/40 text-xl leading-none disabled:opacity-40";
 
@@ -29,9 +26,9 @@ export function ScoreInput({ value, onChange, label, saved }: { value: string; o
             <span className="text-muted">{t.score.none}</span>
           ) : (
             <>
-              <span className={`text-3xl font-bold ${unchanged ? "opacity-50" : ""}`}>{n.toFixed(1)}</span>
+              <span className="text-3xl font-bold">{n.toFixed(1)}</span>
               <span className="text-sm text-muted"> / 5</span>
-              {!unchanged && <Cheer score={n} />}
+              <Cheer score={n} />
             </>
           )}
         </output>
@@ -49,7 +46,7 @@ export function ScoreInput({ value, onChange, label, saved }: { value: string; o
         value={n ?? 3}
         onChange={(e) => set(Number(e.target.value))}
         aria-label={name}
-        className={`w-full accent-accent ${n === null || unchanged ? "opacity-50" : ""}`}
+        className={`w-full accent-accent ${n === null ? "opacity-50" : ""}`}
       />
       <div className="flex justify-between text-xs text-muted" dir="ltr" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((k) => (
