@@ -300,6 +300,7 @@ export const en: Dictionary = {
     when: "When?",
     notes: "Tasting notes (optional)",
     scoreOptional: "Score (optional)",
+    currentScore: (s: string) => `Current score ${s}`,
     scoreOf: (name: string) => `${name}'s score`,
     separate: "Separate scores for each of us",
     forVintage: (y: number) => `For the ${y} vintage`,

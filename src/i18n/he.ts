@@ -305,6 +305,7 @@ export const he = {
     when: "מתי?",
     notes: "הערות טעימה (לא חובה)",
     scoreOptional: "ציון (לא חובה)",
+    currentScore: (s: string) => `ציון נוכחי ${s}`,
     scoreOf: (name: string) => `ציון של ${name}`,
     separate: "ציונים נפרדים לכל אחד",
     forVintage: (y: number) => `לבציר ${y}`,
