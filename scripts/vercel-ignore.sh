@@ -4,6 +4,9 @@
 # start one. GitHub CI already builds and tests each PR, so:
 # - preview builds (PR branches) are skipped;
 # - a production build is skipped when the merge changed only docs.
+# Since 30.11 vercel.json also turns off deployments for every branch but
+# main (git.deploymentEnabled), so a PR push does not even create a skipped
+# deployment: those seemed to count towards the 100-a-day limit.
 if [ "$VERCEL_ENV" != "production" ]; then
   echo "Preview build skipped (CI builds every PR)"
   exit 0
