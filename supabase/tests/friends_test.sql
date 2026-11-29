@@ -73,7 +73,7 @@ select is((select count(*)::int from friend_links), 2, 'the friendship is mutual
 
 -- ---------- What a friend sees ----------
 select is((select count(*)::int from bottles where cellar_id = current_setting('test.maya')::uuid), 1, 'Noa sees Maya''s bottles');
-select is((select count(*)::int from tastings where cellar_id = current_setting('test.maya')::uuid), 1, 'Noa sees Maya''s history');
+select is((select count(*)::int from tastings where cellar_id = current_setting('test.maya')::uuid), 0, 'Noa does not see Maya''s history (too personal for friends)');
 select is((select paid from bottle_prices where bottle_id = 'bbbbbbbb-3333-0000-0000-000000000001'), 180::numeric,
           'Maya chose to share prices, so Noa sees them');
 select is((select count(*)::int from profiles where display_name = 'מאיה'), 1, 'Noa sees Maya''s name');
