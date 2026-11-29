@@ -1,6 +1,7 @@
 "use client";
 
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { cellarTitle } from "@/lib/cellar-title";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -20,6 +21,8 @@ export function JoinInvite() {
   const j = useT().join;
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [names, setNames] = useState<string[]>([]);
+  const locale = useLocale();
 
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
@@ -30,9 +33,16 @@ export function JoinInvite() {
     }
     if (fromHash) history.replaceState(null, "", "/join");
     const token = TOKEN.test(fromHash) ? fromHash : readStored();
-    createClient()
-      .auth.getClaims()
-      .then(({ data }) => setState(!token ? "no-token" : data?.claims?.sub ? "ready" : "signed-out"));
+    const supabase = createClient();
+    supabase.auth.getClaims().then(async ({ data }) => {
+      if (!token) return setState("no-token");
+      if (!data?.claims?.sub) return setState("signed-out");
+      // Names the cellar ("המרתף של X"); null for a used or expired link,
+      // which joining then explains.
+      const { data: found } = await supabase.rpc("cellar_invite_names", { p_token: token });
+      setNames(found ?? []);
+      setState("ready");
+    });
   }, []);
 
   async function join(bringData = false) {
@@ -95,6 +105,12 @@ export function JoinInvite() {
 
   return (
     <>
+      {names.length > 0 && (
+        <p>
+          <span className="inline-block font-semibold" dir="auto">{cellarTitle(names, null, locale)}</span>{" "}
+          <span className="inline-block">{j.invites}</span>
+        </p>
+      )}
       <p className="text-muted">
         <span className="inline-block">{j.shared[0]}</span>{" "}
         <span className="inline-block">{j.shared[1]}</span>
