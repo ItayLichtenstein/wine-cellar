@@ -35,31 +35,46 @@ async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"
   const { bottles, ratings } = await getStatsData(cellarId);
   const s = yearSummary(bottles, ratings, year);
   const diff = s.valueEnd - s.valueStart;
+  const title = (
+    <h1 className="text-2xl font-bold">
+      {year === thisYear ? st.ourYearSoFar : st.ourYear} · {year}
+    </h1>
+  );
+  // An empty cellar: a page of zeros says nothing, so the same line as /stats.
+  if (bottles.length === 0 && ratings.length === 0) {
+    return (
+      <>
+        {title}
+        <p className="text-muted">{st.empty}</p>
+      </>
+    );
+  }
 
   return (
     <>
-      <h1 className="text-2xl font-bold">
-        {year === thisYear ? st.ourYearSoFar : st.ourYear} · {year}
-      </h1>
+      {title}
       <div className="grid grid-cols-3 gap-2">
         <Card big={String(s.drunk)} small={st.drunk} />
         <Card big={String(s.bought)} small={st.bought} />
         <Card big={nis(s.spent)} small={st.spent} />
       </div>
 
-      <section className="flex flex-col gap-1 rounded-xl bg-surface p-4 shadow-sm">
-        <h2 className="font-semibold">{st.value}</h2>
-        <p>
-          <span className="inline-block">
-            {st.valueChange(nis(s.valueStart), nis(s.valueEnd), year === thisYear)}
-          </span>{" "}
-          <span className="inline-block text-muted">
-            ({diff >= 0 ? "+" : "−"}
-            {nis(Math.abs(diff))})
-          </span>
-        </p>
-        <p className="text-xs text-muted">{st.valueNote}</p>
-      </section>
+      {/* No prices at all: "₪0 → ₪0 (+₪0)" would be noise. */}
+      {(s.valueStart > 0 || s.valueEnd > 0) && (
+        <section className="flex flex-col gap-1 rounded-xl bg-surface p-4 shadow-sm">
+          <h2 className="font-semibold">{st.value}</h2>
+          <p>
+            <span className="inline-block">
+              {st.valueChange(nis(s.valueStart), nis(s.valueEnd), year === thisYear)}
+            </span>{" "}
+            <span className="inline-block text-muted">
+              ({diff >= 0 ? "+" : "−"}
+              {nis(Math.abs(diff))})
+            </span>
+          </p>
+          <p className="text-xs text-muted">{st.valueNote}</p>
+        </section>
+      )}
 
       <section className="flex flex-col gap-1 rounded-xl bg-surface p-4 shadow-sm">
         <h2 className="font-semibold">{st.best}</h2>
