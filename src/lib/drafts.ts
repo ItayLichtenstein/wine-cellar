@@ -34,6 +34,8 @@ export type BottleDraft = {
   drinkFrom: number | null;
   drinkTo: number | null;
   note: string;
+  /** A page for the bottles (a shop or the winery), http(s) only; left out when not given. */
+  link?: string;
   /** Where the AI saw / suggests each bottle (at most `quantity`); the rest go "out of the fridge". */
   places: DraftPlace[];
   /** Ordered and not here yet ("on the way"): no places, the site shows them as on their way. */
@@ -112,6 +114,8 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
   const peakTo = int(pick(o, "peak_to", "peakTo")) ?? undefined;
   const badPeak = [peakFrom, peakTo].some((y) => y !== undefined && (y < 1900 || y > 2100)) || (peakFrom !== undefined && peakTo !== undefined && peakTo < peakFrom);
   const places = onTheWay ? [] : (Array.isArray(rawPlaces) ? rawPlaces : rawPlaces ? [rawPlaces] : []).flatMap(parsePlace).slice(0, quantity);
+  const linkText = text(pick(o, "link_url", "link", "url"), 2048);
+  const link = /^https?:\/\/\S+$/.test(linkText) ? linkText : "";
   return {
     ok: true,
     draft: {
@@ -133,6 +137,7 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
       drinkFrom,
       drinkTo,
       note: text(pick(o, "note", "notes", "הערה"), 300),
+      ...(link && { link }),
       places,
       ...(onTheWay && { onTheWay }),
       // Only a path our server wrote (web-image.ts); anything else is dropped.
