@@ -205,7 +205,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       title: "Suggest bottles to add",
       description:
         "Adds bottles (from a photo of a whole shelf, a label, a receipt or the user's words), each into its place when `places` are given: at once, or as drafts the user approves, by the user's setting; the reply says which." +
-        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, a note, a link to the shop or winery page, and a label photo from a web page (image_url, with image_match)." +
+        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, a note, a link (only when the user asks), and a label photo from a web page (image_url, with image_match)." +
         " The reply lists what is still empty.",
       inputSchema: {
         bottles: z
@@ -234,7 +234,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
                 .max(2048)
                 .regex(/^https?:\/\/\S+$/, "an http(s) address")
                 .optional()
-                .describe("A page for these bottles: the shop they were bought at (e.g. from the receipt) or the winery"),
+                .describe("Only when the user asks for it: a page for these bottles (a shop or the winery), the one they gave or asked you to find; never add one on your own"),
               image_url: z
                 .string()
                 .optional()

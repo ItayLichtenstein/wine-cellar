@@ -55,7 +55,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     {
       title: "Fix a wine's details",
       description:
-        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the user's note on the bottles, or a link for them (a shop or the winery page). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
+        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -84,7 +84,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
                 .max(2048)
                 .regex(/^(https?:\/\/\S+)?$/, "an http(s) address")
                 .optional()
-                .describe("A page for these bottles, e.g. the shop they were bought at or the winery (replaces the link there); empty to clear"),
+                .describe("Only when the user asks for it: a page for these bottles (a shop or the winery), the one they gave or asked you to find; never add one on your own. Replaces the link there; empty to clear"),
             }),
           )
           .min(1)
