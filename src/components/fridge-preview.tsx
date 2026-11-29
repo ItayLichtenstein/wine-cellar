@@ -112,29 +112,32 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
           <span className="w-5 shrink-0 text-center text-xs text-on-fridge/60" aria-hidden="true">
             {no}
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            {shelf.zones.map((zone, j) => (
-              hideEmpty && (zone.bottles ?? []).length === 0 ? null : (
-              <ZoneLine
-                key={zone.id ?? j}
-                zone={zone}
-                alone={shelf.zones.length === 1}
-                hideEmpty={hideEmpty}
-                shifted={!hideEmpty && isShifted(shelf.zones, j)}
-                // A pile: the upper layer is shifted half a bottle and sits close above the lower one.
-                layer={pileLayer(shelf.zones, j) ?? undefined}
-                secondPile={j === 2 && pileLayer(shelf.zones, 2) === "upper"}
-                front={frontZone(shelf.zones) === zone}
-                shelfNo={no}
-                onPick={onPick}
-                onUnpick={onUnpick}
-                picked={picked}
-                onBottleClick={onBottleClick}
-                activeBottleId={activeBottleId}
-                view={view}
-              />
-              )
-            ))}
+          {/* A shelf narrower than the fridge sits in the middle; its rows keep their offsets as one block. */}
+          <div className="flex min-w-0 flex-1 justify-center">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              {shelf.zones.map((zone, j) => (
+                hideEmpty && (zone.bottles ?? []).length === 0 ? null : (
+                <ZoneLine
+                  key={zone.id ?? j}
+                  zone={zone}
+                  alone={shelf.zones.length === 1}
+                  hideEmpty={hideEmpty}
+                  shifted={!hideEmpty && isShifted(shelf.zones, j)}
+                  // A pile: the upper layer is shifted half a bottle and sits close above the lower one.
+                  layer={pileLayer(shelf.zones, j) ?? undefined}
+                  secondPile={j === 2 && pileLayer(shelf.zones, 2) === "upper"}
+                  front={frontZone(shelf.zones) === zone}
+                  shelfNo={no}
+                  onPick={onPick}
+                  onUnpick={onUnpick}
+                  picked={picked}
+                  onBottleClick={onBottleClick}
+                  activeBottleId={activeBottleId}
+                  view={view}
+                />
+                )
+              ))}
+            </div>
           </div>
         </li>
       ))}
