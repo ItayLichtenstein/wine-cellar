@@ -693,7 +693,7 @@ export const en: Dictionary = {
     anyVintage: "Any vintage",
     shapeBurgundy: "Burgundy",
     exportFailed: "The export failed, please try again",
-    csvHeaders: ["Winery", "Wine", "Type", "Vintage", "Status", "Grape", "Country", "Region", "Alcohol", "Drink from", "Drink until", "Peak from", "Peak until", "Paid", "Regular price", "Gift", "Kosher", "Body", "Bottle shape", "Added", "Drunk", "Note", "Link"],
+    csvHeaders: ["Winery", "Wine", "Type", "Vintage", "Status", "Grape", "Country", "Region", "Alcohol", "Drink from", "Drink until", "Peak from", "Peak until", "Paid", "Regular price", "Gift", "Kosher", "Body", "Added", "Drunk", "Note", "Link", "Bottle shape"],
     csvStatus: { stored: "In the fridge", unplaced: "Outside the fridge", in_transit: "On the way", consumed: "Drunk" } as Record<string, string>,
     yes: "Yes",
     no: "No",

@@ -56,8 +56,8 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
         p?.paid ?? null, p?.regular ?? null, p?.is_gift ? t.account.yes : "",
         w?.kosher === "yes" ? t.account.yes : w?.kosher === "no" ? t.account.no : "",
         w?.body ? t.body[w.body] : "",
-        w?.shape === "burgundy" ? t.account.shapeBurgundy : "",
-        b.added_on, b.consumed_on ?? "", b.note ?? "", b.link_url ?? "",
+        // Last, so the columns before it keep their places (older exports still import).
+        b.added_on, b.consumed_on ?? "", b.note ?? "", b.link_url ?? "", w?.shape === "burgundy" ? t.account.shapeBurgundy : "",
       ];
     });
     const csv = toCsv(
