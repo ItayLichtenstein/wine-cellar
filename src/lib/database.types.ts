@@ -634,6 +634,9 @@ isOneToOne: false
 "can_read_profile":
 { Args: { "p_user_id": string }; Returns: boolean
                            },
+"cellar_invite_names":
+{ Args: { "p_token": string }; Returns: (string)[]
+                           },
 "create_fridge":
 { Args: { "p_brand"?: string,"p_model"?: string,"p_name": string,"p_shelves": Json }; Returns: string
                            },

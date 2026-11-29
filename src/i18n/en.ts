@@ -394,6 +394,7 @@ export const en: Dictionary = {
     notMoved: "Your fridges and label photos don't move, and the old cellar is deleted",
     joinWithBottles: "Join with my bottles",
     notNow: "Not now",
+    invites: "invites you to join as a partner",
     shared: ["All bottles, history and scores will be shared,", "and every change shows up for everyone"],
     joining: "Joining…",
     join: "Join the cellar",
