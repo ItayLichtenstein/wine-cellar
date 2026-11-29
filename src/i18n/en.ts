@@ -220,7 +220,7 @@ export const en: Dictionary = {
     badNumber: "One of the numbers isn't valid",
     duplicate: "The cellar already has a wine with this name from this winery",
     saveFailed: "Couldn't save, check the details and try again",
-    extraFailed: "The basic details were saved, but the extra details weren't. Please try again",
+    extraFailed: "The basic details were saved but the extra ones weren't, please try again",
     editTitle: "Edit bottle",
     editHint: "Changing the winery, name or type applies to every bottle of this wine, the other fields only to this bottle",
     addTitle: "Add bottles",
