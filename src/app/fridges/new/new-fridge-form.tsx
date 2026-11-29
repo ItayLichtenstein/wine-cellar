@@ -428,6 +428,7 @@ function TextField({
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        dir="auto"
         required={required}
         maxLength={LIMITS.name}
         className="rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base"
