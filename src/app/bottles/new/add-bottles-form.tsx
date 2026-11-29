@@ -4,7 +4,7 @@ import { attachDraftImage } from "@/lib/draft-image";
 import { markAiHintSeen, readAiHintSeen, shouldShowAiHint, writeAiHintSeen } from "@/lib/ai-hint";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { MeaningUnits } from "@/components/meaning-units";
 import { clamp } from "@/lib/fridge-layout";
@@ -86,6 +86,10 @@ export function AddBottlesForm({
   const [saving, setSaving] = useState(false);
   const [savedNoAi, setSavedNoAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "In the fridge" with places left to pick: the first press shows the
+  // fridge, the second asks before saving bottles outside it.
+  const [placeStep, setPlaceStep] = useState<"none" | "shown" | "asking">("none");
+  const whereRef = useRef<HTMLFieldSetElement>(null);
 
   // Autocomplete: wineries in the cellar, and names for the chosen winery.
   const wineries = useMemo(() => [...new Set(wines.map((w) => w.winery))], [wines]);
@@ -101,6 +105,7 @@ export function AddBottlesForm({
   const isExistingWine = known?.inCellar ?? false;
 
   function pick(place: Place) {
+    setPlaceStep((s) => (s === "asking" ? "shown" : s));
     setPicked((prev) => {
       const i = prev.findIndex((p) => p.zoneId === place.zoneId && p.slot === place.slot && p.slot !== null);
       if (i >= 0) return prev.filter((_, k) => k !== i); // tap a picked slot again to un-pick it
@@ -140,6 +145,16 @@ export function AddBottlesForm({
     const extraProblem = validateExtra(extra, t);
     if (extraProblem) {
       setError(extraProblem);
+      return;
+    }
+
+    if (leftOver > 0 && placeStep === "none") {
+      setPlaceStep("shown");
+      whereRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (leftOver > 0 && placeStep === "shown") {
+      setPlaceStep("asking");
       return;
     }
 
@@ -322,7 +337,7 @@ export function AddBottlesForm({
         </Field>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3">
+      <fieldset ref={whereRef} className="flex scroll-mt-4 flex-col gap-3">
         <legend className="mb-2 text-lg font-semibold">{t.bottleForm.where(quantity)}</legend>
         {/* A choice, not an action: radio options in one row. Saving is only the button at the bottom. */}
         <div role="radiogroup" aria-label={t.bottleForm.location} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface p-1 text-sm shadow-sm">
@@ -333,7 +348,8 @@ export function AddBottlesForm({
 
         {destination === "fridge" && (
           <>
-            <p className="text-sm text-muted">
+            {/* Stands out after a save press with places still to pick. */}
+            <p className={`text-sm ${placeStep !== "none" && leftOver > 0 ? "font-semibold text-accent" : "text-muted"}`}>
               <span className="inline-block">{t.bottleForm.pickPlaces(picked.length, quantity)}</span>{" "}
               <span className="inline-block">{t.bottleForm.tapAgain}</span>
             </p>
@@ -362,8 +378,25 @@ export function AddBottlesForm({
 
       {/* Always in view, just above the tab bar: nothing is saved until this is pressed. */}
       <div className="sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
+        {placeStep === "asking" && leftOver > 0 && (
+          <div role="alert" className="mb-2 flex flex-col gap-2 rounded-2xl bg-surface p-4 text-sm shadow-lg">
+            <p className="font-medium">{t.bottleForm.outsideAsk(leftOver, leftOver === quantity)}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+                {t.bottleForm.outsideYes}
+              </button>
+              <button type="button" onClick={() => {
+                  setPlaceStep("shown");
+                  whereRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="rounded-full border border-muted/40 px-4 py-2">
+                {t.bottleForm.outsideNo}
+              </button>
+            </div>
+          </div>
+        )}
         <button type="submit" disabled={saving} className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black">
-          {saving ? t.bottleForm.saving : t.bottleForm.saveLabel(quantity, destination === "fridge" && picked.length === 0 ? "unplaced" : destination)}
+          {saving ? t.bottleForm.saving : t.bottleForm.saveLabel(quantity, destination)}
         </button>
       </div>
     </form>

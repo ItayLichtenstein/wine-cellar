@@ -240,10 +240,16 @@ export const he = {
     inFridge: "במקרר",
     outside: "מחוץ למקרר",
     inTransit: "בדרך אלינו",
-    pickPlaces: (picked: number, total: number) => `לחצו על מקומות פנויים (נבחרו ${picked} מתוך ${total})`,
+    pickPlaces: (picked: number, total: number) => (total === 1 ? "בחרו מקום פנוי," : `בחרו מקומות פנויים (נבחרו ${picked} מתוך ${total})`),
     tapAgain: "ולחיצה נוספת מבטלת",
     leftOver: (n: number) => (n === 1 ? `בקבוק שלא ישובץ יישמר כ"מחוץ למקרר"` : `${n} שלא ישובצו יישמרו כ"מחוץ למקרר"`),
     clearPicks: "ניקוי הבחירה",
+    outsideAsk: (n: number, all: boolean) =>
+      all
+        ? n === 1 ? "הבקבוק יישמר מחוץ למקרר, כי לא נבחר לו מקום" : `${n} הבקבוקים יישמרו מחוץ למקרר, כי לא נבחר להם מקום`
+        : n === 1 ? "בקבוק אחד יישמר מחוץ למקרר, כי לא נבחר לו מקום" : `${n} בקבוקים יישמרו מחוץ למקרר, כי לא נבחר להם מקום`,
+    outsideYes: "לשמור ככה",
+    outsideNo: "לבחור מקום",
     saveLabel: (n: number, dest: "fridge" | "unplaced" | "in_transit") => {
       const what = n > 1 ? `${n} בקבוקים` : "בקבוק";
       const where = { fridge: "למקרר", unplaced: "מחוץ למקרר", in_transit: "כ״בדרך אלינו״" }[dest];

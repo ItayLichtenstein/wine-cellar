@@ -235,10 +235,16 @@ export const en: Dictionary = {
     inFridge: "In the fridge",
     outside: "Outside the fridge",
     inTransit: "On the way",
-    pickPlaces: (picked: number, total: number) => `Tap free places (${picked} of ${total} picked)`,
+    pickPlaces: (picked: number, total: number) => (total === 1 ? "Pick a free place," : `Pick free places (${picked} of ${total} picked)`),
     tapAgain: "and tap again to undo",
     leftOver: (n: number) => (n === 1 ? `A bottle not placed will be saved as "outside the fridge"` : `${n} not placed will be saved as "outside the fridge"`),
     clearPicks: "Clear the picks",
+    outsideAsk: (n: number, all: boolean) =>
+      all
+        ? n === 1 ? "The bottle will be saved outside the fridge, since no place was picked for it" : `All ${n} bottles will be saved outside the fridge, since no place was picked for them`
+        : n === 1 ? "One bottle will be saved outside the fridge, since no place was picked for it" : `${n} bottles will be saved outside the fridge, since no place was picked for them`,
+    outsideYes: "Save anyway",
+    outsideNo: "Pick a place",
     saveLabel: (n: number, dest: "fridge" | "unplaced" | "in_transit") => {
       const what = n > 1 ? `${n} bottles` : "bottle";
       const where = { fridge: "to the fridge", unplaced: "outside the fridge", in_transit: "as on the way" }[dest];
