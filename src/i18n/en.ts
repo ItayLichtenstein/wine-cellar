@@ -1080,6 +1080,8 @@ export const en: Dictionary = {
     viewLabel: "View",
     viewFridge: "Fridge",
     viewList: "List & search",
+    viewHistory: "History",
+    noHistory: "Nothing from this cellar was drunk yet",
   },
   sharing: {
     title: "Friends and sharing",

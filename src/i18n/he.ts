@@ -1094,6 +1094,8 @@ export const he = {
     viewLabel: "תצוגה",
     viewFridge: "מקרר",
     viewList: "רשימה וחיפוש",
+    viewHistory: "היסטוריה",
+    noHistory: "עוד לא שתו אף בקבוק מהמרתף הזה",
   },
   sharing: {
     title: "חברים ושיתוף",

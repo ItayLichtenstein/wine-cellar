@@ -1,13 +1,11 @@
 import { pageTitle } from "@/i18n/metadata";
-import { getLocale, getT } from "@/i18n/server";
-import { intlTag } from "@/i18n/locales";
+import { getT } from "@/i18n/server";
 import Link from "next/link";
-import { HistoryRow } from "./history-row";
+import { HistoryList } from "./history-list";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
 import { getHistory } from "@/lib/fridges";
-import { formatScore } from "@/lib/wine-extra";
 
 export const generateMetadata = pageTitle((t) => t.titles.history);
 
@@ -46,34 +44,7 @@ async function AddOutside() {
 }
 
 async function History() {
-  const [user, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
+  const [user, t] = await Promise.all([getCurrentUser(), getT()]);
   const entries = await getHistory(user.cellarId);
-  const dateFormat = new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
-  if (entries.length === 0) return <p className="text-muted">{t.history.empty}</p>;
-
-  return (
-    <>
-      <p className="text-sm text-muted">{t.history.bottles(entries.length)}</p>
-      <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
-        {entries.map((e) => (
-          <HistoryRow
-            key={e.id}
-            entry={e}
-            canEdit={user.canEdit}
-            date={dateFormat.format(new Date(e.tastedOn))}
-            score={e.score !== null ? <Score value={e.score} label={t.history.scoreAria(formatScore(e.score))} /> : t.history.noScore}
-          />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-/** The household's score for the wine, out of 5. */
-function Score({ value, label }: { value: number; label: string }) {
-  return (
-    <span aria-label={label}>
-      <span className="text-accent" aria-hidden="true">★</span> <span className="tabular-nums" aria-hidden="true">{formatScore(value)}</span>
-    </span>
-  );
+  return <HistoryList entries={entries} canEdit={user.canEdit} empty={t.history.empty} />;
 }

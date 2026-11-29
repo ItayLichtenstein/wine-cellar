@@ -8,7 +8,8 @@ import { FriendsPicker } from "@/components/friends-picker";
 import { getLocale, getT } from "@/i18n/server";
 import { drinkNow } from "@/lib/bottle-list";
 import { getFriendList } from "@/lib/friend-list";
-import { getCellarBottles, getFridges, getLooseBottles } from "@/lib/fridges";
+import { getCellarBottles, getFridges, getHistory, getLooseBottles } from "@/lib/fridges";
+import { HistoryList } from "@/app/history/history-list";
 import { FriendViews } from "./friend-views";
 
 export const generateMetadata = pageTitle((t) => t.titles.friendCellar);
@@ -36,7 +37,12 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
   const friend = friends.find((f) => f.id === id);
   if (!friend) return <NotFoundView />;
 
-  const [fridges, loose, all] = await Promise.all([getFridges(id), getLooseBottles(id), getCellarBottles(id, undefined, locale)]);
+  const [fridges, loose, all, history] = await Promise.all([
+    getFridges(id),
+    getLooseBottles(id),
+    getCellarBottles(id, undefined, locale),
+    getHistory(id),
+  ]);
   const stored = fridges.flatMap((f) => f.shelves.flatMap((s) => s.zones.flatMap((z) => z.bottles))).length;
 
   return (
@@ -67,6 +73,8 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
         <FriendViews
           fridge={<CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={false} />}
           list={<BottleList bottles={all} />}
+          // No wine links: a wine page shows my own cellar's wines only.
+          history={<HistoryList entries={history.map((e) => ({ ...e, wineId: null }))} canEdit={false} empty={t.friends.noHistory} />}
         />
       )}
     </>
