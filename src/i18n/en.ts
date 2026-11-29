@@ -66,7 +66,7 @@ export const en: Dictionary = {
       allDone: "You finished the first steps",
       fridge: "Set up a fridge",
       bottle: "Add your first bottle",
-      people: "Invite a household member or a friend",
+      people: "Invite a partner or a friend",
       go: "→",
       moreHelp: "There's also",
       guide: "a short guide",
