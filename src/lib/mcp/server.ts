@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BODIES } from "../wine-extra";
 import { buildRows, drinkNow, EMPTY_FILTERS } from "../bottle-list";
 import { DRAFT_FORMAT, DRAFT_TYPES, parseActionDraft, parseBottleDraft } from "../drafts";
-import { bottlePlaces, describeFridges, findBottle, pickFridge, resolvePlaces } from "../draft-places";
+import { bottlePlaces, describeFridges, findBottle, guessYear, pickFridge, resolvePlaces } from "../draft-places";
 import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
@@ -362,7 +362,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   const bottleRef = {
     winery: z.string().describe("Exactly as in search_cellar"),
     name: z.string().describe("Exactly as in search_cellar"),
-    year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
+    year: z.number().int().nullable().optional().describe("Vintage; null for NV. Omit it when unsure: if the cellar has this wine in one vintage only, that one is used"),
     at: placeSchema.optional().describe("Where the bottle is, as search_cellar shows it; needed when the same wine is in several places"),
   };
   const ONE_CALL = "Takes a list: several bottles go in one call.";
@@ -371,7 +371,9 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   const tooMany = (error: { hint?: string } | null) => error?.hint === "too_many_drafts";
 
   /** One drink or move: done at once in edit mode, else saved as a draft. A line for the reply. */
-  const oneAction = async (kind: "drink" | "move", payload: Record<string, unknown>): Promise<string> => {
+  const oneAction = async (kind: "drink" | "move", input: Record<string, unknown>): Promise<string> => {
+    const ref = input as { winery: string; name: string; year?: number | null };
+    const payload = input.year === undefined && typeof ref.winery === "string" ? { ...input, year: guessYear(await getCellarBottles(cellarId, db), ref) } : input;
     const r = parseActionDraft(kind, payload);
     const name = typeof payload.winery === "string" ? label(payload as { winery: string; name: string; year?: number | null }) : "?";
     if (!r.ok) return `${name}: NOT done – ${r.error}`;
@@ -479,19 +481,20 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       const lines: string[] = [];
       for (const b of bottles) {
         const [fridges, loose] = await Promise.all([getFridges(cellarId, db), getLooseBottles(cellarId, db)]);
-        const ref = { winery: b.winery, name: b.name, year: b.year ?? null, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null };
+        const year = b.year === undefined ? guessYear(await getCellarBottles(cellarId, db), b) : b.year;
+        const ref = { winery: b.winery, name: b.name, year, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null };
         const bottle = findBottle(fridges, loose, ref);
         if (!bottle) {
-          lines.push(`${label(b)}: NOT deleted – ${notFound}.`);
+          lines.push(`${label({ ...b, year })}: NOT deleted – ${notFound}.`);
           continue;
         }
         const { data: snapshot, error } = await db.rpc("ai_delete_bottle", { p_bottle_id: bottle.id });
         if (error || !snapshot) {
-          lines.push(`${label(b)}: NOT deleted – it did not work.`);
+          lines.push(`${label({ ...b, year })}: NOT deleted – it did not work.`);
           continue;
         }
         await logChange("delete", { winery: b.winery, name: b.name, year: ref.year }, snapshot as Record<string, unknown>);
-        lines.push(`${label(b)}: deleted.`);
+        lines.push(`${label({ ...b, year })}: deleted.`);
       }
       return replyFor(lines);
     },

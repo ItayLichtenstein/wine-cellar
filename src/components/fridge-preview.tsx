@@ -1,5 +1,6 @@
 "use client";
 
+import { preload } from "react-dom";
 import { frontZone, type Zone } from "@/lib/fridge-layout";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { PlacedBottle } from "@/lib/fridges";
@@ -97,6 +98,10 @@ type Props = {
  * color (never red frames – red reads as "bad wine").
  */
 export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottleClick, activeBottleId, view = "labels", hideEmpty = false, cabinet = false }: Props) {
+  // The shelves are the biggest thing on the screen, and their wood photo is
+  // found only once the CSS is read. Asking for it with the HTML shows the
+  // fridge about a second sooner on a slow phone (Lighthouse, 30.11).
+  preload("/textures/shelf-wood.webp", { as: "image", fetchPriority: "high" });
   const t = useT();
   // Visitors (friends, a view link) care about the bottles, not the free
   // places: only shelves and rows that hold something, packed together.
