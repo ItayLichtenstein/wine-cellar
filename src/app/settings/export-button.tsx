@@ -117,14 +117,18 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
       <button type="button" onClick={exportCsv} disabled={busy} className="self-start rounded-full border border-muted/40 px-4 py-2 text-sm disabled:opacity-60">
         {busy ? t.account.preparing : t.account.exportCsv}
       </button>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="text-muted">{t.account.exportMore}</span>
-        <button type="button" onClick={exportHistory} disabled={busy} className="underline underline-offset-2 disabled:opacity-60">
+      {/* One sentence with two links: "You can also export separate files of [history] and [the Wishlist]". */}
+      <p className="text-sm text-muted">
+        {t.account.exportMore}{" "}
+        <button type="button" onClick={exportHistory} disabled={busy} className="text-foreground underline underline-offset-2 disabled:opacity-60">
           {t.account.exportHistory}
-        </button>
-        <button type="button" onClick={exportWishlist} disabled={busy} className="underline underline-offset-2 disabled:opacity-60">
-          {t.account.exportWishlist}
-        </button>
+        </button>{" "}
+        <span className="inline-block">
+          {t.account.exportAnd}{" "}
+          <button type="button" onClick={exportWishlist} disabled={busy} className="text-foreground underline underline-offset-2 disabled:opacity-60">
+            {t.account.exportWishlist}
+          </button>
+        </span>
       </p>
       {failed && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t.account.exportFailed}</p>}
     </div>

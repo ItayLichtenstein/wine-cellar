@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
+import { MeaningUnits } from "@/components/meaning-units";
 import { clamp } from "@/lib/fridge-layout";
 import type { FridgeView } from "@/lib/fridges";
 import { useT } from "@/i18n/provider";
@@ -201,7 +202,9 @@ export function AddBottlesForm({
     return (
       <section className="flex flex-col items-center gap-4 py-8 text-center">
         <h2 className="text-2xl font-bold">{t.bottleForm.savedTitle} 🍷</h2>
-        <p className="text-muted">{t.bottleForm.savedAiHint}</p>
+        <p className="text-muted">
+          <MeaningUnits text={t.bottleForm.savedAiHint} />
+        </p>
         <div className="flex w-full flex-col gap-2">
           <Link href="/ai" className="rounded-full bg-accent px-4 py-3 font-medium text-white dark:text-black">
             {t.bottleForm.savedConnect}
@@ -322,13 +325,9 @@ export function AddBottlesForm({
             <p className="text-sm text-muted">
               <span className="inline-block">{t.bottleForm.pickPlaces(picked.length, quantity)}</span>{" "}
               <span className="inline-block">{t.bottleForm.tapAgain}</span>
-              {leftOver > 0 && (
-                <>
-                  {" "}
-                  <span className="inline-block">{t.bottleForm.leftOver(leftOver)}</span>
-                </>
-              )}
             </p>
+            {/* Its own line: a separate fact, not the end of the "tap" sentence. */}
+            {leftOver > 0 && <p className="text-sm text-muted">{t.bottleForm.leftOver(leftOver)}</p>}
             {picked.length > 0 && (
               <button type="button" onClick={() => setPicked([])} className="self-start text-sm underline underline-offset-2">
                 {t.bottleForm.clearPicks}
@@ -353,7 +352,7 @@ export function AddBottlesForm({
       {/* Always in view, just above the tab bar: nothing is saved until this is pressed. */}
       <div className="sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
         <button type="submit" disabled={saving} className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black">
-          {saving ? t.bottleForm.saving : t.bottleForm.saveLabel(quantity, destination)}
+          {saving ? t.bottleForm.saving : t.bottleForm.saveLabel(quantity, destination === "fridge" && picked.length === 0 ? "unplaced" : destination)}
         </button>
       </div>
     </form>
