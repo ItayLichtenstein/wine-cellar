@@ -1061,7 +1061,6 @@ export const he = {
     add: "הוספה",
   },
   wine: {
-    backToList: "הרשימה",
     vintages: "בצירים",
     inCellarCount: (n: number) => `${n} במרתף`,
     scores: "ציונים",
