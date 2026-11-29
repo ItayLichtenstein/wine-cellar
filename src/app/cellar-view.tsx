@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
+import { MeaningUnits } from "@/components/meaning-units";
 import { useDragToMove } from "@/components/drag-to-move";
 import type { ListRow } from "@/lib/bottle-list";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
@@ -101,11 +102,16 @@ export function CellarView({
         // and the fridge stays in view while picking the new place.
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl px-4">
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent px-4 py-3 text-white shadow-lg dark:text-black">
-            <span className="font-medium text-balance">{t.cellar.moving}</span>
+            <span className="font-medium">
+              <MeaningUnits text={t.cellar.moving} />
+            </span>
             <span className="flex gap-2 text-sm">
-              <button type="button" onClick={() => moveTo(null)} className="underline underline-offset-2">
-                {t.cellar.takeOut}
-              </button>
+              {/* Only a bottle in a fridge can be taken out of it. */}
+              {!loose.some((b) => b.id === movingId) && (
+                <button type="button" onClick={() => moveTo(null)} className="underline underline-offset-2">
+                  {t.cellar.takeOut}
+                </button>
+              )}
               <button type="button" onClick={() => setMovingId(null)} className="underline underline-offset-2">
                 {t.cellar.cancel}
               </button>

@@ -19,6 +19,10 @@ describe("meaningUnits", () => {
     ]);
   });
 
+  it("keeps a parenthetical as its own unit", () => {
+    expect(meaningUnits("בחרו מקום חדש (בקבוק במקום תפוס יתחלף איתו)")).toEqual(["בחרו מקום חדש", "(בקבוק במקום תפוס יתחלף איתו)"]);
+  });
+
   it("leaves a number with a decimal point whole", () => {
     expect(meaningUnits("Rated 4.5 out of 5")).toEqual(["Rated 4.5 out of 5"]);
   });
