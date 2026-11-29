@@ -47,13 +47,13 @@ describe("formatRows", () => {
 
 describe("formatHistory", () => {
   it("date, wine, place and notes", () => {
-    const h = [{ id: "t", tastedOn: "2026-01-02", wineId: "w", title: "Yatir – Forest", year: 2019, place: "מסעדה", notes: "great", score: 4.5 }];
+    const h = [{ id: "t", tastedOn: "2026-01-02", wineId: "w", title: "Yatir – Forest", year: 2019, place: "מסעדה", notes: "great", score: 4.5, fromCellar: true }];
     expect(formatHistory(h, 10)).toBe("- 2026-01-02: Yatir – Forest 2019 (מסעדה) · rated 4.5/5 – great");
   });
 });
 
 describe("formatWineDetails", () => {
-  const h = [{ id: "t", tastedOn: "2026-01-02", wineId: "w", title: "Yatir – Forest", year: 2018, place: "", notes: "great", score: 4.5 }];
+  const h = [{ id: "t", tastedOn: "2026-01-02", wineId: "w", title: "Yatir – Forest", year: 2018, place: "", notes: "great", score: 4.5, fromCellar: true }];
   it("the cellar's vintages and the history of the same wine", () => {
     const out = formatWineDetails([row(2)], h, "forest");
     expect(out).toContain("In the cellar:");

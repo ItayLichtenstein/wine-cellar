@@ -567,6 +567,7 @@ export const en: Dictionary = {
     wherePlaceholder: "Restaurant, at friends'…",
     notes: "Notes",
     saving: "Saving…",
+    deleteAsk: "Delete from the history?",
   },
   stats: {
     title: "Stats",

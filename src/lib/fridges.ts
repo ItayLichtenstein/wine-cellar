@@ -212,6 +212,7 @@ export type HistoryEntry = {
   place: string;
   notes: string;
   score: number | null; // the household's rating of that wine (or vintage), out of 5
+  fromCellar: boolean; // a bottle we drank (false: a rating added from outside the cellar)
 };
 
 /** Bottles we drank, newest first. */
@@ -220,7 +221,7 @@ export async function getHistory(cellarId: string, db?: Db): Promise<HistoryEntr
   const [tastings, ratings] = await Promise.all([
     supabase
       .from("tastings")
-      .select("id, tasted_on, place, notes, wine_id, vintage_id, wine_vintages(year), wines(winery, name)")
+      .select("id, tasted_on, place, notes, wine_id, vintage_id, bottle_id, wine_vintages(year), wines(winery, name)")
       .eq("cellar_id", cellarId)
       .order("tasted_on", { ascending: false })
       .order("created_at", { ascending: false }),
@@ -237,6 +238,7 @@ export async function getHistory(cellarId: string, db?: Db): Promise<HistoryEntr
     place: t.place ?? "",
     notes: t.notes ?? "",
     score: shownScore(scores, t.wine_id, t.vintage_id),
+    fromCellar: t.bottle_id !== null,
   }));
 }
 

@@ -581,6 +581,7 @@ export const he = {
     wherePlaceholder: "מסעדה, אצל חברים…",
     notes: "הערות",
     saving: "שומר…",
+    deleteAsk: "למחוק מההיסטוריה?",
   },
   stats: {
     title: "סטטיסטיקות",

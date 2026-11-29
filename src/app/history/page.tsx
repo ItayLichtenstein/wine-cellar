@@ -2,6 +2,7 @@ import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import Link from "next/link";
+import { HistoryRow } from "./history-row";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
@@ -45,8 +46,8 @@ async function AddOutside() {
 }
 
 async function History() {
-  const [{ cellarId }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
-  const entries = await getHistory(cellarId);
+  const [user, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
+  const entries = await getHistory(user.cellarId);
   const dateFormat = new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
   if (entries.length === 0) return <p className="text-muted">{t.history.empty}</p>;
 
@@ -55,29 +56,13 @@ async function History() {
       <p className="text-sm text-muted">{t.history.bottles(entries.length)}</p>
       <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
         {entries.map((e) => (
-          <li key={e.id} className="flex flex-col gap-0.5 px-4 py-3">
-            <span className="flex items-baseline justify-between gap-2">
-              {/* The name may be cut ("…"), the vintage never is. */}
-              <span className="flex min-w-0 items-baseline gap-1">
-                {e.wineId ? (
-                  <Link href={`/wines/${e.wineId}`} dir="auto" className="min-w-0 truncate underline-offset-2 hover:underline">
-                    {e.title}
-                  </Link>
-                ) : (
-                  <span dir="auto" className="min-w-0 truncate">
-                    {e.title}
-                  </span>
-                )}
-                <span className="shrink-0 text-muted tabular-nums">{e.year ?? "NV"}</span>
-              </span>
-              <span className="shrink-0 text-xs text-muted">{dateFormat.format(new Date(e.tastedOn))}</span>
-            </span>
-            <span className="flex items-baseline justify-between gap-2 text-xs text-muted">
-              <span dir="auto">{e.place}</span>
-              <span className="shrink-0">{e.score !== null ? <Score value={e.score} label={t.history.scoreAria(formatScore(e.score))} /> : t.history.noScore}</span>
-            </span>
-            {e.notes && <span className="text-sm" dir="auto">{e.notes}</span>}
-          </li>
+          <HistoryRow
+            key={e.id}
+            entry={e}
+            canEdit={user.canEdit}
+            date={dateFormat.format(new Date(e.tastedOn))}
+            score={e.score !== null ? <Score value={e.score} label={t.history.scoreAria(formatScore(e.score))} /> : t.history.noScore}
+          />
         ))}
       </ul>
     </>
