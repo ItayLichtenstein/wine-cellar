@@ -742,6 +742,9 @@ isOneToOne: false
 "undo_ai_change":
 { Args: { "p_draft_id": string }; Returns: undefined
                            },
+"undo_drink":
+{ Args: { "p_slot"?: number,"p_status": Database["public"]['Enums']["bottle_status"],"p_tasting_id": string,"p_zone_id"?: string }; Returns: undefined
+                           },
 "undo_last_import":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
