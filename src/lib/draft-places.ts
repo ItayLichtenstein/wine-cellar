@@ -161,3 +161,17 @@ export function placeText(fridges: Fridge[], p: DraftPlace, locale: Locale = "he
     .filter(Boolean)
     .join(", ");
 }
+
+/**
+ * The vintage an AI meant when it gave none. Omitted (not null, which means
+ * NV) and the cellar holds this wine in one vintage only: that vintage, so
+ * "we drank the white" works without a round trip to search_cellar (weaker
+ * models stop at "not found"). Several vintages or none: null, the old
+ * meaning, and the tool says it was not found.
+ */
+export function guessYear(bottles: { winery: string; name: string; year: number | null }[], ref: { winery: string; name: string; year?: number | null }): number | null {
+  if (ref.year !== undefined) return ref.year;
+  const same = (s: string, t: string) => s.trim().toLowerCase() === t.trim().toLowerCase();
+  const years = new Set(bottles.filter((b) => same(b.winery, ref.winery) && same(b.name, ref.name)).map((b) => b.year));
+  return years.size === 1 ? [...years][0] : null;
+}

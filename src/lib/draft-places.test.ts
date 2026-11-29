@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottlePlaces, describeFridges, findBottle, pickFridge, placeText, placesSummary, resolvePlaces } from "./draft-places";
+import { bottlePlaces, describeFridges, findBottle, guessYear, pickFridge, placeText, placesSummary, resolvePlaces } from "./draft-places";
 import { parseActionDraft, parseBottleDraft, parsePlace } from "./drafts";
 
 const fridge = {
@@ -152,5 +152,27 @@ describe("several fridges", () => {
     expect(bottlePlaces([twoRows]).get("a")).toBe('shelf 1 zone 2 "קדמי" slot 1');
     expect(describeFridges(both)).toContain("always pass `fridge`");
     expect(describeFridges([kitchen])).not.toContain("always pass");
+  });
+});
+
+describe("guessYear", () => {
+  const bottles = [
+    { winery: "Yatir", name: "Forest", year: 2019 },
+    { winery: "Yatir", name: "Forest", year: 2019 },
+    { winery: "Golan", name: "Cab", year: 2018 },
+    { winery: "Golan", name: "Cab", year: 2020 },
+    { winery: "Arak", name: "Elite", year: null },
+  ];
+  it("keeps a year or null that was given", () => {
+    expect(guessYear(bottles, { winery: "Yatir", name: "Forest", year: 2020 })).toBe(2020);
+    expect(guessYear(bottles, { winery: "Yatir", name: "Forest", year: null })).toBeNull();
+  });
+  it("fills in the only vintage the cellar has, ignoring case", () => {
+    expect(guessYear(bottles, { winery: "yatir", name: "FOREST" })).toBe(2019);
+    expect(guessYear(bottles, { winery: "Arak", name: "Elite" })).toBeNull();
+  });
+  it("does not choose between several vintages, or for a wine that is not there", () => {
+    expect(guessYear(bottles, { winery: "Golan", name: "Cab" })).toBeNull();
+    expect(guessYear(bottles, { winery: "Nope", name: "X" })).toBeNull();
   });
 });

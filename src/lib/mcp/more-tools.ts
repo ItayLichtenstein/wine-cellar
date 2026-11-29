@@ -8,43 +8,93 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
 import { DRAFT_TYPES } from "../drafts";
-import { findBottle, pickFridge } from "../draft-places";
+import { findBottle, guessYear, pickFridge } from "../draft-places";
 import { applyFridgeEdit, buildNewFridge, fridgeJson } from "../fridge-edit";
 import { CATALOG } from "../fridge-catalog";
 import { CHOOSABLE_PRESETS } from "../fridge-layout";
-import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
-import { CHECK_SAVED, imageMatchSchema, labelsPage, savedNote, saveWebLabel, withLabels, type ShownLabel } from "./label-photos";
+import {
+  getCellarBottles,
+  getFridges,
+  getHistory,
+  getLooseBottles,
+  type Db,
+} from "../fridges";
+import {
+  CHECK_SAVED,
+  imageMatchSchema,
+  labelsPage,
+  savedNote,
+  saveWebLabel,
+  withLabels,
+  type ShownLabel,
+} from "./label-photos";
 import { APPROVE_ALL, optionalLeft } from "./format";
 
-export type ChangeKind = "add_bottles" | "drink" | "move" | "delete" | "edit" | "wishlist" | "taste" | "fridge" | "label";
+export type ChangeKind =
+  | "add_bottles"
+  | "drink"
+  | "move"
+  | "delete"
+  | "edit"
+  | "wishlist"
+  | "taste"
+  | "fridge"
+  | "label";
 
 type Ctx = {
   db: Db;
   cellarId: string;
   siteUrl: string;
   canEdit: boolean;
-  logChange: (kind: ChangeKind, payload: object, undo: Record<string, unknown>) => Promise<void>;
+  logChange: (
+    kind: ChangeKind,
+    payload: object,
+    undo: Record<string, unknown>,
+  ) => Promise<void>;
 };
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
-const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+const write = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+} as const;
 const ONE_CALL = "Takes a list: several wines go in one call.";
-const label = (o: { winery: string; name: string; year?: number | null }) => `${o.winery} – ${o.name}${o.year === undefined ? "" : ` ${o.year ?? "NV"}`}`;
+const label = (o: { winery: string; name: string; year?: number | null }) =>
+  `${o.winery} – ${o.name}${o.year === undefined ? "" : ` ${o.year ?? "NV"}`}`;
 
-export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, canEdit, logChange }: Ctx) {
+export function registerMoreTools(
+  server: McpServer,
+  { db, cellarId, siteUrl, canEdit, logChange }: Ctx,
+) {
   const suggestOnly = (what: string) =>
     text(
       `Not done: the user set you to suggest only, so you cannot ${what}. Tell them they can do it on the site, or turn on "helps manage the cellar" (in Hebrew: עוזר בניהול המרתף) for you on ${siteUrl}/ai (it applies at once, no need to reconnect) and ask again.`,
     );
+  // When every line failed, say so first: "Done at once" above a list of
+  // "NOT …" lines made weaker models report a success (local tool test, 30.11).
   const done = (lines: string[]) =>
     text(
-      [`Done at once (the user lets you make changes yourself). They can undo any of these on ${siteUrl}/ai.`, ...lines, lines.some((l) => l.includes("NOT")) ? "Tell the user which ones did not work and why." : "", APPROVE_ALL]
+      [
+        lines.length > 0 && lines.every((l) => l.includes("NOT"))
+          ? "Nothing was done or saved."
+          : `Done at once (the user lets you make changes yourself). They can undo any of these on ${siteUrl}/ai.`,
+        ...lines,
+        lines.some((l) => l.includes("NOT"))
+          ? "Tell the user which ones did not work and why."
+          : "",
+        APPROVE_ALL,
+      ]
         .filter(Boolean)
         .join("\n"),
     );
 
   const placeSchema = z.object({
-    fridge: z.string().optional().describe("Fridge name or number from fridge_layout"),
+    fridge: z
+      .string()
+      .optional()
+      .describe("Fridge name or number from fridge_layout"),
     shelf: z.number().int().min(1),
     zone: z.number().int().min(1).optional(),
     slot: z.number().int().min(1).optional(),
@@ -63,28 +113,72 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
             z.object({
               winery: z.string().describe("Exactly as in search_cellar"),
               name: z.string().describe("Exactly as in search_cellar"),
-              year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
-              at: placeSchema.optional().describe("Only for the price, note or link of one bottle: where it is"),
-              drink_from: z.number().int().nullable().optional().describe(DRINK_WINDOW_SOURCES),
+              year: z
+                .number()
+                .int()
+                .nullable()
+                .optional()
+                .describe("Vintage; null for NV"),
+              at: placeSchema
+                .optional()
+                .describe(
+                  "Only for the price, note or link of one bottle: where it is",
+                ),
+              drink_from: z
+                .number()
+                .int()
+                .nullable()
+                .optional()
+                .describe(DRINK_WINDOW_SOURCES),
               drink_to: z.number().int().nullable().optional(),
               peak_from: z.number().int().nullable().optional(),
               peak_to: z.number().int().nullable().optional(),
-              price: z.number().min(0).nullable().optional().describe("Paid per bottle, in ₪"),
+              price: z
+                .number()
+                .min(0)
+                .nullable()
+                .optional()
+                .describe("Paid per bottle, in ₪"),
               type: z.enum(DRAFT_TYPES).optional(),
               grape: z.string().max(200).optional(),
               country: z.string().max(100).optional(),
               region: z.string().max(100).optional(),
-              body: z.enum(BODIES).nullable().optional().describe("light, medium, medium_full or full; null if not known"),
+              body: z
+                .enum(BODIES)
+                .nullable()
+                .optional()
+                .describe(
+                  "light, medium, medium_full or full; null if not known",
+                ),
               kosher: z.enum(["yes", "no", "unknown"]).optional(),
-              shape: z.enum(["standard", "burgundy"]).optional().describe("burgundy = the wide, sloping bottle (Pinot Noir, Chardonnay); it takes more room"),
-              alcohol: z.number().min(0).max(25).nullable().optional().describe("% ABV, as on the label"),
-              note: z.string().max(1000).optional().describe("The user's own note on the bottles (replaces the note there); empty to clear"),
+              shape: z
+                .enum(["standard", "burgundy"])
+                .optional()
+                .describe(
+                  "burgundy = the wide, sloping bottle (Pinot Noir, Chardonnay); it takes more room",
+                ),
+              alcohol: z
+                .number()
+                .min(0)
+                .max(25)
+                .nullable()
+                .optional()
+                .describe("% ABV, as on the label"),
+              note: z
+                .string()
+                .max(1000)
+                .optional()
+                .describe(
+                  "The user's own note on the bottles (replaces the note there); empty to clear",
+                ),
               link_url: z
                 .string()
                 .max(2048)
                 .regex(/^(https?:\/\/\S+)?$/, "an http(s) address")
                 .optional()
-                .describe("Only when the user asks for it: a page for these bottles (a shop or the winery), the one they gave or asked you to find; never add one on your own. Replaces the link there; empty to clear"),
+                .describe(
+                  "Only when the user asks for it: a page for these bottles (a shop or the winery), the one they gave or asked you to find; never add one on your own. Replaces the link there; empty to clear",
+                ),
             }),
           )
           .min(1)
@@ -96,19 +190,38 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       if (!canEdit) return suggestOnly("change wine details");
       const lines: string[] = [];
       for (const w of wines) {
-        const year = w.year ?? null;
+        const cellar = await getCellarBottles(cellarId, db);
+        const year = guessYear(cellar, w);
         const name = label({ ...w, year });
-        const all = (await getCellarBottles(cellarId, db)).filter(
-          (b) => b.winery.toLowerCase() === w.winery.toLowerCase() && b.name.toLowerCase() === w.name.toLowerCase() && (b.year ?? null) === year,
+        const all = cellar.filter(
+          (b) =>
+            b.winery.toLowerCase() === w.winery.toLowerCase() &&
+            b.name.toLowerCase() === w.name.toLowerCase() &&
+            (b.year ?? null) === year,
         );
         if (all.length === 0) {
-          lines.push(`${name}: NOT changed – not in the cellar (check the exact winery, name and vintage with search_cellar).`);
+          lines.push(
+            `${name}: NOT changed – not in the cellar (check the exact winery, name and vintage with search_cellar).`,
+          );
           continue;
         }
         let bottleIds = all.map((b) => b.id);
         if (w.at) {
-          const [fridges, loose] = await Promise.all([getFridges(cellarId, db), getLooseBottles(cellarId, db)]);
-          const one = findBottle(fridges, loose, { winery: w.winery, name: w.name, year, at: { fridge: w.at.fridge ?? "", shelf: w.at.shelf, zone: w.at.zone ?? 1, slot: w.at.slot ?? null } });
+          const [fridges, loose] = await Promise.all([
+            getFridges(cellarId, db),
+            getLooseBottles(cellarId, db),
+          ]);
+          const one = findBottle(fridges, loose, {
+            winery: w.winery,
+            name: w.name,
+            year,
+            at: {
+              fridge: w.at.fridge ?? "",
+              shelf: w.at.shelf,
+              zone: w.at.zone ?? 1,
+              slot: w.at.slot ?? null,
+            },
+          });
           if (!one) {
             lines.push(`${name}: NOT changed – no bottle of it at that place.`);
             continue;
@@ -116,7 +229,25 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
           bottleIds = [one.id];
         }
         const changes = Object.fromEntries(
-          (["drink_from", "drink_to", "peak_from", "peak_to", "price", "type", "grape", "country", "region", "body", "kosher", "shape", "alcohol", "note", "link_url"] as const)
+          (
+            [
+              "drink_from",
+              "drink_to",
+              "peak_from",
+              "peak_to",
+              "price",
+              "type",
+              "grape",
+              "country",
+              "region",
+              "body",
+              "kosher",
+              "shape",
+              "alcohol",
+              "note",
+              "link_url",
+            ] as const
+          )
             .filter((k) => w[k] !== undefined)
             .map((k) => [k, w[k]]),
         );
@@ -124,13 +255,25 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
           lines.push(`${name}: NOT changed – nothing to change was given.`);
           continue;
         }
-        const { data: undo, error } = await db.rpc("ai_edit_wine", { p_vintage_id: all[0].vintageId, p_bottle_ids: bottleIds, p_changes: changes });
+        const { data: undo, error } = await db.rpc("ai_edit_wine", {
+          p_vintage_id: all[0].vintageId,
+          p_bottle_ids: bottleIds,
+          p_changes: changes,
+        });
         if (error || !undo) {
-          lines.push(`${name}: NOT changed – the database refused it (check the values).`);
+          lines.push(
+            `${name}: NOT changed – the database refused it (check the values).`,
+          );
           continue;
         }
-        await logChange("edit", { winery: w.winery, name: w.name, year }, undo as Record<string, unknown>);
-        lines.push(`${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`);
+        await logChange(
+          "edit",
+          { winery: w.winery, name: w.name, year },
+          undo as Record<string, unknown>,
+        );
+        lines.push(
+          `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
+        );
       }
       return done(lines);
     },
@@ -140,9 +283,15 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     "wishlist",
     {
       title: "The wishlist",
-      description: "The wines the household wants to buy, with notes and where they saw them.",
+      description:
+        "The wines the household wants to buy, with notes and where they saw them.",
       inputSchema: {},
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
     async () => {
       const { data } = await db
@@ -155,7 +304,11 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       return text(
         data
           .map((i) => {
-            const w = i.wines as { winery: string; name: string; type: string } | null;
+            const w = i.wines as {
+              winery: string;
+              name: string;
+              type: string;
+            } | null;
             return `- ${w ? `${w.winery} – ${w.name}` : "?"} ${i.year ?? "(any vintage)"}${i.note ? ` · ${i.note}` : ""}${i.source_note ? ` · ${i.source_note}` : ""}${i.link_url ? ` · ${i.link_url}` : ""}`;
           })
           .join("\n"),
@@ -175,9 +328,20 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
               winery: z.string().min(1).max(100),
               name: z.string().min(1).max(100),
               type: z.enum(DRAFT_TYPES).optional(),
-              year: z.number().int().nullable().optional().describe("A specific vintage; omit for any vintage"),
+              year: z
+                .number()
+                .int()
+                .nullable()
+                .optional()
+                .describe("A specific vintage; omit for any vintage"),
               note: z.string().max(500).optional(),
-              link: z.string().url().max(500).optional().describe("A shop or winery page"),
+              link: z
+                .string()
+                .url()
+                .regex(/^https?:\/\//, "an http(s) address")
+                .max(500)
+                .optional()
+                .describe("A shop or winery page"),
             }),
           )
           .min(1)
@@ -198,12 +362,27 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
           p_link: w.link,
         });
         if (error || !item) {
-          lines.push(`${label(w)}: NOT added – ${error?.hint === "cellar_full" ? "the wishlist is full" : "the database refused it"}.`);
+          lines.push(
+            `${label(w)}: NOT added – ${error?.hint === "cellar_full" ? "the wishlist is full" : "the database refused it"}.`,
+          );
           continue;
         }
-        await logChange("wishlist", { winery: w.winery, name: w.name, year: w.year ?? null }, { item });
+        await logChange(
+          "wishlist",
+          { winery: w.winery, name: w.name, year: w.year ?? null },
+          { item },
+        );
         lines.push(`${label(w)}: added to the wishlist.`);
-        lines.push(optionalLeft(label(w), [w.year == null ? "a specific vintage" : "", w.link ? "" : "a link to a shop or the winery", w.note ? "" : "a note (e.g. who recommended it)"].filter(Boolean)));
+        lines.push(
+          optionalLeft(
+            label(w),
+            [
+              w.year == null ? "a specific vintage" : "",
+              w.link ? "" : "a link to a shop or the winery",
+              w.note ? "" : "a note (e.g. who recommended it)",
+            ].filter(Boolean),
+          ),
+        );
       }
       return done(lines);
     },
@@ -222,7 +401,14 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
             z.object({
               winery: z.string().describe("Exactly as in wishlist"),
               name: z.string().describe("Exactly as in wishlist"),
-              year: z.number().int().nullable().optional().describe("The vintage as in wishlist; omit if it says any vintage"),
+              year: z
+                .number()
+                .int()
+                .nullable()
+                .optional()
+                .describe(
+                  "The vintage as in wishlist; omit if it says any vintage",
+                ),
             }),
           )
           .min(1)
@@ -232,26 +418,48 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     },
     async ({ wines }) => {
       if (!canEdit) return suggestOnly("change the wishlist");
-      const { data: items } = await db.from("wishlist_items").select("id, year, wines(winery, name)").eq("cellar_id", cellarId);
+      const { data: items } = await db
+        .from("wishlist_items")
+        .select("id, year, wines(winery, name)")
+        .eq("cellar_id", cellarId);
       const lines: string[] = [];
       for (const w of wines) {
         const year = w.year ?? null;
         const same = (items ?? []).filter((i) => {
           const x = i.wines as { winery: string; name: string } | null;
-          return x && x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase();
+          return (
+            x &&
+            x.winery.toLowerCase() === w.winery.toLowerCase() &&
+            x.name.toLowerCase() === w.name.toLowerCase()
+          );
         });
-        const item = same.find((i) => i.year === year) ?? (w.year === undefined && same.length === 1 ? same[0] : undefined);
+        const item =
+          same.find((i) => i.year === year) ??
+          (w.year === undefined && same.length === 1 ? same[0] : undefined);
         if (!item) {
-          lines.push(`${label({ ...w, year })}: NOT removed – not on the wishlist (check the exact names and vintage with wishlist).`);
+          lines.push(
+            `${label({ ...w, year })}: NOT removed – not on the wishlist (check the exact names and vintage with wishlist).`,
+          );
           continue;
         }
-        const { data: removed, error } = await db.rpc("ai_remove_wishlist_item", { p_item: item.id });
+        const { data: removed, error } = await db.rpc(
+          "ai_remove_wishlist_item",
+          { p_item: item.id },
+        );
         if (error || !removed) {
-          lines.push(`${label({ ...w, year })}: NOT removed – the database refused it.`);
+          lines.push(
+            `${label({ ...w, year })}: NOT removed – the database refused it.`,
+          );
           continue;
         }
-        await logChange("wishlist", { winery: w.winery, name: w.name, year: item.year, removed: true }, { removed });
-        lines.push(`${label({ ...w, year: item.year })}: removed from the wishlist.`);
+        await logChange(
+          "wishlist",
+          { winery: w.winery, name: w.name, year: item.year, removed: true },
+          { removed },
+        );
+        lines.push(
+          `${label({ ...w, year: item.year })}: removed from the wishlist.`,
+        );
       }
       return done(lines);
     },
@@ -270,10 +478,27 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
               name: z.string().min(1).max(100),
               type: z.enum(DRAFT_TYPES).optional(),
               year: z.number().int().nullable().optional(),
-              date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD, default today"),
-              place: z.string().max(200).optional().describe("e.g. the restaurant"),
-              notes: z.string().max(1000).optional().describe("Tasting notes in the user's words"),
-              score: z.number().min(1).max(5).optional().describe("The user's score, 1.0-5.0"),
+              date: z
+                .string()
+                .regex(/^\d{4}-\d{2}-\d{2}$/)
+                .optional()
+                .describe("YYYY-MM-DD, default today"),
+              place: z
+                .string()
+                .max(200)
+                .optional()
+                .describe("e.g. the restaurant"),
+              notes: z
+                .string()
+                .max(1000)
+                .optional()
+                .describe("Tasting notes in the user's words"),
+              score: z
+                .number()
+                .min(1)
+                .max(5)
+                .optional()
+                .describe("The user's score, 1.0-5.0"),
             }),
           )
           .min(1)
@@ -293,15 +518,31 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
           p_tasted_on: w.date,
           p_place: w.place,
           p_notes: w.notes,
-          p_score: w.score === undefined ? undefined : Math.round(w.score * 10) / 10,
+          p_score:
+            w.score === undefined ? undefined : Math.round(w.score * 10) / 10,
         });
         if (error || !tasting) {
-          lines.push(`${label(w)}: NOT recorded – the database refused it.`);
+          lines.push(`${label(w)}: NOT recorded – the database refused it${w.date ? " (a date cannot be in the future)" : ""}.`);
           continue;
         }
-        await logChange("taste", { winery: w.winery, name: w.name, year: w.year ?? null }, { tasting });
-        lines.push(`${label(w)}: recorded in the history${w.place ? ` (${w.place})` : ""}.`);
-        lines.push(optionalLeft(label(w), [w.score === undefined ? "a score (1-5)" : "", w.place ? "" : "where they drank it", w.notes ? "" : "tasting notes"].filter(Boolean)));
+        await logChange(
+          "taste",
+          { winery: w.winery, name: w.name, year: w.year ?? null },
+          { tasting },
+        );
+        lines.push(
+          `${label(w)}: recorded in the history${w.place ? ` (${w.place})` : ""}.`,
+        );
+        lines.push(
+          optionalLeft(
+            label(w),
+            [
+              w.score === undefined ? "a score (1-5)" : "",
+              w.place ? "" : "where they drank it",
+              w.notes ? "" : "tasting notes",
+            ].filter(Boolean),
+          ),
+        );
       }
       return done(lines);
     },
@@ -321,12 +562,25 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
             z.object({
               winery: z.string().describe("Exactly as in history"),
               name: z.string().describe("Exactly as in history"),
-              year: z.number().int().nullable().optional().describe("Vintage as in history; null for NV"),
-              date: z.string().optional().describe("YYYY-MM-DD as in history; needed when it was drunk more than once"),
+              year: z
+                .number()
+                .int()
+                .nullable()
+                .optional()
+                .describe("Vintage as in history; null for NV"),
+              date: z
+                .string()
+                .optional()
+                .describe(
+                  "YYYY-MM-DD as in history; needed when it was drunk more than once",
+                ),
               score: z.number().min(1).max(5).optional(),
               notes: z.string().max(1000).optional(),
               place: z.string().max(120).optional(),
-              new_date: z.string().optional().describe("YYYY-MM-DD, only to correct the date"),
+              new_date: z
+                .string()
+                .optional()
+                .describe("YYYY-MM-DD, only to correct the date"),
             }),
           )
           .min(1)
@@ -341,34 +595,76 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       for (const t of tastings) {
         const name = label(t);
         const title = `${t.winery} – ${t.name}`.toLowerCase();
-        const same = history.filter((h) => h.title.toLowerCase() === title && (t.year === undefined || h.year === (t.year ?? null)) && (!t.date || h.tastedOn === t.date));
+        const same = history.filter(
+          (h) =>
+            h.title.toLowerCase() === title &&
+            (t.year === undefined || h.year === (t.year ?? null)) &&
+            (!t.date || h.tastedOn === t.date),
+        );
         if (same.length !== 1) {
-          lines.push(`${name}: NOT changed – ${same.length ? `drunk ${same.length} times: pass the date (${same.map((h) => h.tastedOn).join(", ")})` : "not in the history (check with history)"}.`);
+          lines.push(
+            `${name}: NOT changed – ${same.length ? `drunk ${same.length} times: pass the date (${same.map((h) => h.tastedOn).join(", ")})` : "not in the history (check with history)"}.`,
+          );
           continue;
         }
         const changes = Object.fromEntries(
-          ([["score", t.score], ["notes", t.notes], ["place", t.place], ["tasted_on", t.new_date]] as const).filter(([, v]) => v !== undefined),
+          (
+            [
+              ["score", t.score],
+              ["notes", t.notes],
+              ["place", t.place],
+              ["tasted_on", t.new_date],
+            ] as const
+          ).filter(([, v]) => v !== undefined),
         );
         if (Object.keys(changes).length === 0) {
           lines.push(`${name}: NOT changed – nothing to change was given.`);
           continue;
         }
-        const { data: edited, error } = await db.rpc("ai_edit_tasting", { p_tasting: same[0].id, p_changes: changes });
+        const { data: edited, error } = await db.rpc("ai_edit_tasting", {
+          p_tasting: same[0].id,
+          p_changes: changes,
+        });
         if (error || !edited) {
-          lines.push(`${name}: NOT changed – the database refused it (a date cannot be in the future).`);
+          lines.push(
+            `${name}: NOT changed – the database refused it (a date cannot be in the future).`,
+          );
           continue;
         }
-        await logChange("taste", { winery: t.winery, name: t.name, year: same[0].year, edited: true }, { edited });
-        lines.push(`${name} (${same[0].tastedOn}): updated ${Object.keys(changes).join(", ")}.`);
+        await logChange(
+          "taste",
+          { winery: t.winery, name: t.name, year: same[0].year, edited: true },
+          { edited },
+        );
+        lines.push(
+          `${name} (${same[0].tastedOn}): updated ${Object.keys(changes).join(", ")}.`,
+        );
       }
       return done(lines);
     },
   );
 
   const shelfSchema = z.object({
-    arrangement: z.enum(CHOOSABLE_PRESETS as [string, ...string[]]).describe("twoRows (back and front row), oneRow, doubleStack (a pile, two layers) or twoStacks (two piles, back and front)"),
-    size: z.number().int().min(1).max(50).describe("Bottles in the back row / the bottom layer"),
-    front: z.number().int().min(0).max(50).optional().describe("Bottles lying across the front of the shelf, in front of the rows or pile (e.g. 2 in front of a pile); leave out if none"),
+    arrangement: z
+      .enum(CHOOSABLE_PRESETS as [string, ...string[]])
+      .describe(
+        "twoRows (back and front row), oneRow, doubleStack (a pile, two layers) or twoStacks (two piles, back and front)",
+      ),
+    size: z
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .describe("Bottles in the back row / the bottom layer"),
+    front: z
+      .number()
+      .int()
+      .min(0)
+      .max(50)
+      .optional()
+      .describe(
+        "Bottles lying across the front of the shelf, in front of the rows or pile (e.g. 2 in front of a pile); leave out if none",
+      ),
   });
   server.registerTool(
     "edit_fridge",
@@ -377,34 +673,124 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       description:
         "Changes a fridge's shelves as the site's fridge settings do: the number of bottles a zone holds (e.g. one more slot on shelf 5), bottles lying across the front of a shelf, new shelves at the bottom, removing an empty shelf, its name, brand or model. The numbers are the ones fridge_layout shows. A change that would take bottles out of the fridge is refused. Available when the user lets the AI make changes; otherwise the reply says so.",
       inputSchema: {
-        fridge: z.string().optional().describe("Fridge name or number from fridge_layout; needed when there are several"),
+        fridge: z
+          .string()
+          .optional()
+          .describe(
+            "Fridge name or number from fridge_layout; needed when there are several",
+          ),
         resize: z
-          .array(z.object({ shelf: z.number().int().min(1), zone: z.number().int().min(1).optional().describe("Default 1"), capacity: z.number().int().min(1).max(50).describe("The new number of bottles") }))
+          .array(
+            z.object({
+              shelf: z.number().int().min(1),
+              zone: z.number().int().min(1).optional().describe("Default 1"),
+              capacity: z
+                .number()
+                .int()
+                .min(1)
+                .max(50)
+                .describe("The new number of bottles"),
+            }),
+          )
           .max(60)
           .optional(),
         add_shelves: z.array(shelfSchema).max(10).optional(),
         front: z
-          .array(z.object({ shelf: z.number().int().min(1), bottles: z.number().int().min(0).max(50).describe("How many lie across the front; 0 removes the front row") }))
+          .array(
+            z.object({
+              shelf: z.number().int().min(1),
+              bottles: z
+                .number()
+                .int()
+                .min(0)
+                .max(50)
+                .describe(
+                  "How many lie across the front; 0 removes the front row",
+                ),
+            }),
+          )
           .max(30)
           .optional()
-          .describe("Bottles lying across the front of a shelf, in front of its rows or pile (adds, resizes or removes that row)"),
-        remove_shelves: z.array(z.number().int().min(1)).max(10).optional().describe("Empty shelves to remove, by number"),
-        name: z.string().min(1).max(60).optional().describe("A new name for the fridge"),
-        brand: z.string().max(60).optional().describe("Fill in or correct the brand (\"\" clears it)"),
-        model: z.string().max(60).optional().describe("Fill in or correct the model, as on its label (\"\" clears it)"),
+          .describe(
+            "Bottles lying across the front of a shelf, in front of its rows or pile (adds, resizes or removes that row)",
+          ),
+        remove_shelves: z
+          .array(z.number().int().min(1))
+          .max(10)
+          .optional()
+          .describe("Empty shelves to remove, by number"),
+        name: z
+          .string()
+          .min(1)
+          .max(60)
+          .optional()
+          .describe("A new name for the fridge"),
+        brand: z
+          .string()
+          .max(60)
+          .optional()
+          .describe('Fill in or correct the brand ("" clears it)'),
+        model: z
+          .string()
+          .max(60)
+          .optional()
+          .describe(
+            'Fill in or correct the model, as on its label ("" clears it)',
+          ),
       },
       annotations: write,
     },
-    async ({ fridge, resize, add_shelves, front, remove_shelves, name, brand, model }) => {
+    async ({
+      fridge,
+      resize,
+      add_shelves,
+      front,
+      remove_shelves,
+      name,
+      brand,
+      model,
+    }) => {
       if (!canEdit) return suggestOnly("change the fridge");
       const fridges = await getFridges(cellarId, db);
       const f = pickFridge(fridges, fridge);
-      if (!f) return text(fridges.length ? `NOT changed – there is no fridge "${fridge}" (see fridge_layout).` : "NOT changed – there is no fridge yet: set one up with create_fridge.");
-      const r = applyFridgeEdit(f, { resize, add_shelves: add_shelves as never, front, remove_shelves, name, brand, model });
+      if (!f)
+        return text(
+          fridges.length
+            ? `NOT changed – there is no fridge "${fridge}" (see fridge_layout).`
+            : "NOT changed – there is no fridge yet: set one up with create_fridge.",
+        );
+      const r = applyFridgeEdit(f, {
+        resize,
+        add_shelves: add_shelves as never,
+        front,
+        remove_shelves,
+        name,
+        brand,
+        model,
+      });
       if (!r.ok) return text(`NOT changed – ${r.error}.`);
-      const { error } = await db.rpc("update_fridge", { p_fridge_id: f.id, p_name: r.name, p_shelves: r.shelves, p_brand: r.brand ?? undefined, p_model: r.model ?? undefined });
-      if (error) return text("NOT changed – the database refused it (check the numbers with fridge_layout).");
-      await logChange("fridge", { fridge: r.name }, { fridge: f.id, name: f.name, brand: f.brand, model: f.model, shelves: fridgeJson(f) });
+      const { error } = await db.rpc("update_fridge", {
+        p_fridge_id: f.id,
+        p_name: r.name,
+        p_shelves: r.shelves,
+        p_brand: r.brand ?? undefined,
+        p_model: r.model ?? undefined,
+      });
+      if (error)
+        return text(
+          "NOT changed – the database refused it (check the numbers with fridge_layout).",
+        );
+      await logChange(
+        "fridge",
+        { fridge: r.name },
+        {
+          fridge: f.id,
+          name: f.name,
+          brand: f.brand,
+          model: f.model,
+          shelves: fridgeJson(f),
+        },
+      );
       return done([`"${f.name}": ${r.summary.join("; ")}.`]);
     },
   );
@@ -419,10 +805,27 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
         "The shelves can be changed later with edit_fridge, and the new fridge filled shelf by shelf (the fill_fridge prompt). " +
         "Available when the user lets the AI make changes; otherwise the reply says so.",
       inputSchema: {
-        name: z.string().min(1).max(60).describe("What the user calls it, e.g. \"Kitchen\" or \"מקרר סלון\""),
-        kind: z.enum(["fridge", "cabinet"]).optional().describe("fridge (default), or cabinet for a cupboard, rack or shelf unit"),
-        brand: z.string().max(60).optional().describe("Fridges only, e.g. Landers, Vinopo"),
-        model: z.string().max(60).optional().describe("Fridges only, as on its label or the maker's site"),
+        name: z
+          .string()
+          .min(1)
+          .max(60)
+          .describe('What the user calls it, e.g. "Kitchen" or "מקרר סלון"'),
+        kind: z
+          .enum(["fridge", "cabinet"])
+          .optional()
+          .describe(
+            "fridge (default), or cabinet for a cupboard, rack or shelf unit",
+          ),
+        brand: z
+          .string()
+          .max(60)
+          .optional()
+          .describe("Fridges only, e.g. Landers, Vinopo"),
+        model: z
+          .string()
+          .max(60)
+          .optional()
+          .describe("Fridges only, as on its label or the maker's site"),
         shelves: z
           .array(shelfSchema)
           .min(1)
@@ -435,7 +838,11 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
     async ({ name, kind, brand, model, shelves }) => {
       if (!canEdit) return suggestOnly("set up a fridge");
       const fridges = await getFridges(cellarId, db);
-      const r = buildNewFridge({ name, kind, brand, model, shelves: shelves as never }, CATALOG, fridges.map((f) => f.name));
+      const r = buildNewFridge(
+        { name, kind, brand, model, shelves: shelves as never },
+        CATALOG,
+        fridges.map((f) => f.name),
+      );
       if (!r.ok) return text(`NOT created – ${r.error}.`);
       const { data: id, error } = await db.rpc("ai_create_fridge", {
         p_name: r.name,
@@ -444,12 +851,29 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
         p_brand: r.brand ?? undefined,
         p_model: r.model ?? undefined,
       });
-      if (error || !id) return text("NOT created – the database refused it (at most 20 fridges, 30 shelves and 6 zones a shelf).");
-      await logChange("fridge", { fridge: r.name, created: true }, { created: id });
+      if (error || !id)
+        return text(
+          "NOT created – the database refused it (at most 20 fridges, 30 shelves and 6 zones a shelf).",
+        );
+      await logChange(
+        "fridge",
+        { fridge: r.name, created: true },
+        { created: id },
+      );
       const what = r.kind === "cabinet" ? "Cabinet" : "Fridge";
       return done([
         `${what} "${r.name}" set up: ${r.summary}.${r.fromCatalog ? " This is the app's estimate for the model: ask the user whether the shelves match." : ""}`,
-        optionalLeft(`"${r.name}"`, r.kind === "fridge" ? [r.brand ? "" : "brand", r.model ? "" : "model (on a sticker inside the fridge; add it with edit_fridge)"].filter(Boolean) : []),
+        optionalLeft(
+          `"${r.name}"`,
+          r.kind === "fridge"
+            ? [
+                r.brand ? "" : "brand",
+                r.model
+                  ? ""
+                  : "model (on a sticker inside the fridge; add it with edit_fridge)",
+              ].filter(Boolean)
+            : [],
+        ),
         "Show the user what you set up, then offer to fill it shelf by shelf (fridge_layout shows it).",
       ]);
     },
@@ -469,7 +893,11 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
             z.object({
               winery: z.string().describe("Exactly as in search_cellar"),
               name: z.string().describe("Exactly as in search_cellar"),
-              image_url: z.string().describe("The wine's page at a shop or the winery (the server takes its main photo), or the image file (JPEG, PNG or WebP). Not a search results page."),
+              image_url: z
+                .string()
+                .describe(
+                  "The wine's page at a shop or the winery (the server takes its main photo), or the image file (JPEG, PNG or WebP). Not a search results page.",
+                ),
               image_match: imageMatchSchema,
             }),
           )
@@ -479,32 +907,66 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
       annotations: { ...write, openWorldHint: true },
     },
     async ({ wines }) => {
-      if (!canEdit) return suggestOnly(`add label photos (they can take them themselves at ${labelsPage(siteUrl)})`);
-      const { data: all } = await db.from("wines").select("id, winery, name, label_image_path, label_thumb").eq("cellar_id", cellarId);
+      if (!canEdit)
+        return suggestOnly(
+          `add label photos (they can take them themselves at ${labelsPage(siteUrl)})`,
+        );
+      const { data: all } = await db
+        .from("wines")
+        .select("id, winery, name, label_image_path, label_thumb")
+        .eq("cellar_id", cellarId);
       const lines: string[] = [];
       const shown: ShownLabel[] = [];
       for (const w of wines) {
         const name = label(w);
-        const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
+        const wine = (all ?? []).find(
+          (x) =>
+            x.winery.toLowerCase() === w.winery.toLowerCase() &&
+            x.name.toLowerCase() === w.name.toLowerCase(),
+        );
         if (!wine) {
-          lines.push(`${name}: NOT saved – not in the cellar (check the exact winery and name with search_cellar).`);
+          lines.push(
+            `${name}: NOT saved – not in the cellar (check the exact winery and name with search_cellar).`,
+          );
           continue;
         }
         const match = w.image_match ?? "exact";
-        const saved = await saveWebLabel(db, cellarId, w.image_url.trim(), match);
+        const saved = await saveWebLabel(
+          db,
+          cellarId,
+          w.image_url.trim(),
+          match,
+        );
         if (!saved.ok) {
-          lines.push(`${name}: label image NOT saved – ${saved.reason}. Try another link (${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`);
+          lines.push(
+            `${name}: label image NOT saved – ${saved.reason}. Try another link (${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
+          );
           continue;
         }
         // The old photo stays in storage, so the undo can bring it back. The
         // fridge thumbnail is made again on the user's next visit.
-        const { error } = await db.from("wines").update({ label_image_path: saved.path, label_thumb: null }).eq("id", wine.id);
+        const { error } = await db
+          .from("wines")
+          .update({ label_image_path: saved.path, label_thumb: null })
+          .eq("id", wine.id);
         if (error) {
-          lines.push(`${name}: label image NOT saved – the database refused it.`);
+          lines.push(
+            `${name}: label image NOT saved – the database refused it.`,
+          );
           continue;
         }
-        await logChange("label", { winery: wine.winery, name: wine.name }, { wine: wine.id, path: wine.label_image_path, thumb: wine.label_thumb });
-        lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}`);
+        await logChange(
+          "label",
+          { winery: wine.winery, name: wine.name },
+          {
+            wine: wine.id,
+            path: wine.label_image_path,
+            thumb: wine.label_thumb,
+          },
+        );
+        lines.push(
+          `${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}`,
+        );
         if (saved.preview) shown.push({ who: name, jpeg: saved.preview.jpeg });
       }
       return withLabels(done(lines), shown, CHECK_SAVED);
