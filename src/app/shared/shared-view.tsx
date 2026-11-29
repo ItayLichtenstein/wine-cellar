@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CellarView } from "@/app/cellar-view";
 import { drinkNow } from "@/lib/bottle-list";
@@ -37,11 +38,17 @@ export function SharedView() {
 
   if (cellar === "loading") return <p className="text-muted">{t.common.loading}</p>;
   if (!cellar) {
+    // A way forward: signed in, the home page; signed out, the sign-in page.
     return (
-      <p className="text-muted">
-        <span className="inline-block">{t.guest.badLink1}</span>{" "}
-        <span className="inline-block">{t.guest.badLink2}</span>
-      </p>
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-muted">
+          <span className="inline-block">{t.guest.badLink1}</span>{" "}
+          <span className="inline-block">{t.guest.badLink2}</span>
+        </p>
+        <Link href="/" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white dark:text-black">
+          {t.guest.toApp}
+        </Link>
+      </div>
     );
   }
 
