@@ -107,12 +107,20 @@ export async function getFridges(cellarId: string, db?: Db): Promise<FridgeView[
   }));
 }
 
-/** Winery + name of every wine in the cellar, for autocomplete. */
-export async function getWineNames(cellarId: string): Promise<{ winery: string; name: string }[]> {
+/**
+ * Winery + name of every wine in the cellar, for autocomplete, and whether
+ * it has bottles in the cellar now (a wine can also be only in the Wishlist,
+ * or have every bottle drunk).
+ */
+export async function getWineNames(cellarId: string): Promise<{ winery: string; name: string; type: Database["public"]["Enums"]["wine_type"]; inCellar: boolean }[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("wines").select("winery, name").eq("cellar_id", cellarId).order("winery");
-  if (error) throw new Error("Could not load wines");
-  return data;
+  const [wines, bottles] = await Promise.all([
+    supabase.from("wines").select("id, winery, name, type").eq("cellar_id", cellarId).order("winery"),
+    supabase.from("bottles").select("wine_vintages(wine_id)").eq("cellar_id", cellarId).neq("status", "consumed"),
+  ]);
+  if (wines.error || bottles.error) throw new Error("Could not load wines");
+  const withBottles = new Set(bottles.data.map((b) => b.wine_vintages?.wine_id));
+  return wines.data.map((w) => ({ winery: w.winery, name: w.name, type: w.type, inCellar: withBottles.has(w.id) }));
 }
 
 /** A bottle that is not in a fridge: outside it, or still on its way. */

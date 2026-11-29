@@ -53,7 +53,7 @@ export function AddBottlesForm({
   aiConnected = true,
 }: {
   fridges: FridgeView[];
-  wines: { winery: string; name: string }[];
+  wines: { winery: string; name: string; type: WineType; inCellar: boolean }[];
   /** No AI yet: after saving, say what a connected AI adds (instead of going straight home). */
   aiConnected?: boolean;
   /** An empty slot tapped on the home page: start with it already picked. */
@@ -93,7 +93,12 @@ export function AddBottlesForm({
     () => wines.filter((w) => w.winery.toLowerCase() === winery.trim().toLowerCase()).map((w) => w.name),
     [wines, winery],
   );
-  const isExistingWine = namesForWinery.some((n) => n.toLowerCase() === name.trim().toLowerCase());
+  // Only a wine with bottles in the cellar now is "already in the cellar"
+  // (not one that is only in the Wishlist, or whose bottles were all drunk).
+  const known = wines.find(
+    (w) => w.winery.toLowerCase() === winery.trim().toLowerCase() && w.name.toLowerCase() === name.trim().toLowerCase(),
+  );
+  const isExistingWine = known?.inCellar ?? false;
 
   function pick(place: Place) {
     setPicked((prev) => {
@@ -243,7 +248,13 @@ export function AddBottlesForm({
           <p className="text-sm text-muted">{t.bottleForm.existingWine}</p>
         ) : (
           <Field label={t.bottleForm.type}>
-            <select value={type} onChange={(e) => setType(e.target.value as WineType)} className={inputClass}>
+            {/* A known wine keeps its type (the save ignores a new one), so show it, locked. */}
+            <select
+              value={known?.type ?? type}
+              disabled={!!known}
+              onChange={(e) => setType(e.target.value as WineType)}
+              className={`${inputClass} disabled:opacity-60`}
+            >
               {MAIN_TYPES.map((v) => (
                 <option key={v} value={v}>
                   {t.wineType[v]}
