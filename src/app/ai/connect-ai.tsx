@@ -95,7 +95,7 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
           >
             <AiLogo ai={k} className="size-8" />
             {AI_PROVIDERS[k].name}
-            {AI_PROVIDERS[k].recommended && <span className="rounded-full bg-accent/15 px-2 text-xs font-medium text-accent">{a.recommended}</span>}
+            {AI_PROVIDERS[k].recommended && <span className="rounded-full bg-accent/15 px-1.5 text-[11px] font-medium text-accent">{a.recommended}</span>}
           </button>
         ))}
       </div>
