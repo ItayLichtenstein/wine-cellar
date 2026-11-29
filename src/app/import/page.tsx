@@ -52,6 +52,9 @@ async function WithData({ searchParams }: { searchParams: Promise<{ undone?: str
   const last = list.find((i) => !i.undone_at);
   // eslint-disable-next-line react-hooks/purity -- a request-time check, not render logic that must be pure
   const undoable = last && Date.now() - new Date(last.created_at).getTime() < WEEK_MS ? last : null;
+  // Changes only when an import is undone, so the flow starts over then
+  // (and not after a new import, whose "done" message must stay).
+  const lastUndo = list.reduce((max, i) => (i.undone_at && i.undone_at > max ? i.undone_at : max), "");
 
   return (
     <>
@@ -61,6 +64,7 @@ async function WithData({ searchParams }: { searchParams: Promise<{ undone?: str
         </p>
       )}
       <ImportFlow
+        key={lastUndo}
         bottlesInCellar={bottles.count ?? 0}
         hasFridge={(fridges.count ?? 0) > 0}
         wineKeys={(wines.data ?? []).map((w) => `${w.winery.toLowerCase()}\u0000${w.name.toLowerCase()}`)}
