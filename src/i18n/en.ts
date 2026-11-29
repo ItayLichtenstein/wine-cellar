@@ -86,7 +86,7 @@ export const en: Dictionary = {
     moveFailed: "Moving didn't work, please try again",
     showLabels: "Show labels",
     fridges: "Fridges",
-    roomFor: (n: number) => `Room for ${n}`,
+    placesTaken: (n: number, of: number) => `${n} of ${of} places`,
     outside: "Outside the fridge",
     inTransit: "On the way",
     drinkNow: "What to drink now",
