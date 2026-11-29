@@ -117,8 +117,10 @@ p, li {
 
 /* Wooden shelf boards. The grain is a real photo of oak veneer
    (public/textures/shelf-wood.webp: Poly Haven "oak_veneer_01", CC0),
-   turned to run along the board and tinted to --shelf. It is 2048px wide,
-   so it stays sharp on phone screens (3 pixels per CSS pixel). A generated noise texture looked artificial. Each shelf
+   turned to run along the board and tinted to --shelf. It is 1536px wide
+   (about 80KB): sharp on phone screens, and on a slow phone it loads about
+   twice as fast as the 2048px original, which was the slowest part of the
+   fridge screen (Lighthouse, 30.11). A generated noise texture looked artificial. Each shelf
    shows a different part of the photo, so no two boards repeat. Positions
    are percentages and the photo is never smaller than the board, so the
    photo never runs out and repeats (a visible seam). Over it: light at the
