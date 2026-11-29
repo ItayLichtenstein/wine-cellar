@@ -499,7 +499,7 @@ export function registerMoreTools(server: McpServer, { db, cellarId, siteUrl, ca
         }
         await logChange("label", { winery: wine.winery, name: wine.name }, { wine: wine.id, path: wine.label_image_path, thumb: wine.label_thumb });
         lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}`);
-        if (saved.preview) shown.push({ who: name, jpeg: saved.preview });
+        if (saved.preview) shown.push({ who: name, jpeg: saved.preview.jpeg });
       }
       return withLabels(done(lines), shown, CHECK_SAVED);
     },

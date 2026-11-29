@@ -5,6 +5,19 @@ export const LABEL_BUCKET = "labels";
 export const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 /** Longest side after resizing: sharp on a phone, ~100–200 KB as WebP. */
 export const MAX_SIDE = 1200;
+/**
+ * A label from the web narrower than this looks blurry on the bottle's card
+ * (about 240 CSS px wide, so 720 real pixels on a phone): such photos are
+ * refused, and the AI looks for a larger one.
+ */
+export const MIN_LABEL_WIDTH = 320;
+
+/** Why a label of this width is refused, or null when it is wide enough. */
+export function tooSmall(width: number): string | null {
+  return width >= MIN_LABEL_WIDTH
+    ? null
+    : `the photo is too small: the label in it is only ${width}px wide, at least ${MIN_LABEL_WIDTH}px is needed to look sharp. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, or the winery's own site)`;
+}
 
 /** The fridge thumbnail: portrait like a label, 3× the phone slot so the label is readable. WebP, or JPEG on Safari. */
 export const THUMB = { width: 144, height: 192 } as const;

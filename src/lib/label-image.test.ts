@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, tooSmall } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -83,5 +83,15 @@ describe("bottleColumns", () => {
   });
   it("keeps the photo as it is when there is nothing clear to cut", () => {
     expect(bottleColumns(new Uint8Array(80 * 100).fill(255), 80, 100)).toBeNull();
+  });
+});
+
+describe("tooSmall", () => {
+  it("refuses a label narrower than 320px and tells the AI what to look for", () => {
+    expect(tooSmall(210)).toContain("only 210px wide");
+    expect(tooSmall(210)).toContain("larger photo");
+  });
+  it("accepts 320px and up", () => {
+    expect(tooSmall(320)).toBeNull();
   });
 });

@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import type { Db } from "../fridges";
-import { LABEL_BUCKET } from "../label-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
 import { fetchLabelImage, labelPreview } from "../web-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
@@ -25,7 +25,7 @@ export const labelsPage = (siteUrl: string) => `${siteUrl}/labels`;
 /** A label as the AI sees it: who it belongs to and a small JPEG (base64). */
 export type ShownLabel = { who: string; jpeg: string };
 
-export type SavedLabel = { ok: true; path: string; preview: string | null } | { ok: false; reason: string };
+export type SavedLabel = { ok: true; path: string; preview: { jpeg: string; width: number } | null } | { ok: false; reason: string };
 
 /** Fetches the photo from the link and stores it in the cellar's folder as `web-<uuid>.webp`. */
 export async function saveWebLabel(db: Db, cellarId: string, link: string, match: ImageMatch): Promise<SavedLabel> {
@@ -43,8 +43,11 @@ export async function loadLabels(db: Db, wines: { winery: string; name: string; 
   const shown = await Promise.all(
     withPhoto.map(async (w) => {
       const { data } = await db.storage.from(LABEL_BUCKET).download(w.label_image_path!);
-      const jpeg = data ? await labelPreview(Buffer.from(await data.arrayBuffer())) : null;
-      return jpeg ? { who: `${w.winery} – ${w.name}`, jpeg } : null;
+      const preview = data ? await labelPreview(Buffer.from(await data.arrayBuffer())) : null;
+      if (!preview) return null;
+      // The user's own photos are full size; a small one is a web photo saved before MIN_LABEL_WIDTH.
+      const small = preview.width < MIN_LABEL_WIDTH ? ` – only ${preview.width}px wide, blurry on the card: replace it with a larger photo` : "";
+      return { who: `${w.winery} – ${w.name}${small}`, jpeg: preview.jpeg };
     }),
   );
   return shown.filter((s) => s !== null);

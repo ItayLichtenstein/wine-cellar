@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { findPageImage } from "./page-image";
-import { bottleColumns, labelWindow, MAX_SIDE } from "./label-image";
+import { bottleColumns, labelWindow, MAX_SIDE, tooSmall } from "./label-image";
 
 const MAX_BYTES = 5_000_000;
 const TIMEOUT_MS = 8000;
@@ -141,6 +141,8 @@ export async function fetchLabelImage(link: string): Promise<WebImage> {
         : trimmed;
       const baseGrey = await sharp(base.data).greyscale().raw().toBuffer({ resolveWithObject: true });
       const window = labelWindow(base.info.width, base.info.height, baseGrey.data);
+      const small = tooSmall(window ? window.width : base.info.width);
+      if (small) return { ok: false, reason: small };
       const webp = await (window ? sharp(base.data).extract(window) : sharp(base.data))
         .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 82 })
@@ -155,12 +157,14 @@ export async function fetchLabelImage(link: string): Promise<WebImage> {
 
 /**
  * A small JPEG of a stored label (base64) for an MCP reply, so the AI can
- * see the photo it saved or one already in the cellar. Null if unreadable.
+ * see the photo it saved or one already in the cellar, and the stored
+ * photo's width (a small one looks blurry). Null if unreadable.
  */
-export async function labelPreview(image: Buffer): Promise<string | null> {
+export async function labelPreview(image: Buffer): Promise<{ jpeg: string; width: number } | null> {
   try {
+    const { width = 0 } = await sharp(image).metadata();
     const jpeg = await sharp(image, { limitInputPixels: 40_000_000 }).resize({ width: 320, height: 320, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 70 }).toBuffer();
-    return jpeg.toString("base64");
+    return { jpeg: jpeg.toString("base64"), width };
   } catch {
     return null;
   }
