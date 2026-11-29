@@ -118,6 +118,7 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
               <ZoneLine
                 key={zone.id ?? j}
                 zone={zone}
+                alone={shelf.zones.length === 1}
                 hideEmpty={hideEmpty}
                 shifted={!hideEmpty && isShifted(shelf.zones, j)}
                 // A pile: the upper layer is shifted half a bottle and sits close above the lower one.
@@ -145,6 +146,7 @@ type Cell = { bottle?: PlacedBottle; picked: boolean; place: Place | null; slot:
 
 function ZoneLine({
   zone,
+  alone = false,
   shifted = false,
   layer,
   secondPile = false,
@@ -159,6 +161,8 @@ function ZoneLine({
   hideEmpty = false,
 }: {
   zone: DrawnZone;
+  /** The shelf's only zone: its name ("שורה") says nothing the picture doesn't, so it is not shown. */
+  alone?: boolean;
   hideEmpty?: boolean;
   shifted?: boolean;
   layer?: "upper" | "lower";
@@ -175,7 +179,8 @@ function ZoneLine({
   view: FridgeViewMode;
 }) {
   const t = useT();
-  const zoneName = zoneLabel(zone.label ?? "", useLocale());
+  const locale = useLocale();
+  const zoneName = alone ? "" : zoneLabel(zone.label ?? "", locale);
   // A pile layer never wraps (that would break the picture): its bottles shrink instead.
   const shape = layer ? `${SLOT_SHAPE[view]} min-w-0` : SLOT_SHAPE[view];
   const bottles = zone.bottles ?? [];
