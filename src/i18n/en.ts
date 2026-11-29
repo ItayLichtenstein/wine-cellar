@@ -371,7 +371,8 @@ export const en: Dictionary = {
     goOn: "From here you can go straight to",
     setupFridge: "Set up a fridge",
     addBottle: "Add a bottle",
-    connectAi: "Connect AI",  },
+    connectAi: "Connect AI",
+  },
   join: {
     title: "You're invited to a shared cellar",
     usedUp: "This link isn't valid any more, it was already used or 7 days have passed. Ask for a new one",
