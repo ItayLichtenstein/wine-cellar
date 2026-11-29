@@ -1,3 +1,4 @@
+import { MeaningUnits } from "@/components/meaning-units";
 import { getT } from "@/i18n/server";
 import { pageTitle } from "@/i18n/metadata";
 import { BackLink } from "@/components/back-link";
@@ -12,7 +13,9 @@ export default async function NewFridgePage() {
       <header className="flex flex-col gap-1">
         <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.fridgeSetup.newTitle}</h1>
-        <p className="text-muted">{t.fridgeSetup.newIntro}</p>
+        <p className="text-muted">
+          <MeaningUnits text={t.fridgeSetup.newIntro} />
+        </p>
       </header>
       <NewFridgeForm />
     </main>

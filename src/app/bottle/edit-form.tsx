@@ -110,7 +110,8 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
         <Field label={t.bottleForm.vintageOrNv}>
           <input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" maxLength={4} className={inputClass} />
         </Field>
-        <Field label={t.bottleForm.windowFrom}>
+        <p className="col-span-2 -mb-2 text-sm font-medium">{t.bottleForm.drinkWindow}</p>
+        <Field label={t.bottleForm.fromYear}>
           <input value={drinkFrom} onChange={(e) => setDrinkFrom(e.target.value)} inputMode="numeric" maxLength={4} className={inputClass} />
         </Field>
         <Field label={t.bottleForm.toYear}>

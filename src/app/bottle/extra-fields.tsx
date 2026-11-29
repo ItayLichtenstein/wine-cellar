@@ -69,7 +69,8 @@ export function ExtraFields({ value, onChange }: { value: WineExtra; onChange: (
             </select>
           </Field>
         </div>
-        <Field label={t.extra.peakFrom}>
+        <p className="col-span-2 -mb-2 text-sm font-medium">{t.extra.peak}</p>
+        <Field label={t.extra.fromYear}>
           <input value={value.peakFrom} onChange={(e) => set("peakFrom", e.target.value)} inputMode="numeric" maxLength={4} className={inputClass} />
         </Field>
         <Field label={t.extra.toYear}>
