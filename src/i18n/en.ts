@@ -844,7 +844,7 @@ export const en: Dictionary = {
     errorLines: ["We couldn't load the page,", "but your data is fine. Try again in a moment"],
     retry: "Try again",
     notFoundTitle: "Page not found",
-    notFoundLines: ["Maybe the link is old,", "or the wine isn't in the cellar anymore"],
+    notFoundLines: ["Maybe the link is old or wrong"],
     home: "Back to the cellar",
   },
   importer: {
@@ -1102,7 +1102,7 @@ export const en: Dictionary = {
     partnerLinkHelp: ["Send the link to your partner,", "it works once and lasts 7 days"],
     partnerLinkLabel: "Partner invite link",
     lastMember: "The cellar must keep at least one partner",
-    alone: "There's nothing to leave, you're the only one here",
+    alone: "You can leave only when there's another partner in the cellar",
     leave: "Leave the cellar",
     leaveAsk: "Leave? The bottles and history stay here, and you start with an empty cellar",
     leaveYes: "Yes, leave",
