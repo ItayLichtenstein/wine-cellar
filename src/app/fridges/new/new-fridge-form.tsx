@@ -216,7 +216,8 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
       setError(f.saveFailed);
       return;
     }
-    router.push("/");
+    // Back home on this fridge, not the first one.
+    router.push(fridgeId ? `/?fridge=${fridgeId}` : "/");
     router.refresh();
   }
 

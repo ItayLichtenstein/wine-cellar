@@ -61,7 +61,7 @@ export function SharedView() {
         <h1 className="text-2xl font-bold" dir="auto">
           {cellarTitle(cellar.names, customName, locale)}
         </h1>
-        <p className="text-sm text-muted">{t.guest.inFridge(stored)}</p>
+        <p className="text-sm text-muted">{t.guest.inFridge(stored, cellar.fridges.length)}</p>
       </header>
 
       {cellar.fridges.length === 0 ? (

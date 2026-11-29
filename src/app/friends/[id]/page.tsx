@@ -55,7 +55,7 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
         {all.length > 0 && (
           <p className="text-sm text-muted">
             <span className="inline-block">
-              {t.home.inFridge(stored)} · {t.friends.viewOnly}
+              {t.home.inFridge(stored, fridges.length)} · {t.friends.viewOnly}
             </span>{" "}
             <span className="inline-block">({t.friends.tapToWish})</span>
           </p>
