@@ -10,7 +10,7 @@ import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
-import { APPROVE_ALL, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, reportGaps } from "./format";
+import { APPROVE_ALL, MORE_DETAILS, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, toWineFacts } from "./format";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
 
 /**
@@ -118,7 +118,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         },
         "state",
       );
-      return text(`${rows.length} vintages, ${rows.reduce((n, r) => n + r.bottles.length, 0)} bottles.\n${formatRows(rows, 40, bottlePlaces(fridges))}${rows.length ? `\n\n${PLACE_WORDS}` : ""}`);
+      return text(`${rows.length} vintages, ${rows.reduce((n, r) => n + r.bottles.length, 0)} bottles.\n${formatRows(rows, 40, bottlePlaces(fridges))}${rows.length ? `\n\n${PLACE_WORDS}\n${MORE_DETAILS}` : ""}`);
     },
   );
 
@@ -164,10 +164,14 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         getCellarBottles(cellarId, db),
         getHistory(cellarId, db),
         getFridges(cellarId, db),
-        db.from("wines").select("winery, name, label_image_path").eq("cellar_id", cellarId),
+        db
+          .from("wines")
+          .select("winery, name, grape, country, region, kosher, shape, label_image_path, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, bottles(status, bottle_prices(paid, regular, is_gift)))")
+          .eq("cellar_id", cellarId),
       ]);
       const rows = buildRows(bottles, { ...EMPTY_FILTERS, text: query }, "year");
-      const reply = text(formatWineDetails(rows, history, query, bottlePlaces(fridges)) + (rows.length ? formatLabelPhotos(wines ?? [], query, siteUrl) + `\n\n${PLACE_WORDS}` : ""));
+      const facts = rows.length ? formatWineFacts(toWineFacts(matchingWines(wines ?? [], query))) : "";
+      const reply = text(formatWineDetails(rows, history, query, bottlePlaces(fridges)) + facts + (rows.length ? formatLabelPhotos(wines ?? [], query, siteUrl) + `\n\n${PLACE_WORDS}` : ""));
       return rows.length ? withLabels(reply, await loadLabels(db, matchingWines(wines ?? [], query)), CHECK_EXISTING) : reply;
     },
   );
