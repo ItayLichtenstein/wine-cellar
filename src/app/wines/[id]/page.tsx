@@ -3,7 +3,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
-import { notFound } from "next/navigation";
+import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { WINE_TYPES } from "@/app/bottle/details";
 import { LabelPhoto } from "@/app/bottle/label-photo";
@@ -31,7 +31,7 @@ async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) 
   const [{ cellarId }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
   const wine = await getWine(cellarId, id);
   const dateFormat = new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
-  if (!wine) notFound();
+  if (!wine) return <NotFoundView />;
 
   const facts = [
     WINE_TYPES.some((w) => w.value === wine.type) ? t.wineType[wine.type as keyof typeof t.wineType] : null,

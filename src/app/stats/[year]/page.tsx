@@ -1,7 +1,7 @@
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { yearSummary } from "@/lib/stats";
@@ -25,11 +25,12 @@ export default async function YearPage({ params }: PageProps<"/stats/[year]">) {
 /** The year summary (spec): computed when viewed, no scheduled job, no emails. */
 async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"] }) {
   const { year: raw } = await params;
+  // The user first: reading the session makes the page per-request, so today() is allowed (not prerendered).
+  const [{ cellarId }, t] = await Promise.all([getCurrentUser(), getT()]);
   const year = Number(raw);
   const thisYear = Number(today().slice(0, 4));
-  if (!/^\d{4}$/.test(raw) || year < 1990 || year > thisYear) notFound();
+  if (!/^\d{4}$/.test(raw) || year < 1990 || year > thisYear) return <NotFoundView />;
 
-  const [{ cellarId }, t] = await Promise.all([getCurrentUser(), getT()]);
   const st = t.stats;
   const { bottles, ratings } = await getStatsData(cellarId);
   const s = yearSummary(bottles, ratings, year);
