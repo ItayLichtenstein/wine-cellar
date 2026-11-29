@@ -4,10 +4,22 @@ import { useState } from "react";
 import { toCsv } from "@/lib/csv";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
+import { shownScore } from "@/lib/shown-score";
+
+/** Saves the CSV as name-YYYY-MM-DD.csv, built in the browser; nothing is sent anywhere. */
+function download(csv: string, name: string) {
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name}-${new Date().toLocaleDateString("en-CA")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 /**
- * Downloads the whole cellar as a CSV file, built in the browser from the
- * user's own cellar. Nothing is sent anywhere.
+ * Downloads the cellar as a CSV file, and on request the drinking history and
+ * the Wishlist, each as its own file (built in the browser from the user's
+ * own cellar; nothing is sent anywhere).
  */
 export function ExportButton({ cellarId }: { cellarId: string }) {
   const t = useT();
@@ -20,7 +32,7 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
     const { data, error } = await createClient()
       .from("bottles")
       .select(
-        "status, added_on, consumed_on, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, wines(winery, name, type, grape, country, region, kosher, body))",
+        "status, added_on, consumed_on, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, wines(winery, name, type, grape, country, region, kosher, body, shape))",
       )
       .eq("cellar_id", cellarId)
       .order("added_on");
@@ -44,6 +56,7 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
         p?.paid ?? null, p?.regular ?? null, p?.is_gift ? t.account.yes : "",
         w?.kosher === "yes" ? t.account.yes : w?.kosher === "no" ? t.account.no : "",
         w?.body ? t.body[w.body] : "",
+        w?.shape === "burgundy" ? t.account.shapeBurgundy : "",
         b.added_on, b.consumed_on ?? "", b.note ?? "", b.link_url ?? "",
       ];
     });
@@ -52,12 +65,51 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
       rows,
     );
 
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `wine-cellar-${new Date().toLocaleDateString("en-CA")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    download(csv, "wine-cellar");
+  }
+
+  // The rest of the data, each in its own file: most people want only the
+  // cellar, and a table per kind stays readable in Excel.
+  async function exportHistory() {
+    setBusy(true);
+    setFailed(false);
+    const supabase = createClient();
+    const [tastings, ratings] = await Promise.all([
+      supabase
+        .from("tastings")
+        .select("tasted_on, place, notes, wine_id, vintage_id, bottle_id, wine_vintages(year), wines(winery, name)")
+        .eq("cellar_id", cellarId)
+        .order("tasted_on"),
+      supabase.from("ratings").select("wine_id, vintage_id, score").eq("cellar_id", cellarId),
+    ]);
+    setBusy(false);
+    if (tastings.error || ratings.error) return setFailed(true);
+    const scores = ratings.data.map((r) => ({ wineId: r.wine_id, vintageId: r.vintage_id, score: r.score }));
+    const rows = tastings.data.map((x) => [
+      x.tasted_on,
+      x.wines?.winery ?? "",
+      x.wines?.name ?? "",
+      x.wine_vintages?.year ?? "NV",
+      shownScore(scores, x.wine_id, x.vintage_id),
+      x.place ?? "",
+      x.notes ?? "",
+      x.bottle_id ? t.account.yes : t.account.no,
+    ]);
+    download(toCsv(t.account.historyHeaders, rows), "wine-cellar-history");
+  }
+
+  async function exportWishlist() {
+    setBusy(true);
+    setFailed(false);
+    const { data, error } = await createClient()
+      .from("wishlist_items")
+      .select("year, note, link_url, created_at, wines(winery, name)")
+      .eq("cellar_id", cellarId)
+      .order("created_at");
+    setBusy(false);
+    if (error) return setFailed(true);
+    const rows = data.map((x) => [x.wines?.winery ?? "", x.wines?.name ?? "", x.year ?? t.account.anyVintage, x.note ?? "", x.link_url ?? "", x.created_at.slice(0, 10)]);
+    download(toCsv(t.account.wishlistHeaders, rows), "wine-cellar-wishlist");
   }
 
   return (
@@ -65,6 +117,15 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
       <button type="button" onClick={exportCsv} disabled={busy} className="self-start rounded-full border border-muted/40 px-4 py-2 text-sm disabled:opacity-60">
         {busy ? t.account.preparing : t.account.exportCsv}
       </button>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span className="text-muted">{t.account.exportMore}</span>
+        <button type="button" onClick={exportHistory} disabled={busy} className="underline underline-offset-2 disabled:opacity-60">
+          {t.account.exportHistory}
+        </button>
+        <button type="button" onClick={exportWishlist} disabled={busy} className="underline underline-offset-2 disabled:opacity-60">
+          {t.account.exportWishlist}
+        </button>
+      </p>
       {failed && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t.account.exportFailed}</p>}
     </div>
   );
