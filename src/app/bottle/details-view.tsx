@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
+import { YearRange } from "@/components/year-range";
 import { createClient } from "@/lib/supabase/client";
 import { criticSummary, linkLabel, ratingLine, vintageBreakdown } from "@/lib/wine-extra";
 import { LabelPhoto } from "./label-photo";
@@ -51,23 +52,14 @@ export function DetailsView({
         <dd className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: DRINK_STATES[state].color }} aria-hidden="true" />
           <span>{t.drinkState[state]}</span>
-          {(d.drinkFrom || d.drinkTo) && (
-            // dir="ltr": inside Hebrew text the browser would show "2019–2025"
-            // as "2025–2019" (number ranges are a classic RTL trap).
-            // nowrap: the years stay together, on the next line when the state is long.
-            <span className="whitespace-nowrap text-muted" dir="ltr">
-              ({d.drinkFrom ?? "?"}–{d.drinkTo ?? "?"})
-            </span>
-          )}
+          <YearRange from={d.drinkFrom} to={d.drinkTo} words={t.common} parens className="text-muted" />
         </dd>
         {(d.peakFrom || d.peakTo) && (
           <>
             <dt className="text-muted">{t.bottle.peak}</dt>
             {/* The range reads left to right in both languages; the cell itself follows the page. */}
             <dd>
-              <span dir="ltr" className="whitespace-nowrap">
-                {d.peakFrom ?? "?"}–{d.peakTo ?? "?"}
-              </span>
+              <YearRange from={d.peakFrom} to={d.peakTo} words={t.common} />
             </dd>
           </>
         )}

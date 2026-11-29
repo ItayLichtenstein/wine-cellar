@@ -37,6 +37,9 @@ export const he = {
     save: "שמירה",
     saveFailed: "השמירה לא הצליחה, נסו שוב",
     settings: "הגדרות",
+    // A drinking window or peak with only one end known.
+    fromYear: (y: number) => `מ־${y}`,
+    untilYear: (y: number) => `עד ${y}`,
   },
   drinkState: {
     past: "עבר את חלון השתייה",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/i18n/provider";
+import { YearRange } from "@/components/year-range";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BottleSheet } from "@/app/bottle-sheet";
@@ -37,9 +38,7 @@ export function WineVintages({ vintages }: { vintages: WinePage["vintages"] }) {
                   {(v.drinkFrom || v.drinkTo) && (
                     <>
                       {" "}
-                      <span className="whitespace-nowrap text-muted" dir="ltr">
-                        ({v.drinkFrom ?? "?"}–{v.drinkTo ?? "?"})
-                      </span>
+                      <YearRange from={v.drinkFrom} to={v.drinkTo} words={t.common} parens className="text-muted" />
                     </>
                   )}
                 </span>
