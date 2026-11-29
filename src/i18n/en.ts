@@ -580,6 +580,7 @@ export const en: Dictionary = {
     pace: "Drinking pace",
     paceIntro: "Bottles per month, over the last year",
     paceAria: "Bottles we drank each month",
+    paceEmpty: "You haven't drunk a bottle in the last year",
     loves: "What we love",
     lovesEmpty: ["After a few scores", "your taste profile shows up here"],
     loveLine: (avg: string, wines: number) => `${avg} out of 5 · ${wines} wines`,

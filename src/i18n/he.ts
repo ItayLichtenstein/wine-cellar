@@ -594,6 +594,7 @@ export const he = {
     pace: "קצב שתייה",
     paceIntro: "בקבוקים בחודש, בשנה האחרונה",
     paceAria: "בקבוקים ששתינו בכל חודש",
+    paceEmpty: "עוד לא שתיתם בקבוק בשנה האחרונה",
     loves: "מה אנחנו אוהבים",
     lovesEmpty: ["אחרי כמה ציונים", "יופיע כאן פרופיל הטעם שלכם"],
     loveLine: (avg: string, wines: number) => `${avg} מתוך 5 · ${wines} יינות`,

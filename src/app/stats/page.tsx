@@ -88,19 +88,26 @@ async function Stats() {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{st.pace}</h2>
-        <p className="text-sm text-muted">{st.paceIntro}</p>
-        <div className="flex h-32 items-end gap-1 rounded-xl bg-surface p-3 shadow-sm" role="img" aria-label={st.paceAria}>
-          {pace.map((p) => {
-            const max = Math.max(1, ...pace.map((x) => x.count));
-            return (
-              <div key={p.month} className="flex flex-1 flex-col items-center justify-end gap-1">
-                {p.count > 0 && <span className="text-[10px] text-muted tabular-nums">{p.count}</span>}
-                <span className="w-full rounded-t bg-accent" style={{ height: `${(p.count / max) * 70}px` }} />
-                <span className="text-[10px] text-muted">{monthName.format(new Date(2000, Number(p.month.slice(5)) - 1, 1))}</span>
-              </div>
-            );
-          })}
-        </div>
+        {/* An empty chart would look like data; say it in words instead. */}
+        {pace.every((p) => p.count === 0) ? (
+          <p className="text-sm text-muted">{st.paceEmpty}</p>
+        ) : (
+          <>
+            <p className="text-sm text-muted">{st.paceIntro}</p>
+            <div className="flex h-32 items-end gap-1 rounded-xl bg-surface p-3 shadow-sm" role="img" aria-label={st.paceAria}>
+              {pace.map((p) => {
+                const max = Math.max(1, ...pace.map((x) => x.count));
+                return (
+                  <div key={p.month} className="flex flex-1 flex-col items-center justify-end gap-1">
+                    {p.count > 0 && <span className="text-[10px] text-muted tabular-nums">{p.count}</span>}
+                    <span className="w-full rounded-t bg-accent" style={{ height: `${(p.count / max) * 70}px` }} />
+                    <span className="text-[10px] text-muted">{monthName.format(new Date(2000, Number(p.month.slice(5)) - 1, 1))}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">
