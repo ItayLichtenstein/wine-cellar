@@ -163,10 +163,10 @@ export function CellarView({
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-lg font-semibold">{fridge.name}</h2>
             <span className="text-sm text-muted">
-              {/* Free room matters to the household, not to visitors. */}
+              {/* How full it is matters to the household, not to visitors. */}
               {[
                 [fridge.brand, fridge.model].filter(Boolean).join(" "),
-                canEdit ? t.cellar.roomFor(fridgeCapacity(fridge.shelves)) : "",
+                canEdit ? t.cellar.placesTaken(bottlesIn(fridge.shelves), fridgeCapacity(fridge.shelves)) : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -321,4 +321,9 @@ function Legend() {
       ))}
     </ul>
   );
+}
+
+/** How many bottles stand in a fridge now. */
+function bottlesIn(shelves: { zones: { bottles: unknown[] }[] }[]): number {
+  return shelves.reduce((sum, s) => sum + s.zones.reduce((n, z) => n + z.bottles.length, 0), 0);
 }

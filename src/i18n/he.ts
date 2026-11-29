@@ -90,7 +90,7 @@ export const he = {
     moveFailed: "ההזזה לא הצליחה, נסו שוב",
     showLabels: "הצג תוויות",
     fridges: "המקררים",
-    roomFor: (n: number) => `מקום ל־${n}`,
+    placesTaken: (n: number, of: number) => `${n} מתוך ${of} מקומות`,
     outside: "מחוץ למקרר",
     inTransit: "בדרך אלינו",
     drinkNow: "מה לשתות עכשיו",
