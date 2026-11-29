@@ -369,26 +369,23 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     const r = parseActionDraft(kind, payload);
     const name = typeof payload.winery === "string" ? label(payload as { winery: string; name: string; year?: number | null }) : "?";
     if (!r.ok) return `${name}: NOT done – ${r.error}`;
+    // Looked up again for each bottle, so two identical bottles in one list
+    // are two different bottles. Checked before a draft too, so the user is
+    // never asked to approve a bottle or a place that does not exist.
+    const [fridges, loose] = await Promise.all([getFridges(cellarId, db), getLooseBottles(cellarId, db)]);
+    const bottle = findBottle(fridges, loose, r.action);
+    if (!bottle) return `${name}: NOT done – ${notFound}.`;
+    const target = r.action.kind === "move" ? resolvePlaces(fridges, [r.action.to])[0] : null;
+    if (r.action.kind === "move" && !target) {
+      const why = r.action.to.fridge && !pickFridge(fridges, r.action.to.fridge) ? `there is no fridge "${r.action.to.fridge}"` : "that place does not exist or is taken";
+      return `${name}: NOT moved – ${why} (see fridge_layout).`;
+    }
     if (!canEdit) {
       const { error } = await db.from("drafts").insert({ cellar_id: cellarId, kind, payload: r.action, source: "mcp" as const });
       if (error) return `${name}: NOT saved – ${tooMany(error) ? "50 drafts are already waiting; ask the user to approve or reject them first" : "try again"}.`;
       return `${name}: waiting for the user's approval.`;
     }
-    // Looked up again for each bottle, so two identical bottles in one list
-    // are two different bottles.
-    const [fridges, loose] = await Promise.all([getFridges(cellarId, db), getLooseBottles(cellarId, db)]);
-    const bottle = findBottle(fridges, loose, r.action);
-    if (!bottle) return `${name}: NOT done – ${notFound}.`;
-    let res;
-    if (r.action.kind === "drink") res = await applyDrink(db, bottle.id, r.action);
-    else {
-      const target = resolvePlaces(fridges, [r.action.to])[0];
-      if (!target) {
-        const why = r.action.to.fridge && !pickFridge(fridges, r.action.to.fridge) ? `there is no fridge "${r.action.to.fridge}"` : "that place does not exist or is taken";
-        return `${name}: NOT moved – ${why} (see fridge_layout).`;
-      }
-      res = await applyMove(db, bottle.id, target);
-    }
+    const res = r.action.kind === "drink" ? await applyDrink(db, bottle.id, r.action) : await applyMove(db, bottle.id, target!);
     if (!res.ok) return `${name}: NOT done – the bottle or the place changed meanwhile.`;
     await logChange(kind, r.action, res.undo);
     return `${name}: ${kind === "drink" ? "marked as drunk" : "moved"}.`;
@@ -397,9 +394,11 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   const replyFor = (lines: string[]) =>
     text(
       [
-        canEdit
-          ? `Done at once (the user lets you make changes yourself). They can undo any of these on ${siteUrl}/ai.`
-          : `Not done yet: the user set you to suggest only, so these wait for their approval at ${siteUrl}/ai. Say so; never claim they were done.`,
+        lines.every((l) => l.includes("NOT"))
+          ? "Nothing was done or saved."
+          : canEdit
+            ? `Done at once (the user lets you make changes yourself). They can undo any of these on ${siteUrl}/ai.`
+            : `Not done yet: the user set you to suggest only, so these wait for their approval at ${siteUrl}/ai. Say so; never claim they were done.`,
         ...lines,
         lines.some((l) => l.includes("NOT")) ? "Tell the user which ones did not work and why." : "",
         APPROVE_ALL,
