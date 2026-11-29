@@ -2,7 +2,7 @@ import { getT } from "@/i18n/server";
 import { pageTitle } from "@/i18n/metadata";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
-import { notFound } from "next/navigation";
+import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { getFridges } from "@/lib/fridges";
 import { NewFridgeForm } from "../../new/new-fridge-form";
@@ -33,6 +33,6 @@ async function FormWithData({ params }: { params: PageProps<"/fridges/[id]/edit"
   // Only the user's own fridges are loaded, so a foreign id is "not found".
   const { cellarId } = await getCurrentUser();
   const fridge = (await getFridges(cellarId)).find((f) => f.id === id);
-  if (!fridge) notFound();
+  if (!fridge) return <NotFoundView />;
   return <NewFridgeForm existing={fridge} />;
 }

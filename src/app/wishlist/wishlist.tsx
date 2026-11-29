@@ -20,6 +20,8 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A removed wish leaves the list at once, not after the server answers (it comes back if that fails).
+  const [gone, setGone] = useState<string[]>([]);
 
   async function add(event: React.FormEvent) {
     event.preventDefault();
@@ -45,22 +47,28 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
     router.refresh();
   }
 
+  const shownWishes = wishes.filter((w) => !gone.includes(w.id));
+
   async function remove(id: string) {
+    setGone((g) => [...g, id]);
     const { error: e } = await createClient().from("wishlist_items").delete().eq("id", id);
-    if (e) return setError(WL.deleteFailed);
+    if (e) {
+      setGone((g) => g.filter((x) => x !== id));
+      return setError(WL.deleteFailed);
+    }
     router.refresh();
   }
 
   return (
     <>
-      {wishes.length === 0 ? (
+      {shownWishes.length === 0 ? (
         <p className="text-muted">
           <span className="inline-block">{WL.intro[0]}</span>{" "}
           <span className="inline-block">{WL.intro[1]}</span>
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
-          {wishes.map((w) => (
+          {shownWishes.map((w) => (
             <li key={w.id} className="flex flex-col gap-1 px-4 py-3">
               <span className="flex items-baseline justify-between gap-2">
                 <span dir="auto" className="min-w-0">
