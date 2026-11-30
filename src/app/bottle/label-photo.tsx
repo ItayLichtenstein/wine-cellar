@@ -6,7 +6,7 @@ import { ACCEPTED_TYPES, LABEL_BUCKET, labelPath, makeThumb, reencode } from "@/
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * The wine's label photo on the bottle card: show it, take or replace it.
+ * The wine's label photo on the bottle card: show it, take, replace or delete it.
  * The bucket is private, so the image is shown through a signed URL that
  * expires after an hour (useless if it leaks later).
  */
@@ -26,6 +26,7 @@ export function LabelPhoto({
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     if (!current) return;
@@ -66,6 +67,26 @@ export function LabelPhoto({
     }
   }
 
+  async function remove() {
+    if (!current) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: dbError } = await supabase.from("wines").update({ label_image_path: null, label_thumb: null }).eq("id", wineId);
+      if (dbError) throw dbError;
+      // If this fails the file is left unused; the nightly cleanup removes it.
+      await supabase.storage.from(LABEL_BUCKET).remove([current]);
+      setUrl(null);
+      setCurrent(null);
+      setAsking(false);
+    } catch {
+      setError(t.bottle.photo.deleteFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col items-center gap-2">
       {current && url && (
@@ -73,7 +94,6 @@ export function LabelPhoto({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={t.bottle.photo.alt} className="max-h-56 rounded-lg object-contain shadow-sm" />
       )}
-      {/* An AI found it on the web: it may be another vintage, so say so and offer the user's own photo. */}
       {canEdit && (
         <label className="cursor-pointer text-sm underline underline-offset-2">
           {busy ? t.bottle.photo.uploading : current ? t.bottle.photo.replace : t.bottle.photo.take}
@@ -86,6 +106,22 @@ export function LabelPhoto({
             className="sr-only"
           />
         </label>
+      )}
+      {canEdit && current && !asking && (
+        <button type="button" disabled={busy} onClick={() => setAsking(true)} className="text-sm text-red-700 underline underline-offset-2 dark:text-red-400">
+          {t.bottle.photo.delete}
+        </button>
+      )}
+      {canEdit && current && asking && (
+        <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+          <span>{t.bottle.photo.deleteAsk}</span>
+          <button type="button" disabled={busy} onClick={remove} className="font-medium text-red-700 underline underline-offset-2 dark:text-red-400">
+            {busy ? t.bottle.photo.deleting : t.bottle.photo.deleteYes}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setAsking(false)} className="underline underline-offset-2">
+            {t.bottle.photo.cancel}
+          </button>
+        </div>
       )}
       {error && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">

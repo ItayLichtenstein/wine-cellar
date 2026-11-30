@@ -9,6 +9,8 @@
 # SUPABASE_DB_PASSWORD. Until it is set, the job skips itself.
 # Label photos people took are added when SUPABASE_SERVICE_ROLE_KEY is set
 # too (photos an AI fetched from the web are skipped: they can be fetched again).
+# With that key the job also deletes label files nothing uses any more
+# (scripts/cleanup-labels.ts), after they are in that night's backup.
 name: Nightly database backup
 
 on:
@@ -58,6 +60,11 @@ jobs:
         env:
           SUPABASE_URL: https://ethqfevmpulthrcnqgkc.supabase.co
         run: node --experimental-strip-types scripts/backup-labels.ts out/labels
+      - name: Delete label files nothing uses
+        if: steps.gate.outputs.run == 'true' && env.SUPABASE_SERVICE_ROLE_KEY != ''
+        env:
+          SUPABASE_URL: https://ethqfevmpulthrcnqgkc.supabase.co
+        run: node --experimental-strip-types scripts/cleanup-labels.ts
       - name: Encrypt
         if: steps.gate.outputs.run == 'true'
         run: |

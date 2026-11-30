@@ -195,6 +195,12 @@ export const he = {
       take: "צילום התווית",
       badType: "אפשר להעלות רק JPEG, PNG או WebP",
       failed: "ההעלאה לא הצליחה, נסו שוב",
+      delete: "מחיקת התמונה",
+      deleteAsk: "למחוק את תמונת התווית?",
+      deleteYes: "כן, למחוק",
+      deleting: "מוחק…",
+      cancel: "ביטול",
+      deleteFailed: "המחיקה לא הצליחה, נסו שוב",
     },
   },
   bottleForm: {

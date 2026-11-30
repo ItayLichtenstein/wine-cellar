@@ -191,6 +191,12 @@ export const en: Dictionary = {
       take: "Photograph the label",
       badType: "Only JPEG, PNG or WebP can be uploaded",
       failed: "Uploading didn't work, please try again",
+      delete: "Delete the photo",
+      deleteAsk: "Delete the label photo?",
+      deleteYes: "Yes, delete",
+      deleting: "Deleting…",
+      cancel: "Cancel",
+      deleteFailed: "Deleting didn't work, please try again",
     },
   },
   bottleForm: {
