@@ -4,18 +4,24 @@
 // bottle card fails halfway. The rules for what is kept are in
 // src/lib/orphan-labels.ts.
 //
-// Plain fetch against the REST APIs, no packages, so CI needs no `npm ci`.
-// Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (CI secret only).
+// What is in use comes from two files the workflow writes with psql (the
+// cloud project grants no table access to service_role, on purpose):
+//   used.txt    one wines.label_image_path per line
+//   drafts.txt  every draft's payload and undo, as text
+// Storage is read and changed with plain fetch, no packages, so CI needs
+// no `npm ci`. Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (CI secret only).
 //
-//   node --experimental-strip-types scripts/cleanup-labels.ts [--dry-run]
+//   node --experimental-strip-types scripts/cleanup-labels.ts <used.txt> <drafts.txt> [--dry-run]
 
+import { readFileSync } from "node:fs";
 import { looksSafe, orphanLabels, type StoredFile } from "../src/lib/orphan-labels.ts";
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const dryRun = process.argv.includes("--dry-run");
-if (!url || !key) {
-  console.error("Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+const [usedFile, draftsFile] = process.argv.slice(2).filter((a) => a !== "--dry-run");
+if (!url || !key || !usedFile || !draftsFile) {
+  console.error("Needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, used.txt and drafts.txt");
   process.exit(1);
 }
 const headers = { Authorization: `Bearer ${key}`, apikey: key };
@@ -38,18 +44,6 @@ async function list(prefix: string): Promise<Entry[]> {
   }
 }
 
-/** Every row of a table (PostgREST pages by the Range header). */
-async function rows<T>(table: string, query: string): Promise<T[]> {
-  const all: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    const res = await fetch(`${url}/rest/v1/${table}?${query}`, { headers: { ...headers, Range: `${from}-${from + 999}` } });
-    if (!res.ok) throw new Error(`read ${table}: ${res.status}`);
-    const page = (await res.json()) as T[];
-    all.push(...page);
-    if (page.length < 1000) return all;
-  }
-}
-
 const files: StoredFile[] = [];
 // Two levels: <cellar id>/<file>. A folder has id null.
 for (const folder of await list("")) {
@@ -60,10 +54,9 @@ for (const folder of await list("")) {
   }
 }
 
-const wines = await rows<{ label_image_path: string }>("wines", "select=label_image_path&label_image_path=not.is.null");
-const used = new Set(wines.map((w) => w.label_image_path));
-const drafts = await rows<unknown>("drafts", "select=payload,undo");
-const orphans = orphanLabels(files, used, JSON.stringify(drafts), new Date());
+const used = new Set(readFileSync(usedFile, "utf8").split("\n").filter(Boolean));
+const drafts = readFileSync(draftsFile, "utf8");
+const orphans = orphanLabels(files, used, drafts, new Date());
 
 if (!looksSafe(files.length, orphans.length)) {
   console.error(`${orphans.length} of ${files.length} files look unused, which is suspicious: nothing deleted`);
