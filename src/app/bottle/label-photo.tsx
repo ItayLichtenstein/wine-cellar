@@ -94,23 +94,26 @@ export function LabelPhoto({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={t.bottle.photo.alt} className="max-h-56 rounded-lg object-contain shadow-sm" />
       )}
-      {canEdit && (
-        <label className="cursor-pointer text-sm underline underline-offset-2">
-          {busy ? t.bottle.photo.uploading : current ? t.bottle.photo.replace : t.bottle.photo.take}
-          <input
-            type="file"
-            accept={ACCEPTED_TYPES.join(",")}
-            capture="environment"
-            disabled={busy}
-            onChange={(e) => upload(e.target.files?.[0])}
-            className="sr-only"
-          />
-        </label>
-      )}
-      {canEdit && current && !asking && (
-        <button type="button" disabled={busy} onClick={() => setAsking(true)} className="text-sm text-red-700 underline underline-offset-2 dark:text-red-400">
-          {t.bottle.photo.delete}
-        </button>
+      {canEdit && !asking && (
+        <div className="flex items-baseline gap-4">
+          <label className="cursor-pointer text-sm underline underline-offset-2">
+            {busy ? t.bottle.photo.uploading : current ? t.bottle.photo.replace : t.bottle.photo.take}
+            <input
+              type="file"
+              accept={ACCEPTED_TYPES.join(",")}
+              capture="environment"
+              disabled={busy}
+              onChange={(e) => upload(e.target.files?.[0])}
+              className="sr-only"
+            />
+          </label>
+          {/* Deleting is rare, so it stays quiet next to "replace"; the red is only in the question. */}
+          {current && (
+            <button type="button" disabled={busy} onClick={() => setAsking(true)} className="text-xs text-muted">
+              {t.bottle.photo.delete}
+            </button>
+          )}
+        </div>
       )}
       {canEdit && current && asking && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
