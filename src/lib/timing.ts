@@ -3,7 +3,7 @@
  * (as warnings, easy to filter in Vercel), and a label never holds user data.
  * The instance uptime tells a cold start (a fresh server) from a slow query.
  */
-export const SLOW_MS = 1000;
+export const SLOW_MS = 300;
 
 export function slowLine(label: string, ms: number, uptimeSec: number): string | null {
   return ms >= SLOW_MS ? `[slow] ${label} ${Math.round(ms)}ms (server up ${Math.round(uptimeSec)}s)` : null;
