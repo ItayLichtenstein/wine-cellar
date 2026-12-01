@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./env";
 import { LOCALE_COOKIE, isLocale, languageFromLink } from "@/i18n/locales";
+import { timed } from "@/lib/timing";
 
 // Pages anyone may open without signing in.
 // /dev-login guards itself (404 outside local development).
@@ -58,7 +59,7 @@ async function routeSession(request: NextRequest) {
 
   // Verifies the session and refreshes it if it expired.
   // Don't put code between createServerClient and this call.
-  const { data } = await supabase.auth.getClaims();
+  const { data } = await timed("proxy session", supabase.auth.getClaims());
   const signedIn = Boolean(data?.claims);
   const path = request.nextUrl.pathname;
 
