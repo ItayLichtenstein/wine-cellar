@@ -7,8 +7,8 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "מרתף יין",
-    short_name: "מרתף יין",
+    name: "Wine Cellar",
+    short_name: "Wine Cellar",
     description: "עוזר לך להחליט איזה בקבוק פותחים הערב",
     lang: "he",
     dir: "rtl",
