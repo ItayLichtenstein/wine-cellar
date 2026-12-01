@@ -27,8 +27,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text,
     openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website" },
     twitter: { card: "summary_large_image", title, description: text },
-    // startupImage: the iPhone launch screen instead of black (src/lib/splash.tsx).
-    appleWebApp: { capable: true, title: "Wine Cellar", statusBarStyle: "default", startupImage: splashLinks() },
   };
 }
 
@@ -54,6 +52,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Blocking on purpose: the saved look must be set before the first paint. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/theme.js" />
+        {/* Installing to the home screen. Written here, not in `metadata`: Next.js streams
+            metadata into <body> for browsers, and an iPhone reads these only from <head>
+            (it showed the Hebrew page title as the name, and a black launch screen). */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Wine Cellar" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* The iPhone launch screen instead of black (src/lib/splash.tsx). */}
+        {splashLinks().map(({ url, media }) => (
+          <link key={url} rel="apple-touch-startup-image" href={url} media={media} />
+        ))}
       </head>
       {/* pb-20 keeps the last content above the fixed bottom navigation. */}
       <body className="min-h-full flex flex-col pb-20">
