@@ -14,7 +14,9 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "rtl",
     start_url: "/",
     display: "standalone",
-    background_color: "#2a0b12",
+    // The launch screen color (Android, and newer iPhones that draw it from the manifest):
+    // the icon's burgundy, not near-black, so a slow start does not look like a blank screen.
+    background_color: "#8c2539",
     theme_color: "#2a0b12",
     icons: [
       { src: "/pwa-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
