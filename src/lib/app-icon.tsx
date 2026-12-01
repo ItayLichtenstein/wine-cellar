@@ -1,35 +1,30 @@
 import { ImageResponse } from "next/og";
-import { DRINK_STATES } from "@/lib/drink-state";
+
+// A wine bottle lying on a wooden shelf inside a black fridge, on the
+// burgundy of the app (#8c2539, a step lighter than the light theme accent:
+// darker looked dull on a home screen). Drawn on a 100x100 grid. The bottle
+// is a standing bottle turned 90°, so its neck points to the side, as wine is
+// kept in a real wine fridge. The shelf is the wood of the fridge screen.
+const ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 88 88">
+<rect x="12" y="22" width="76" height="56" rx="7" fill="#141012"/>
+<path transform="translate(100,0) rotate(90)" fill="#f1e7dc" d="M47 16h6v16c0 4 7 6 7 13v36a3 3 0 0 1-3 3H43a3 3 0 0 1-3-3V45c0-7 7-9 7-13z"/>
+<rect x="14" y="66" width="72" height="5" rx="1.5" fill="#a87545"/>
+</svg>`;
+const ART_URL = `data:image/svg+xml;base64,${Buffer.from(ART).toString("base64")}`;
 
 /**
- * The app icon, drawn in code (no image files to keep in sync): the
- * burgundy of the app, a step lighter than the light theme accent (#8c2539: #6d1a2a looked dark next to a bright wallpaper, and #3a0f17
- * looked dull on a home screen), and one bottle seen from the front, as in
- * the fridge, with a year badge in the "ready to drink" color (read from
- * DRINK_STATES, so the icon follows a palette change). One big bottle stays
- * clear at a 16px browser tab; a pile of three blurred into one spot there.
+ * The app icon, drawn in code (no image files to keep in sync). Few, large
+ * shapes, so it still reads as a fridge with a bottle at a 16px browser tab.
  * `padding` leaves the safe zone Android needs for maskable icons.
  */
 export function appIcon(size: number, padding = 0.12): ImageResponse {
-  const inner = size * (1 - padding * 2);
-  const d = inner * 0.78; // the bottle (seen from the front, lying down)
+  const inner = Math.round(size * (1 - padding * 2));
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#8c2539" }}>
-        <div
-          style={{
-            width: d,
-            height: d,
-            borderRadius: "50%",
-            background: "#d9d2cb",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: `0 ${size * 0.012}px ${size * 0.03}px rgba(0,0,0,0.4)`,
-          }}
-        >
-          <div style={{ width: d * 0.52, height: d * 0.33, borderRadius: d * 0.07, background: DRINK_STATES.now.color, border: `${Math.max(1, d * 0.02)}px solid rgba(0,0,0,0.25)` }} />
-        </div>
+        {/* A data URI drawn by the image renderer, not a page image, so next/image does not apply. */}
+        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+        <img src={ART_URL} width={inner} height={inner} />
       </div>
     ),
     { width: size, height: size },
