@@ -33,14 +33,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   const userId = data?.claims?.sub;
   if (!userId) redirect("/login");
 
+  // Both at once: one round trip to the database instead of two.
   // RLS lets a user read their own profile only (and their household's).
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("display_name, onboarded_at, first_steps")
-    .eq("id", userId)
-    .single();
-
-  const { data: member } = await supabase.from("cellar_members").select("cellar_id, role").eq("user_id", userId).maybeSingle();
+  const [{ data: profile }, { data: member }] = await Promise.all([
+    supabase.from("profiles").select("display_name, onboarded_at, first_steps").eq("id", userId).single(),
+    supabase.from("cellar_members").select("cellar_id, role").eq("user_id", userId).maybeSingle(),
+  ]);
   // Every user gets a cellar on sign-up (trigger), so this only fails mid-reset.
   if (!member) redirect("/login");
 
