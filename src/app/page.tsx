@@ -13,6 +13,7 @@ import { FriendsPicker } from "@/components/friends-picker";
 import { createClient } from "@/lib/supabase/server";
 import { getCellarBottles, getFridges, getLooseBottles } from "@/lib/fridges";
 import { LineIcon } from "@/components/line-icon";
+import { noteFirstRequest, timed } from "@/lib/timing";
 import { AiCard } from "./ai-card";
 import { CellarView } from "./cellar-view";
 import { LabelThumbBackfill } from "./label-thumb-backfill";
@@ -33,20 +34,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ f
 }
 
 async function Header() {
-  const [user, supabase, t, locale, jar] = await Promise.all([getCurrentUser(), createClient(), getT(), getLocale(), cookies()]);
+  const [user, supabase, t, locale, jar] = await Promise.all([timed("home user", getCurrentUser()), createClient(), getT(), getLocale(), cookies()]);
   // First visit: the guide comes before anything else.
   if (shouldOpenGuide(user.onboarded, jar.get(GUIDE_SEEN_COOKIE)?.value)) redirect("/guide");
   // Full members only, in joining order.
-  const { data: members } = await supabase
-    .from("cellar_members")
-    .select("role, profiles(display_name)")
-    .eq("cellar_id", user.cellarId)
-    .eq("role", "member")
-    .order("joined_at");
+  const { data: members } = await timed(
+    "home members",
+    supabase.from("cellar_members").select("role, profiles(display_name)").eq("cellar_id", user.cellarId).eq("role", "member").order("joined_at"),
+  );
   const names = (members ?? []).map((m) => m.profiles?.display_name ?? "");
   const [{ data: cellar }, friends] = await Promise.all([
-    supabase.from("cellars").select("custom_name").eq("id", user.cellarId).maybeSingle(),
-    getFriendList(),
+    timed("home cellar name", supabase.from("cellars").select("custom_name").eq("id", user.cellarId).maybeSingle()),
+    timed("home friends", getFriendList()),
   ]);
   return (
     <header>
@@ -68,13 +67,14 @@ async function Header() {
 /** `?fridge=<id>` opens on that fridge (after one is set up or edited). */
 async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: string }> }) {
   const { fridge: openFridge } = await searchParams;
+  noteFirstRequest("home");
   const [user, t] = await Promise.all([getCurrentUser(), getT()]);
   const [fridges, loose, all, drafts, ais] = await Promise.all([
-    getFridges(user.cellarId),
-    getLooseBottles(user.cellarId),
-    getCellarBottles(user.cellarId),
-    countPendingDrafts(user.cellarId, user.canEdit),
-    user.canEdit ? getConnectedAis() : [],
+    timed("home fridges", getFridges(user.cellarId)),
+    timed("home loose", getLooseBottles(user.cellarId)),
+    timed("home bottles", getCellarBottles(user.cellarId)),
+    timed("home drafts", countPendingDrafts(user.cellarId, user.canEdit)),
+    user.canEdit ? timed("home ais", getConnectedAis()) : [],
   ]);
   // Every one of the three assistants the user connected, once each (any other MCP client has no chat link).
   const connected = [...new Set(ais.flatMap((a) => (a.key ? [a.key] : [])))];
