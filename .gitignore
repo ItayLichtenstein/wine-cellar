@@ -37,3 +37,7 @@ npm-debug.log*
 
 # --- Claude Code local settings ---
 .claude/settings.local.json
+
+# --- Personal learning notes, kept on this computer only ---
+/learning/
+CLAUDE.local.md
