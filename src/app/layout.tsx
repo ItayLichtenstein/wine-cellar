@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text,
     openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website" },
     twitter: { card: "summary_large_image", title, description: text },
-    appleWebApp: { capable: true, title: t.titles.app, statusBarStyle: "default" },
+    appleWebApp: { capable: true, title: "Wine Cellar", statusBarStyle: "default" },
   };
 }
 
