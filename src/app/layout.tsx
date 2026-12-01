@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { UndoDrinkBar } from "@/components/undo-drink-bar";
 import { I18nProvider } from "@/i18n/provider";
 import { getLocale, getT } from "@/i18n/server";
+import { splashLinks } from "@/lib/splash";
 import "./globals.css";
 
 // Heebo supports both Hebrew and Latin, so one font covers the whole UI.
@@ -26,7 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text,
     openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website" },
     twitter: { card: "summary_large_image", title, description: text },
-    appleWebApp: { capable: true, title: "Wine Cellar", statusBarStyle: "default" },
+    // startupImage: the iPhone launch screen instead of black (src/lib/splash.tsx).
+    appleWebApp: { capable: true, title: "Wine Cellar", statusBarStyle: "default", startupImage: splashLinks() },
   };
 }
 

@@ -10,7 +10,7 @@ const ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 88 88">
 <path transform="translate(100,0) rotate(90)" fill="#f1e7dc" d="M47 16h6v16c0 4 7 6 7 13v36a3 3 0 0 1-3 3H43a3 3 0 0 1-3-3V45c0-7 7-9 7-13z"/>
 <rect x="14" y="66" width="72" height="5" rx="1.5" fill="#a87545"/>
 </svg>`;
-const ART_URL = `data:image/svg+xml;base64,${Buffer.from(ART).toString("base64")}`;
+export const ART_URL = `data:image/svg+xml;base64,${Buffer.from(ART).toString("base64")}`;
 
 /**
  * The app icon, drawn in code (no image files to keep in sync). Few, large
