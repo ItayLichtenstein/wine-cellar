@@ -11,13 +11,17 @@ const supabaseWs = supabase.replace(/^http/, "ws");
 // refuse to load it from any other site. Without nonces (Next.js guide):
 // nonces would force every page to render per request, and the inline
 // scripts Next.js needs are allowed with 'unsafe-inline'.
+// Google's sign-in button (src/app/login/google-identity-button.tsx).
+const gsi = "https://accounts.google.com/gsi/";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${gsi}client`,
+  `style-src 'self' 'unsafe-inline' ${gsi}style`,
+  `frame-src ${gsi}`,
   `img-src 'self' blob: data: ${supabase}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabase} ${supabaseWs}`,
+  `connect-src 'self' ${supabase} ${supabaseWs} ${gsi}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
