@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
-import { loadBottleDetails, type BottleDetails } from "./bottle/details";
+import { takeBottleDetails, type BottleDetails } from "./bottle/details";
 import { BottleHeader, DetailsView } from "./bottle/details-view";
 import { DrinkForm } from "./bottle/drink-form";
 import { EditForm } from "./bottle/edit-form";
@@ -36,9 +36,8 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
   useEffect(() => {
     let cancelled = false;
     const fallback = setTimeout(() => !cancelled && setOpen(true), OPEN_WAIT_MS);
-    loadBottleDetails(bottleId)
-      .then(async (d) => {
-        if (d.labelUrl) await preload(d.labelUrl);
+    takeBottleDetails(bottleId)
+      .then((d) => {
         if (cancelled) return;
         setDetails(d);
         setOpen(true);
@@ -106,10 +105,3 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
 /** How long the card waits for its data before it opens anyway, with what the page already knows. */
 const OPEN_WAIT_MS = 700;
 
-/** Resolves once the photo is decoded (or failed, or took too long), so it appears together with the card. */
-function preload(src: string): Promise<void> {
-  const img = new Image();
-  img.src = src;
-  const decoded = img.decode().catch(() => undefined);
-  return Promise.race([decoded, new Promise<void>((r) => setTimeout(r, OPEN_WAIT_MS))]);
-}

@@ -83,6 +83,8 @@ type Props = {
   onUnpick?: (place: Place) => void;
   /** When set, bottles become buttons (open the card, or swap while moving). */
   onBottleClick?: (bottle: PlacedBottle, place: Place) => void;
+  /** The finger touched a bottle (before the tap ends): a head start for loading its card. */
+  onBottlePress?: (bottleId: string) => void;
   /** The bottle being moved, drawn highlighted. */
   activeBottleId?: string;
   view?: FridgeViewMode;
@@ -97,7 +99,7 @@ type Props = {
  * Bottles are neutral; only the small year badge carries the drink-window
  * color (never red frames – red reads as "bad wine").
  */
-export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottleClick, activeBottleId, view = "labels", hideEmpty = false, cabinet = false }: Props) {
+export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottleClick, onBottlePress, activeBottleId, view = "labels", hideEmpty = false, cabinet = false }: Props) {
   // The shelves are the biggest thing on the screen, and their wood photo is
   // found only once the CSS is read. Asking for it with the HTML shows the
   // fridge about a second sooner on a slow phone (Lighthouse, 30.11).
@@ -140,6 +142,7 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
                   onUnpick={onUnpick}
                   picked={picked}
                   onBottleClick={onBottleClick}
+                  onBottlePress={onBottlePress}
                   activeBottleId={activeBottleId}
                   view={view}
                 />
@@ -167,6 +170,7 @@ function ZoneLine({
   onUnpick,
   picked,
   onBottleClick,
+  onBottlePress,
   activeBottleId,
   view,
   hideEmpty = false,
@@ -186,6 +190,8 @@ function ZoneLine({
   onUnpick?: (p: Place) => void;
   picked: Place[];
   onBottleClick?: (bottle: PlacedBottle, place: Place) => void;
+  /** The finger touched a bottle (before the tap ends): a head start for loading its card. */
+  onBottlePress?: (bottleId: string) => void;
   activeBottleId?: string;
   view: FridgeViewMode;
 }) {
@@ -225,6 +231,7 @@ function ZoneLine({
               key={slot}
               type="button"
               onClick={() => onBottleClick(bottle, place)}
+              onPointerDown={() => onBottlePress?.(bottle.id)}
               // For drag to move (drag-to-move.tsx): which bottle, and the place it marks as a target.
               data-bottle={bottle.id}
               data-zone={place.zoneId}

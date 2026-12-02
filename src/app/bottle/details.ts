@@ -106,7 +106,7 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
       .order("joined_at"),
     supabase.rpc("is_cellar_editor", { p_cellar_id: cellarId }),
     supabase.rpc("is_friend_cellar", { p_cellar_id: cellarId }),
-    labelPath ? supabase.storage.from(LABEL_BUCKET).createSignedUrl(labelPath, 3600) : null,
+    labelPath ? signedLabelUrl(labelPath) : null,
   ]);
   const shared = (ratings ?? []).filter((r) => r.rater_id === null);
 
@@ -157,7 +157,7 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
     wineYears: (siblings ?? []).map((x) => x.wine_vintages.year),
     cellarId,
     labelPath,
-    labelUrl: signed?.data?.signedUrl ?? null,
+    labelUrl: signed,
     labelThumb: v.wines?.label_thumb ?? null,
     personalRatings: (ratings ?? [])
       .filter((r) => r.rater_id !== null)
@@ -201,3 +201,63 @@ export async function saveExtra(wineId: string, vintageId: string, bottleIds: st
 }
 
 type WindowSourceDb = Database["public"]["Enums"]["window_source"];
+
+/**
+ * Signed label URLs, kept while still valid. A new signature is a new
+ * address, so the browser would download the same photo again on every
+ * opening; reusing it lets the second opening come from the browser's cache.
+ */
+const signedUrls = new Map<string, { url: string; until: number }>();
+const SIGNED_FOR_S = 3600;
+
+async function signedLabelUrl(path: string): Promise<string | null> {
+  const hit = signedUrls.get(path);
+  if (hit && hit.until > Date.now()) return hit.url;
+  const { data } = await createClient().storage.from(LABEL_BUCKET).createSignedUrl(path, SIGNED_FOR_S);
+  if (!data?.signedUrl) return null;
+  // Reused for at most 50 of its 60 minutes, so it never expires while shown.
+  signedUrls.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60 * 1000 });
+  return data.signedUrl;
+}
+
+/**
+ * Loading that began when the finger touched a bottle (pointerdown), about
+ * 100ms before the tap ends and the card asks for it. Each one is used once,
+ * and only for a few seconds, so the card never shows old data.
+ */
+const early = new Map<string, { details: Promise<BottleDetails>; at: number }>();
+const EARLY_FOR_MS = 5000;
+
+/** Starts loading a bottle's card, and its label photo, before the tap ends. */
+export function prefetchBottleDetails(bottleId: string): void {
+  const hit = early.get(bottleId);
+  if (hit && Date.now() - hit.at < EARLY_FOR_MS) return;
+  const details = loadBottleDetails(bottleId).then(async (d) => {
+    if (d.labelUrl) await preloadImage(d.labelUrl);
+    return d;
+  });
+  details.catch(() => early.delete(bottleId));
+  early.set(bottleId, { details, at: Date.now() });
+}
+
+/** The card's data with its label photo ready: the early load if there is a fresh one, otherwise a new load. */
+export function takeBottleDetails(bottleId: string): Promise<BottleDetails> {
+  const hit = early.get(bottleId);
+  early.delete(bottleId);
+  if (hit && Date.now() - hit.at < EARLY_FOR_MS) return hit.details;
+  return loadBottleDetails(bottleId).then(async (d) => {
+    if (d.labelUrl) await preloadImage(d.labelUrl);
+    return d;
+  });
+}
+
+/** How long the card waits for a photo before it opens without it. */
+export const PHOTO_WAIT_MS = 700;
+
+/** Resolves once the photo is decoded (or failed, or took too long). */
+function preloadImage(src: string): Promise<void> {
+  const img = new Image();
+  img.src = src;
+  const decoded = img.decode().catch(() => undefined);
+  return Promise.race([decoded, new Promise<void>((r) => setTimeout(r, PHOTO_WAIT_MS))]);
+}
