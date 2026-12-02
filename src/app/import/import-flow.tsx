@@ -45,7 +45,7 @@ export function ImportFlow({
   const [problem, setProblem] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "reading" | "busy" | { done: number } | { error: string }>("idle");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA"); // local day (toISOString is UTC: yesterday after midnight in Israel)
   const built = useMemo(() => (file ? buildImport(file.rows, mapping, today) : null), [file, mapping, today]);
   const sum = built ? summarize(built.bottles) : null;
   const existing = useMemo(() => {
@@ -73,7 +73,11 @@ export function ImportFlow({
   async function run() {
     if (!built || !file) return;
     setState("busy");
-    const res = await importBottles({ source: "csv", fileHash: file.hash, bottles: built.bottles });
+    // Throws (rather than returning an error) when the network drops or the
+    // site was updated while this page was open; never leave the button stuck.
+    const res = await importBottles({ source: "csv", fileHash: file.hash, bottles: built.bottles }).catch(
+      () => ({ ok: false, error: "failed" }) as const,
+    );
     if (res.ok) {
       setState({ done: res.bottles });
       router.refresh();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListBottle, ListRow } from "../bottle-list";
-import { formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts } from "./format";
+import { describeChange, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts } from "./format";
 
 const bottle = (over: Partial<ListBottle> = {}): ListBottle => ({
   id: "b", status: "stored", vintageId: "v", winery: "Yatir", name: "Forest", type: "red", year: 2019,
@@ -150,5 +150,19 @@ describe("formatWineFacts", () => {
   it("a gift has no price to ask for", () => {
     const gift = { ...wine, wine_vintages: [{ ...wine.wine_vintages[0], bottles: [{ status: "stored", bottle_prices: { paid: null, regular: null, is_gift: true } }] }] };
     expect(formatWineFacts(toWineFacts([gift]))).not.toContain("price paid");
+  });
+});
+
+describe("describeChange", () => {
+  it("names the wine, what was done and when", () => {
+    expect(describeChange("drink", { winery: "Antinori", name: "Tignanello", year: 2019 }, "2026-12-02T18:00:00Z")).toBe("Antinori – Tignanello 2019: marked as drunk (2026-12-02)");
+  });
+  it("a fridge by its name, created or changed", () => {
+    expect(describeChange("fridge", { fridge: "Kitchen", created: true }, null)).toBe("Kitchen: fridge created");
+    expect(describeChange("fridge", { fridge: "Kitchen" }, null)).toBe("Kitchen: fridge changed");
+  });
+  it("NV when the year is null, nothing when it is missing", () => {
+    expect(describeChange("move", { winery: "Krug", name: "Grande Cuvée", year: null }, null)).toBe("Krug – Grande Cuvée NV: moved");
+    expect(describeChange("label", { winery: "Krug", name: "Grande Cuvée" }, null)).toBe("Krug – Grande Cuvée: label photo set");
   });
 });
