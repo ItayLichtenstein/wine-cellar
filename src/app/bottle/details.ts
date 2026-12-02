@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/database.types";
 import { he, type Dictionary } from "@/i18n/he";
+import { LABEL_BUCKET } from "@/lib/label-image";
 import { EMPTY_EXTRA, type PersonalRating, type WineExtra } from "@/lib/wine-extra";
 
 export type WineType = Database["public"]["Enums"]["wine_type"];
@@ -35,6 +36,10 @@ export type BottleDetails = {
   cellarId: string;
   /** Path of the wine's label photo in the private "labels" bucket. */
   labelPath: string | null;
+  /** A signed URL for that photo, fetched with the rest so the card needs no extra round trip. */
+  labelUrl: string | null;
+  /** The small label photo (data: URL), shown until the full one has loaded. */
+  labelThumb: string | null;
   /** Each member's own score (when the household rates separately). */
   personalRatings: PersonalRating[];
   /** Full household members – the people who can rate. */
@@ -68,13 +73,16 @@ export function formatPrice(d: Pick<BottleDetails, "paid" | "regular" | "isGift"
   return "—";
 }
 
-/** Loads one bottle with its wine, vintage, price and the household's ratings. */
+/**
+ * Loads one bottle with its wine, vintage, price and the household's ratings.
+ * Two round trips: the bottle itself, then everything that depends on it at once.
+ */
 export async function loadBottleDetails(bottleId: string): Promise<BottleDetails> {
   const supabase = createClient();
   const { data: b, error } = await supabase
     .from("bottles")
     .select(
-      "id, status, zone_id, slot, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, alcohol, window_source, wine_id, critic_scores(critic, score), wines(winery, name, type, grape, country, region, kosher, shape, body, cellar_id, label_image_path))",
+      "id, status, zone_id, slot, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, alcohol, window_source, wine_id, critic_scores(critic, score), wines(winery, name, type, grape, country, region, kosher, shape, body, cellar_id, label_image_path, label_thumb))",
     )
     .eq("id", bottleId)
     .single();
@@ -82,7 +90,8 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
 
   const v = b.wine_vintages;
   const cellarId = v.wines?.cellar_id ?? "";
-  const [{ data: ratings }, { data: siblings }, { data: members }] = await Promise.all([
+  const labelPath = v.wines?.label_image_path ?? null;
+  const [{ data: ratings }, { data: siblings }, { data: members }, { data: canEdit }, { data: isFriend }, signed] = await Promise.all([
     supabase.from("ratings").select("score, vintage_id, rater_id, profiles(display_name)").eq("wine_id", v.wine_id),
     supabase
       .from("bottles")
@@ -95,12 +104,11 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
       .eq("cellar_id", cellarId)
       .eq("role", "member")
       .order("joined_at"),
-  ]);
-  const shared = (ratings ?? []).filter((r) => r.rater_id === null);
-  const [{ data: canEdit }, { data: isFriend }] = await Promise.all([
     supabase.rpc("is_cellar_editor", { p_cellar_id: cellarId }),
     supabase.rpc("is_friend_cellar", { p_cellar_id: cellarId }),
+    labelPath ? supabase.storage.from(LABEL_BUCKET).createSignedUrl(labelPath, 3600) : null,
   ]);
+  const shared = (ratings ?? []).filter((r) => r.rater_id === null);
 
   // One price per bottle, but the composite foreign key makes the generated
   // type a list – accept both shapes.
@@ -148,7 +156,9 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
     },
     wineYears: (siblings ?? []).map((x) => x.wine_vintages.year),
     cellarId,
-    labelPath: v.wines?.label_image_path ?? null,
+    labelPath,
+    labelUrl: signed?.data?.signedUrl ?? null,
+    labelThumb: v.wines?.label_thumb ?? null,
     personalRatings: (ratings ?? [])
       .filter((r) => r.rater_id !== null)
       .map((r) => ({ raterId: r.rater_id!, name: r.profiles?.display_name ?? "", score: r.score, vintageId: r.vintage_id })),

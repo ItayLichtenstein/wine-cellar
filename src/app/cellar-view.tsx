@@ -14,7 +14,7 @@ import { applyMove } from "@/lib/optimistic-move";
 import { useClosedThisVisit } from "./use-closed-this-visit";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
-import { BottleSheet } from "./bottle-sheet";
+import { BottleSheet, type SheetPreview } from "./bottle-sheet";
 import { useFridgeView } from "./use-fridge-view";
 
 /**
@@ -224,6 +224,7 @@ export function CellarView({
       {openId && !sheet && (
         <BottleSheet
           bottleId={openId}
+          preview={previewOf(openId, fridges, loose, drinkNow)}
           onClose={() => setOpenId(null)}
           onMove={() => {
             setMovingId(openId);
@@ -234,6 +235,23 @@ export function CellarView({
       )}
     </>
   );
+}
+
+/** What the page already has about a bottle, so its card shows at once. */
+function previewOf(id: string, fridges: FridgeView[], loose: LooseBottle[], drinkNow: ListRow[]): SheetPreview | null {
+  for (const f of fridges)
+    for (const s of f.shelves)
+      for (const z of s.zones) {
+        const b = z.bottles.find((x) => x.id === id);
+        if (b) return { winery: b.winery, name: b.label, year: b.year, thumb: b.thumb };
+      }
+  const l = loose.find((x) => x.id === id);
+  if (l) return { winery: l.winery, name: l.name, year: l.year, thumb: null };
+  for (const row of drinkNow) {
+    const b = row.bottles.find((x) => x.id === id);
+    if (b) return { winery: b.winery, name: b.name, year: b.year, thumb: null };
+  }
+  return null;
 }
 
 function LooseList({ title, bottles, onOpen }: { title: string; bottles: LooseBottle[]; onOpen: (id: string) => void }) {

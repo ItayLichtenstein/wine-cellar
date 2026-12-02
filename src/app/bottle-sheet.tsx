@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
 import { loadBottleDetails, type BottleDetails } from "./bottle/details";
-import { DetailsView } from "./bottle/details-view";
+import { BottleHeader, DetailsView } from "./bottle/details-view";
 import { DrinkForm } from "./bottle/drink-form";
 import { EditForm } from "./bottle/edit-form";
 
+/** What the page already knows about the bottle, shown at once while the rest loads. */
+export type SheetPreview = { winery: string; name: string; year: number | null; thumb: string | null };
+
 type Props = {
   bottleId: string;
+  preview?: SheetPreview | null;
   onClose: () => void;
   /** Only in the fridge itself: moving needs the fridge on screen. Elsewhere there is no move button. */
   onMove?: () => void;
@@ -19,7 +23,7 @@ type Props = {
 };
 
 /** The card that opens from the bottom when you tap a bottle. */
-export function BottleSheet({ bottleId, onClose, onMove, onChanged, onWinePage }: Props) {
+export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onWinePage }: Props) {
   const t = useT();
   const [details, setDetails] = useState<BottleDetails | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -55,6 +59,15 @@ export function BottleSheet({ bottleId, onClose, onMove, onChanged, onWinePage }
       >
         <div className="mx-auto h-1.5 w-10 rounded-full bg-muted/40" aria-hidden="true" />
         {loadError && <p role="alert">{t.bottle.loadFailed}</p>}
+        {!details && !loadError && preview && (
+          <>
+            <BottleHeader winery={preview.winery} name={preview.name} year={preview.year} />
+            {preview.thumb && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview.thumb} alt="" aria-hidden="true" className="h-56 self-center rounded-lg object-contain shadow-sm" />
+            )}
+          </>
+        )}
         {!details && !loadError && <p className="text-muted">{t.common.loading}</p>}
         {details && step === "details" && (
           <DetailsView

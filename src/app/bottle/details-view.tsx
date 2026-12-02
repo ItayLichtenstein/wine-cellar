@@ -38,14 +38,16 @@ export function DetailsView({
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted">{d.winery}</p>
-        <h2 className="text-2xl font-bold">
-          <span dir="auto">{d.name}</span> <span className="font-normal text-muted">{d.year ?? "NV"}</span>
-        </h2>
-      </header>
+      <BottleHeader winery={d.winery} name={d.name} year={d.year} />
 
-      <LabelPhoto wineId={d.wineId} cellarId={d.cellarId} path={d.labelPath} canEdit={d.canEdit && d.status !== "consumed"} />
+      <LabelPhoto
+        wineId={d.wineId}
+        cellarId={d.cellarId}
+        path={d.labelPath}
+        initialUrl={d.labelUrl}
+        thumb={d.labelThumb}
+        canEdit={d.canEdit && d.status !== "consumed"}
+      />
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted">{t.bottle.ripeness}</dt>
@@ -227,5 +229,19 @@ function AddToMyWishlist({ wineId, year }: { wineId: string; year: number | null
     <button type="button" onClick={add} disabled={state === "busy"} className="font-medium underline underline-offset-2">
       {state === "failed" ? t.bottle.wishFailed : t.bottle.wishAdd}
     </button>
+  );
+}
+
+/** Winery, name and year: the top of the card, also shown while the rest loads. */
+export function BottleHeader({ winery, name, year }: { winery: string; name: string; year: number | null }) {
+  return (
+    <header className="flex flex-col gap-1">
+      <p className="text-sm text-muted" dir="auto">
+        {winery}
+      </p>
+      <h2 className="text-2xl font-bold">
+        <span dir="auto">{name}</span> <span className="font-normal text-muted">{year ?? "NV"}</span>
+      </h2>
+    </header>
   );
 }
