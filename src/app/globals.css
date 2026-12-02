@@ -115,6 +115,21 @@ p, li {
   direction: ltr;
 }
 
+/* Free text (names, wineries, notes) has dir="auto", so a Latin name reads
+   left to right inside a Hebrew page. Its alignment, though, follows the
+   page: every line keeps to the page's side, whatever language it is in.
+   Without this a short English name sat on the right and a longer one, or
+   the winery under it, on the left. Fields keep their own alignment, and in
+   a layer, so text-center and friends still win. */
+@layer base {
+  :dir(rtl) > [dir="auto"]:not(input, textarea) {
+    text-align: right;
+  }
+  :dir(ltr) > [dir="auto"]:not(input, textarea) {
+    text-align: left;
+  }
+}
+
 /* Wooden shelf boards. The grain is a real photo of oak veneer
    (public/textures/shelf-wood.webp: Poly Haven "oak_veneer_01", CC0),
    turned to run along the board and tinted to --shelf. It is 1536px wide
