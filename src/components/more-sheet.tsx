@@ -54,7 +54,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
       aria-label={t.more.title}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/50 open:flex sm:mx-auto sm:max-w-xl"
     >
-      <div className="flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
+      <div className="sheet-up flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{t.more.title}</h2>
           <button type="button" onClick={onClose} aria-label={t.common.close} className="size-9 rounded-full text-xl text-muted hover:bg-surface">
