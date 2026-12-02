@@ -317,6 +317,10 @@ function DrinkNow({ rows, onOpen }: { rows: ListRow[]; onOpen: (id: string) => v
               <span dir="auto" className="line-clamp-2 text-sm leading-tight">
                 {b.name}
               </span>
+              {/* A name like "Cabernet Sauvignon" means little without its winery. */}
+              <span dir="auto" className="line-clamp-1 w-full text-xs text-muted">
+                {b.winery}
+              </span>
               <span className="text-xs text-muted">
                 {t.drinkState[b.state]}
                 {bottles.length > 1 && (
