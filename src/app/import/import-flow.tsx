@@ -45,7 +45,7 @@ export function ImportFlow({
   const [problem, setProblem] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "reading" | "busy" | { done: number } | { error: string }>("idle");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA"); // local day (toISOString is UTC: yesterday after midnight in Israel)
   const built = useMemo(() => (file ? buildImport(file.rows, mapping, today) : null), [file, mapping, today]);
   const sum = built ? summarize(built.bottles) : null;
   const existing = useMemo(() => {

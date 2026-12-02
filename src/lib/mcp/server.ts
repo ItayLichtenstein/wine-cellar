@@ -12,6 +12,7 @@ import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
 import { APPROVE_ALL, MORE_DETAILS, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, toWineFacts } from "./format";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
+import { registerUndoTool } from "./undo-tool";
 
 /**
  * The MCP server (stage 7, ADR 0001). A thin client of the same service
@@ -51,6 +52,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         "you look up a typical price on the web (Israeli shops first, in ₪), or they tell you the shop they bought from and you look for the price there. Then save it with edit_wine.",
         DRINK_WINDOW_SOURCES,
         // Label photos: what is possible and what to tell the user.
+        "When adding bottles, ask once whether they also want label photos from the web (you find them, which takes a little longer) or prefer to take the photos themselves in the app later; do as they say.",
         "Label photos: photos the user sends you in the chat cannot be saved to the app (the chat does not pass files to tools), so never promise that.",
         LABEL_SOURCES,
         "Instead, for each wine find its page at a shop or the winery (or a direct image link) and pass it as image_url, with image_match saying honestly",
@@ -59,6 +61,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         `or at ${siteUrl}/labels (every wine without a photo, and the web photos, in one place). Wines already in the cellar get a photo with set_label_photo.`,
         "Never say a photo was added unless the tool reply says \"label image saved\" for it; if it says NOT saved, tell the user why.",
         // Reading.
+        "Bottles vs wines: a wine (winery + name) can have several vintages and several bottles of each. \"How many bottles\" means bottles (count the ×N), not wines or lines; when it helps, say both (e.g. 13 bottles of 9 wines).",
         "Use search_cellar to see what they have, wine_details for everything about one wine (including its label photo), what_to_drink for a recommendation, history for what they drank.",
         // Changes and modes.
         "Changes: the user decides on the site, per AI and at any time, whether your changes take effect at once or wait for their approval as drafts.",
@@ -69,7 +72,9 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         "otherwise the reply says so: tell the user they can do it on the site, or let you make changes on its AI page.",
         "delete_bottle removes a bottle entered by mistake. A deleted bottle is not a drunk one: before deleting, always ask the user",
         "whether they want to delete it or mark it as drunk, and delete only after they say delete.",
-        "Bottles ordered that have not arrived: suggest_bottles with on_the_way. Fridges are never deleted from the chat: if the user asks, send them to the fridge's settings on the site.",
+        "Bottles ordered that have not arrived: suggest_bottles with on_the_way. Fridges are never deleted from the chat (you have no tool for it, even when there is a fridge): if the user asks, say so and send them to the fridge's settings on the site.",
+        "Undo: to take back a change of yours (\"undo that\", \"I didn't drink it after all\"), use undo_changes. Never re-add or re-create something instead of undoing it.",
+        "Hebrew: address the user in the gender they use for themselves; if you cannot tell, use the plural.",
         "Every tool takes a list: several bottles go in ONE call, never in parallel calls.",
       ].join(" "),
     },
@@ -438,7 +443,13 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     async ({ bottles }) => {
       const lines: string[] = [];
       for (const b of bottles) lines.push(await oneAction("drink", b));
-      return replyFor(lines);
+      const reply = replyFor(lines);
+      // Users did not get that a score given in the chat is kept (AI chat test, 2.12).
+      if (bottles.some((b) => b.score === undefined && !b.notes) && lines.some((l) => !l.includes("NOT")))
+        reply.content[0].text +=
+          "\nNo score or notes yet: offer, in your own words, to add a score (1-5) and a few words on how it was, and make clear these are saved in the app, in the user's drinking history for this bottle" +
+          (canEdit ? " (save them with edit_tasting)." : " (pass them with the drink, or the user adds them in the app after approving).");
+      return reply;
     },
   );
 
@@ -501,6 +512,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   );
 
   registerMoreTools(server, { db, cellarId, siteUrl, canEdit, logChange });
+  registerUndoTool(server, { db, cellarId, siteUrl, canEdit });
 
   server.registerPrompt(
     "scan_label",
