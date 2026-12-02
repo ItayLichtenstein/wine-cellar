@@ -15,21 +15,29 @@ export function LabelPhoto({
   cellarId,
   path,
   canEdit,
+  initialUrl = null,
+  thumb: initialThumb = null,
 }: {
   wineId: string;
   cellarId: string;
   path: string | null;
   canEdit: boolean;
+  /** A signed URL fetched together with the card's data, so there is no extra wait. */
+  initialUrl?: string | null;
+  /** The small label photo (data: URL), shown until the full one has loaded. */
+  thumb?: string | null;
 }) {
   const t = useT();
   const [current, setCurrent] = useState(path);
-  const [url, setUrl] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null>(initialUrl);
+  const [thumb, setThumb] = useState(initialThumb);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
-    if (!current) return;
+    if (!current || url) return;
     let cancelled = false;
     createClient()
       .storage.from(LABEL_BUCKET)
@@ -38,7 +46,7 @@ export function LabelPhoto({
     return () => {
       cancelled = true;
     };
-  }, [current]);
+  }, [current, url]);
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -59,6 +67,8 @@ export function LabelPhoto({
       if (dbError) throw dbError;
       if (current) await supabase.storage.from(LABEL_BUCKET).remove([current]); // the old photo is no longer used
       setUrl(null);
+      setThumb(null);
+      setLoaded(false);
       setCurrent(newPath);
     } catch (e) {
       setError(e instanceof Error && e.message === "type" ? t.bottle.photo.badType : t.bottle.photo.failed);
@@ -78,6 +88,7 @@ export function LabelPhoto({
       // If this fails the file is left unused; the nightly cleanup removes it.
       await supabase.storage.from(LABEL_BUCKET).remove([current]);
       setUrl(null);
+      setThumb(null);
       setCurrent(null);
       setAsking(false);
     } catch {
@@ -89,10 +100,20 @@ export function LabelPhoto({
 
   return (
     <div className="flex flex-col items-center gap-2">
+      {current && thumb && !loaded && (
+        // The small photo the fridge already has, so the card shows a label at once.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={thumb} alt="" aria-hidden="true" className="h-56 rounded-lg object-contain shadow-sm" />
+      )}
       {current && url && (
         // A signed, short-lived URL – next/image would try to cache it, so a plain img.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={t.bottle.photo.alt} className="max-h-56 rounded-lg object-contain shadow-sm" />
+        <img
+          src={url}
+          alt={t.bottle.photo.alt}
+          onLoad={() => setLoaded(true)}
+          className={`max-h-56 rounded-lg object-contain shadow-sm ${thumb && !loaded ? "hidden" : ""}`}
+        />
       )}
       {canEdit && !asking && (
         <div className="flex items-baseline gap-4">

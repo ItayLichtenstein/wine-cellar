@@ -20,6 +20,7 @@ const bottle = (id: string, state: DrinkState, year: number, label: string, slot
   year,
   state,
   title: label,
+  winery: "",
   label,
   thumb: null,
 });
