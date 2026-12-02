@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useBackToClose } from "@/lib/use-back-to-close";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
@@ -46,6 +47,7 @@ export function CellarView({
   const router = useRouter();
   const t = useT();
   const [openId, setOpenId] = useState<string | null>(null);
+  const closeSheet = useBackToClose(openId !== null, () => setOpenId(null));
   const [movingId, setMovingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useFridgeView();
@@ -64,9 +66,15 @@ export function CellarView({
   const shown = fridges.length > 1 ? fridges.filter((f) => f.id === (fridgeId ?? fridges[0].id)) : fridges;
 
   function refresh() {
-    setOpenId(null);
     setMovingId(null);
-    router.refresh();
+    // Close the sheet through "back" (its history entry goes too), then reload the data.
+    if (openId !== null && window.history.state?.sheet) {
+      window.addEventListener("popstate", () => router.refresh(), { once: true });
+      closeSheet();
+    } else {
+      setOpenId(null);
+      router.refresh();
+    }
   }
 
   async function moveTo(place: Place | null, bottleId = movingId) {
@@ -220,15 +228,15 @@ export function CellarView({
 
       {/* Room for the banner, so the lowest shelves can still be reached. */}
       {movingId && <div className="h-24" aria-hidden="true" />}
-      {openId && sheet && sheet(openId, () => setOpenId(null))}
+      {openId && sheet && sheet(openId, closeSheet)}
       {openId && !sheet && (
         <BottleSheet
           bottleId={openId}
           preview={previewOf(openId, fridges, loose, drinkNow)}
-          onClose={() => setOpenId(null)}
+          onClose={closeSheet}
           onMove={() => {
             setMovingId(openId);
-            setOpenId(null);
+            closeSheet();
           }}
           onChanged={refresh}
         />
