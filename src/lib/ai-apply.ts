@@ -70,7 +70,10 @@ async function before(db: Db, bottleId: string) {
 
 export type ActionResult = { ok: true; undo: Record<string, unknown> } | { ok: false };
 
-const today = () => new Date().toLocaleDateString("en-CA");
+// Runs on the server (UTC): a bottle opened in Israel after midnight belongs
+// to the new day, not to yesterday. The app is Israeli first.
+export const israelToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+const today = israelToday;
 
 /** "We drank it": the bottle leaves the cellar, with a tasting (and the score, on the wine and vintage). */
 export async function applyDrink(db: Db, bottleId: string, a: Extract<ActionDraft, { kind: "drink" }>): Promise<ActionResult> {
