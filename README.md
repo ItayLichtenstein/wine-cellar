@@ -4,7 +4,7 @@
 
 A web app for managing home wine fridges: a visual map of every shelf and slot, drinking windows at a glance, shared households with real-time sync, and friends who can browse each other's cellars.
 
-> **Status:** live at [the-wine-cellar-app.vercel.app](https://the-wine-cellar-app.vercel.app) (Google sign-in, by invitation while in testing). All 8 stages are built: cellar, households with live sync, multiple fridges with a model catalog, friends and privacy, wishlist, stats, and an MCP server so your own AI can manage the cellar with you.
+> **Status:** live at [the-wine-cellar-app.vercel.app](https://the-wine-cellar-app.vercel.app) (sign in with Google). All 8 stages are built: cellar, households with live sync, multiple fridges with a model catalog, friends and privacy, wishlist, stats, and an MCP server so your own AI can manage the cellar with you.
 
 ## Highlights
 
