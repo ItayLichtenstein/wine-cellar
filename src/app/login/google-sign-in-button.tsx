@@ -4,8 +4,17 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { safeNextPath } from "@/lib/safe-redirect";
+import { GoogleIdentityButton } from "./google-identity-button";
+
+/** Set it (the web client ID, public by design) to switch to Google's own button. */
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 export function GoogleSignInButton() {
+  return GOOGLE_CLIENT_ID ? <GoogleIdentityButton clientId={GOOGLE_CLIENT_ID} /> : <SupabaseGoogleButton />;
+}
+
+/** The older flow through Supabase: Google's screen shows the Supabase project address. Kept as the fallback. */
+function SupabaseGoogleButton() {
   const t = useT();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
