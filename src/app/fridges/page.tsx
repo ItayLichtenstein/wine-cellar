@@ -30,7 +30,7 @@ export default async function FridgesPage() {
 async function Fridges() {
   const [user, t] = await Promise.all([getCurrentUser(), getT()]);
   const f = t.fridgeSetup;
-  const fridges = await getFridges(user.cellarId);
+  const fridges = await getFridges(user.cellarId, undefined, { thumbs: false }); // names and counts only
   return (
     <section className="flex flex-col gap-2">
       {fridges.length === 0 && <p className="text-muted">{f.none}</p>}

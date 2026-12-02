@@ -112,7 +112,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       annotations: read,
     },
     async ({ query, type, ready_now }) => {
-      const [bottles, fridges] = await Promise.all([getCellarBottles(cellarId, db), getFridges(cellarId, db)]);
+      const [bottles, fridges] = await Promise.all([getCellarBottles(cellarId, db), getFridges(cellarId, db, { thumbs: false })]);
       const rows = buildRows(
         bottles,
         {
@@ -137,7 +137,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       annotations: read,
     },
     async () => {
-      const [bottles, stats, fridges] = await Promise.all([getCellarBottles(cellarId, db), getStatsData(cellarId, db), getFridges(cellarId, db)]);
+      const [bottles, stats, fridges] = await Promise.all([getCellarBottles(cellarId, db), getStatsData(cellarId, db), getFridges(cellarId, db, { thumbs: false })]);
       const urgent = drinkNow(bottles, 12);
       const likes = (["type", "country", "grape"] as const)
         .flatMap((f) => tasteProfile(stats.bottles, stats.ratings, f).slice(0, 3))
@@ -168,7 +168,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       const [bottles, history, fridges, { data: wines }] = await Promise.all([
         getCellarBottles(cellarId, db),
         getHistory(cellarId, db),
-        getFridges(cellarId, db),
+        getFridges(cellarId, db, { thumbs: false }),
         db
           .from("wines")
           .select("winery, name, grape, country, region, kosher, shape, label_image_path, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, bottles(status, link_url, bottle_prices(paid, regular, is_gift)))")
@@ -201,7 +201,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       inputSchema: {},
       annotations: read,
     },
-    async () => text(describeFridges(await getFridges(cellarId, db))),
+    async () => text(describeFridges(await getFridges(cellarId, db, { thumbs: false }))),
   );
 
   server.registerTool(
@@ -291,7 +291,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         }),
       );
       if (canEdit && good.length > 0) {
-        const fridges = await getFridges(cellarId, db);
+        const fridges = await getFridges(cellarId, db, { thumbs: false });
         const taken = new Set<string>();
         const lines: string[] = [];
         for (const d of good) {
@@ -385,7 +385,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     // Looked up again for each bottle, so two identical bottles in one list
     // are two different bottles. Checked before a draft too, so the user is
     // never asked to approve a bottle or a place that does not exist.
-    const [fridges, loose] = await Promise.all([getFridges(cellarId, db), getLooseBottles(cellarId, db)]);
+    const [fridges, loose] = await Promise.all([getFridges(cellarId, db, { thumbs: false }), getLooseBottles(cellarId, db)]);
     const bottle = findBottle(fridges, loose, r.action);
     if (!bottle) return `${name}: NOT done – ${notFound}.`;
     const target = r.action.kind === "move" ? resolvePlaces(fridges, [r.action.to])[0] : null;
@@ -491,7 +491,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       }
       const lines: string[] = [];
       for (const b of bottles) {
-        const [fridges, loose] = await Promise.all([getFridges(cellarId, db), getLooseBottles(cellarId, db)]);
+        const [fridges, loose] = await Promise.all([getFridges(cellarId, db, { thumbs: false }), getLooseBottles(cellarId, db)]);
         const year = b.year === undefined ? guessYear(await getCellarBottles(cellarId, db), b) : b.year;
         const ref = { winery: b.winery, name: b.name, year, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null };
         const bottle = findBottle(fridges, loose, ref);
