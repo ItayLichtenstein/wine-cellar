@@ -44,8 +44,11 @@ export type FridgeView = {
  * The fridges of a cellar: layout plus the bottles in it. The cellar filter
  * says which cellar we want; RLS says whether we may (ADR 0008).
  */
-export async function getFridges(cellarId: string, db?: Db): Promise<FridgeView[]> {
+export async function getFridges(cellarId: string, db?: Db, { thumbs = true }: { thumbs?: boolean } = {}): Promise<FridgeView[]> {
   const supabase = db ?? (await createClient());
+  // A thumbnail is ~7KB per bottle, ~28 times the rest of the row. Callers that
+  // never draw it (the AI tools) leave it out (row 93).
+  const wine = thumbs ? "wines(winery, name, label_thumb)" : "wines(winery, name)";
 
   const [fridgesRes, bottlesRes] = await Promise.all([
     supabase
@@ -56,7 +59,7 @@ export async function getFridges(cellarId: string, db?: Db): Promise<FridgeView[
       .order("created_at"), // ties (equal positions) keep a stable order
     supabase
       .from("bottles")
-      .select("id, zone_id, slot, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, wines(winery, name, label_thumb))")
+      .select(`id, zone_id, slot, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, ${wine})`)
       .eq("cellar_id", cellarId)
       .eq("status", "stored"),
   ]);
@@ -81,7 +84,7 @@ export async function getFridges(cellarId: string, db?: Db): Promise<FridgeView[
       title: v.wines ? `${v.wines.winery} – ${v.wines.name}` : "",
       winery: v.wines?.winery ?? "",
       label: v.wines?.name ?? "",
-      thumb: v.wines?.label_thumb ?? null,
+      thumb: (v.wines && "label_thumb" in v.wines ? v.wines.label_thumb : null) ?? null,
     });
     byZone.set(b.zone_id, list);
   }

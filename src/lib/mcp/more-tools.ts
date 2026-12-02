@@ -212,7 +212,7 @@ export function registerMoreTools(
         let bottleIds = all.map((b) => b.id);
         if (w.at) {
           const [fridges, loose] = await Promise.all([
-            getFridges(cellarId, db),
+            getFridges(cellarId, db, { thumbs: false }),
             getLooseBottles(cellarId, db),
           ]);
           const one = findBottle(fridges, loose, {
@@ -755,7 +755,7 @@ export function registerMoreTools(
       model,
     }) => {
       if (!canEdit) return suggestOnly("change the fridge");
-      const fridges = await getFridges(cellarId, db);
+      const fridges = await getFridges(cellarId, db, { thumbs: false });
       const f = pickFridge(fridges, fridge);
       if (!f)
         return text(
@@ -841,7 +841,7 @@ export function registerMoreTools(
     },
     async ({ name, kind, brand, model, shelves }) => {
       if (!canEdit) return suggestOnly("set up a fridge");
-      const fridges = await getFridges(cellarId, db);
+      const fridges = await getFridges(cellarId, db, { thumbs: false });
       const r = buildNewFridge(
         { name, kind, brand, model, shelves: shelves as never },
         CATALOG,
