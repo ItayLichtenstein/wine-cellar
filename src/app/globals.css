@@ -120,7 +120,10 @@ p, li {
    page: every line keeps to the page's side, whatever language it is in.
    Without this a short English name sat on the right and a longer one, or
    the winery under it, on the left. Fields keep their own alignment, and in
-   a layer, so text-center and friends still win. */
+   a layer, so text-center and friends still win.
+   The build turns :dir() into :lang() for older browsers, so this relies on
+   lang and dir going together (the language wrapper in i18n/provider.tsx
+   sets both). */
 @layer base {
   :dir(rtl) > [dir="auto"]:not(input, textarea) {
     text-align: right;
