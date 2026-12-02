@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { setLanguage } from "./actions";
-import { LOCALES } from "./locales";
+import { LOCALE_COOKIE, LOCALES, type Locale } from "./locales";
 import { useLocale, useT } from "./provider";
 
 /** Hebrew / English, like the look picker. The page redraws in the new language. */
@@ -25,8 +25,12 @@ export function LanguagePicker() {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              await setLanguage(l);
-              router.refresh();
+              try {
+                await setLanguage(l);
+                router.refresh();
+              } catch {
+                reloadIn(l);
+              }
             })
           }
           className={`rounded-lg py-2 text-sm ${locale === l ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
@@ -36,4 +40,15 @@ export function LanguagePicker() {
       ))}
     </div>
   );
+}
+
+/**
+ * The Server Action can fail after a new version of the site went live while
+ * this page stayed open (its action ids are from the old build). Writing the
+ * same cookie here and reloading still switches the language, and loads the
+ * new version.
+ */
+function reloadIn(locale: Locale) {
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+  window.location.reload();
 }
