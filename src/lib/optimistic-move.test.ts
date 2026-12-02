@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FridgeView, PlacedBottle } from "./fridges";
 import { applyMove } from "./optimistic-move";
 
-const b = (id: string, slot: number | null): PlacedBottle => ({ id, slot, year: 2020, state: "now", title: id, label: id, thumb: null });
+const b = (id: string, slot: number | null): PlacedBottle => ({ id, slot, year: 2020, state: "now", title: id, winery: "", label: id, thumb: null });
 const fridge = (zones: { id: string; bottles: PlacedBottle[] }[]): FridgeView[] => [
   { id: "f", name: "F", brand: null, model: null, kind: "fridge", shelves: [{ id: "s", zones: zones.map((z) => ({ ...z, kind: "row", capacity: 4, label: "" })) }] },
 ];

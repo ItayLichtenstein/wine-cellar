@@ -17,6 +17,7 @@ export type PlacedBottle = {
   year: number | null;
   state: DrinkState;
   title: string; // "יקב – שם"
+  winery: string;
   label: string; // the labels view without a photo: the wine's name, as the user wrote it
   thumb: string | null; // the label photo, ~4KB data: URL (wines.label_thumb)
 };
@@ -78,6 +79,7 @@ export async function getFridges(cellarId: string, db?: Db): Promise<FridgeView[
         year,
       ),
       title: v.wines ? `${v.wines.winery} – ${v.wines.name}` : "",
+      winery: v.wines?.winery ?? "",
       label: v.wines?.name ?? "",
       thumb: v.wines?.label_thumb ?? null,
     });
@@ -130,6 +132,8 @@ export type LooseBottle = {
   year: number | null;
   state: DrinkState;
   title: string;
+  winery: string;
+  name: string;
 };
 
 export async function getLooseBottles(cellarId: string, db?: Db): Promise<LooseBottle[]> {
@@ -153,6 +157,8 @@ export async function getLooseBottles(cellarId: string, db?: Db): Promise<LooseB
         ? drinkState({ drinkFrom: v.drink_from, drinkTo: v.drink_to, peakFrom: v.peak_from, peakTo: v.peak_to }, year)
         : "none",
       title: v?.wines ? `${v.wines.winery} – ${v.wines.name}` : "",
+      winery: v?.wines?.winery ?? "",
+      name: v?.wines?.name ?? "",
     };
   });
 }
