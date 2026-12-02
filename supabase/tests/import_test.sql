@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(19);
 
 create function pg_temp.login_as(p_user uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -36,17 +36,20 @@ select is(
      {"winery":"yatir","name":"FOREST","year":2019,"status":"unplaced","paid":120},
      {"winery":"Tzora","name":"Misty Hills","year":2020,"type":"red","note":"x"},
      {"winery":"Tzora","name":"Misty Hills","year":2020},
-     {"winery":"Castel","name":"Blanc","status":"consumed","added_on":"2024-01-01","consumed_on":"2025-02-02","is_gift":true}
+     {"winery":"Castel","name":"Blanc","status":"consumed","added_on":"2024-01-01","consumed_on":"2025-02-02","is_gift":true},
+     {"winery":"Yatir","name":"Forest","year":2018,"status":"consumed","consumed_on":"2025-03-03"}
    ]'::jsonb) - 'import_id'),
-  '{"wines": 2, "bottles": 4}'::jsonb,
-  'imports 4 bottles, creates 2 new wines'
+  '{"wines": 2, "bottles": 5}'::jsonb,
+  'imports 5 bottles, creates 2 new wines'
 );
 select is((select count(*)::int from wines where cellar_id = current_setting('test.noa')::uuid and lower(winery) = 'yatir'), 1, 'an existing wine is reused, not duplicated');
 select is((select count(*)::int from wine_vintages v join wines w on w.id = v.wine_id where w.name = 'Misty Hills'), 1, 'same wine and year → one vintage');
 select is((select count(*)::int from bottles where import_id is not null and status = 'unplaced'), 3, 'bottles land outside the fridge');
-select is((select consumed_on from bottles where status = 'consumed' and import_id is not null), '2025-02-02'::date, 'drunk bottles keep their date');
+select is((select consumed_on from bottles b join wine_vintages v on v.id = b.vintage_id where v.year is null and b.import_id is not null), '2025-02-02'::date, 'drunk bottles keep their date');
+select is((select count(*)::int from tastings t join bottles b on b.id = t.bottle_id where b.import_id is not null), 2, 'each drunk bottle gets a tasting, so it shows in the history');
+select is((select tasted_on from tastings t join wines w on w.id = t.wine_id where w.name = 'Forest'), '2025-03-03'::date, 'the tasting carries the day it was drunk');
 select is((select paid from bottle_prices p join bottles b on b.id = p.bottle_id join wine_vintages v on v.id = b.vintage_id where v.year = 2019 and b.import_id is not null), 120.00::numeric, 'price is imported');
-select is((select bottles from imports), 4, 'the import is recorded with its counts');
+select is((select bottles from imports), 5, 'the import is recorded with its counts');
 
 -- All or nothing: a bad row (winery too long) leaves nothing behind.
 select throws_ok(
@@ -64,12 +67,13 @@ select throws_ok($$ select undo_last_import() $$, 'P0002', null, 'a stranger has
 
 -- ---------- Undo ----------
 select pg_temp.login_as('aaaaaaaa-0000-0000-0000-000000000001');
-select is((select undo_last_import()), 4, 'undo removes the 4 imported bottles');
+select is((select undo_last_import()), 5, 'undo removes the 5 imported bottles');
 select ok(
   (select count(*) from wines where name in ('Misty Hills', 'Blanc')) = 0
   and (select count(*) from wines where name = 'Forest') = 1,
   'undo removes the wines it created and keeps the one that existed'
 );
+select is((select count(*)::int from tastings), 0, 'undo removes the imported tastings too, even of a wine that existed');
 
 select pg_temp.logout();
 select * from finish();
