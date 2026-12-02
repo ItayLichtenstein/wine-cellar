@@ -15,6 +15,7 @@ import {
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { BODIES } from "@/lib/wine-extra";
 import { useT } from "@/i18n/provider";
+import { prefetchBottleDetails } from "@/app/bottle/details";
 
 const SORT_KEYS: SortKey[] = ["price", "state", "name", "year"];
 
@@ -162,7 +163,7 @@ export function BottleList({ bottles }: { bottles: ListBottle[] }) {
       <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
         {rows.map(({ key, bottles: group, first: b }) => (
           <li key={key}>
-            <button type="button" onClick={() => setOpenId(b.id)} className="flex w-full items-center gap-3 px-4 py-3 text-start">
+            <button type="button" onPointerDown={() => prefetchBottleDetails(b.id)} onClick={() => setOpenId(b.id)} className="flex w-full items-center gap-3 px-4 py-3 text-start">
               <span
                 className="w-11 shrink-0 rounded-sm text-center text-xs font-bold leading-5 text-black tabular-nums"
                 style={{ backgroundColor: DRINK_STATES[b.state].color }}
