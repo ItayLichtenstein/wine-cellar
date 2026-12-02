@@ -111,7 +111,9 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
   if (shown.length === 0) return <p className="text-center text-sm text-muted">{t.fridge.empty}</p>;
   return (
     // w-fit: the fridge is as wide as its widest shelf, not the whole page.
-    <ol className={`mx-auto flex w-fit min-w-72 max-w-full touch-manipulation flex-col gap-2 ${cabinet ? "rounded-md bg-cabinet" : "rounded-2xl bg-fridge"} p-3 select-none [-webkit-touch-callout:none]`} aria-label={t.fridge.drawing}>
+    // dir="rtl" in every language: the drawing is the real fridge, slot 1 is
+    // the rightmost (as the AI is told too), so English must not mirror it.
+    <ol dir="rtl" className={`mx-auto flex w-fit min-w-72 max-w-full touch-manipulation flex-col gap-2 ${cabinet ? "rounded-md bg-cabinet" : "rounded-2xl bg-fridge"} p-3 select-none [-webkit-touch-callout:none]`} aria-label={t.fridge.drawing}>
       {shown.map(({ shelf, no }) => (
         <li key={no} className="wood flex items-center gap-2 rounded-lg p-2">
           <span className="w-5 shrink-0 text-center text-xs text-on-fridge/60" aria-hidden="true">
