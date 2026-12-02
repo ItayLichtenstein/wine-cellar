@@ -21,6 +21,7 @@ import {
 } from "../fridges";
 import {
   CHECK_SAVED,
+  findSmallLabels,
   imageMatchSchema,
   labelsPage,
   savedNote,
@@ -879,6 +880,38 @@ export function registerMoreTools(
         ),
         "Show the user what you set up, then offer to fill it shelf by shelf (fridge_layout shows it).",
       ]);
+    },
+  );
+  server.registerTool(
+    "small_label_photos",
+    {
+      title: "Find blurry label photos",
+      description:
+        "Lists the wines whose label photo is too small to look sharp on the bottle card (photos imported from the user's old app are tiny). Use it when the user asks which photos are blurry or low quality, or wants better ones.",
+      inputSchema: {},
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async () => {
+      const { data } = await db
+        .from("wines")
+        .select("winery, name, label_image_path")
+        .eq("cellar_id", cellarId)
+        .not("label_image_path", "is", null)
+        .order("winery");
+      const small = await findSmallLabels(db, data ?? []);
+      if (!small.length) return text("Every label photo in the cellar is sharp enough. Nothing to replace.");
+      return text(
+        [
+          `${small.length} label photos are too small to look sharp (width in pixels):`,
+          ...small.map((w) => `- ${w.winery} – ${w.name} (${w.width}px)`),
+          `Offer the user two ways, and let them choose: you find a larger photo of each on the web and save it with set_label_photo (only a photo of this very wine; leave a wine as it is if you are not sure), or they take a new photo of the bottle at ${labelsPage(siteUrl)}.`,
+        ].join("\n"),
+      );
     },
   );
   server.registerTool(

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { CHECK_SAVED, formatLabelPhotos, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
-import { labelPreview } from "../web-image";
+import { CHECK_SAVED, findSmallLabels, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { imageWidth, labelPreview } from "../web-image";
+import type { Db } from "../fridges";
 
 const site = "https://cellar.example";
 
@@ -90,5 +91,36 @@ describe("labelPreview", () => {
   });
   it("null for something that is not an image", async () => {
     expect(await labelPreview(Buffer.from("not an image"))).toBeNull();
+  });
+});
+
+describe("small label photos", () => {
+  const png = (width: number) => sharp({ create: { width, height: Math.round(width * 1.4), channels: 3, background: "#884422" } }).png().toBuffer();
+
+  it("a label under 320px is small, 320px and up is sharp enough", () => {
+    expect(isSmallLabel(180)).toBe(true);
+    expect(isSmallLabel(320)).toBe(false);
+  });
+
+  it("reads the width from the image, and null for something else", async () => {
+    expect(await imageWidth(await png(180))).toBe(180);
+    expect(await imageWidth(Buffer.from("not an image"))).toBeNull();
+  });
+
+  it("lists only the wines whose photo is small, skipping wines without one", async () => {
+    const files: Record<string, Buffer> = { "a.png": await png(180), "b.png": await png(900) };
+    const db = {
+      storage: {
+        from: () => ({
+          download: async (path: string) => ({ data: files[path] ? new Blob([new Uint8Array(files[path])]) : null }),
+        }),
+      },
+    } as unknown as Db;
+    const wines = [
+      { winery: "Old", name: "Tiny", label_image_path: "a.png" },
+      { winery: "New", name: "Sharp", label_image_path: "b.png" },
+      { winery: "No", name: "Photo", label_image_path: null },
+    ];
+    expect(await findSmallLabels(db, wines)).toEqual([{ winery: "Old", name: "Tiny", width: 180 }]);
   });
 });

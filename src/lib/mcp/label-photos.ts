@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
-import { fetchLabelImage, labelPreview } from "../web-image";
+import { fetchLabelImage, imageWidth, labelPreview } from "../web-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -123,4 +123,29 @@ export function formatLabelPhotos(wines: { winery: string; name: string; label_i
   if (hits.length === 0) return "";
   const say = { none: "none yet (set_label_photo, or the user takes it at " + labelsPage(siteUrl) + ")", own: "the user's own photo", web: "from the web (found by an AI; may be another vintage)" };
   return ["", "Label photo:", ...hits.slice(0, 10).map((w) => `${w.winery} – ${w.name}: ${say[labelKind(w.label_image_path)]}`)].join("\n");
+}
+
+/** A label narrower than this looks blurry on the card (photos imported from the old app are about 180px). */
+export function isSmallLabel(width: number): boolean {
+  return width < MIN_LABEL_WIDTH;
+}
+
+/** The wines whose label photo is too small to look sharp, with its width. Reads each file's header, a few at a time. */
+export async function findSmallLabels(
+  db: Db,
+  wines: { winery: string; name: string; label_image_path: string | null }[],
+): Promise<{ winery: string; name: string; width: number }[]> {
+  const withPhoto = wines.filter((w) => w.label_image_path);
+  const small: { winery: string; name: string; width: number }[] = [];
+  for (let i = 0; i < withPhoto.length; i += 8) {
+    const batch = await Promise.all(
+      withPhoto.slice(i, i + 8).map(async (w) => {
+        const { data } = await db.storage.from(LABEL_BUCKET).download(w.label_image_path!);
+        const width = data ? await imageWidth(Buffer.from(await data.arrayBuffer())) : null;
+        return width !== null && isSmallLabel(width) ? { winery: w.winery, name: w.name, width } : null;
+      }),
+    );
+    small.push(...batch.filter((b) => b !== null));
+  }
+  return small;
 }
