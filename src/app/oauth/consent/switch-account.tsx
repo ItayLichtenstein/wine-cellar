@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
+import { clearDeviceCache } from "@/lib/clear-device-cache";
 
 /**
  * The consent screen connects whoever is signed in to the site in this
@@ -16,7 +17,7 @@ export function SwitchAccount() {
   async function switchAccount() {
     setBusy(true);
     // This device only: "global" would also end the user's other AI connections.
-    await createClient().auth.signOut({ scope: "local" });
+    await Promise.all([createClient().auth.signOut({ scope: "local" }), clearDeviceCache()]);
     const back = window.location.pathname + window.location.search;
     // A full reload, so nothing of the old account stays in memory.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination

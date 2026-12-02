@@ -9,6 +9,7 @@ export type Db = SupabaseClient<Database>;
 import type { ZoneKind } from "@/lib/fridge-layout";
 import { drinkState, type DrinkState } from "@/lib/drink-state";
 import { shownScore } from "@/lib/shown-score";
+import { thumbLink } from "@/lib/thumb-link";
 
 /** A bottle sitting in a zone (a slot number in a row, none in a stack). */
 export type PlacedBottle = {
@@ -19,7 +20,7 @@ export type PlacedBottle = {
   title: string; // "יקב – שם"
   winery: string;
   label: string; // the labels view without a photo: the wine's name, as the user wrote it
-  thumb: string | null; // the label photo, ~4KB data: URL (wines.label_thumb)
+  thumb: string | null; // link to the label thumbnail (/api/thumb, row 94)
 };
 
 export type ZoneView = {
@@ -46,9 +47,10 @@ export type FridgeView = {
  */
 export async function getFridges(cellarId: string, db?: Db, { thumbs = true }: { thumbs?: boolean } = {}): Promise<FridgeView[]> {
   const supabase = db ?? (await createClient());
-  // A thumbnail is ~7KB per bottle, ~28 times the rest of the row. Callers that
-  // never draw it (the AI tools) leave it out (row 93).
-  const wine = thumbs ? "wines(winery, name, label_thumb)" : "wines(winery, name)";
+  // A thumbnail is ~7KB per bottle, ~28 times the rest of the row, so the
+  // fridge sends a link to it, which the phone keeps in its cache (row 94).
+  // Callers that never draw it (the AI tools) skip even that (row 93).
+  const wine = thumbs ? "wines(id, winery, name, label_image_path, updated_at)" : "wines(winery, name)";
 
   const [fridgesRes, bottlesRes] = await Promise.all([
     supabase
@@ -84,7 +86,7 @@ export async function getFridges(cellarId: string, db?: Db, { thumbs = true }: {
       title: v.wines ? `${v.wines.winery} – ${v.wines.name}` : "",
       winery: v.wines?.winery ?? "",
       label: v.wines?.name ?? "",
-      thumb: (v.wines && "label_thumb" in v.wines ? v.wines.label_thumb : null) ?? null,
+      thumb: v.wines && "label_image_path" in v.wines ? thumbLink(v.wines) : null,
     });
     byZone.set(b.zone_id, list);
   }

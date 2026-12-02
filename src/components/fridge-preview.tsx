@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { preload } from "react-dom";
 import { frontZone, type Zone } from "@/lib/fridge-layout";
 import { DRINK_STATES } from "@/lib/drink-state";
@@ -283,15 +284,18 @@ function ZoneLine({
  */
 function BottleSlot({ bottle, view, shape = SLOT_SHAPE[view] }: { bottle: PlacedBottle; view: FridgeViewMode; shape?: string }) {
   const t = useT();
+  // A thumbnail not made yet answers 404: show the name until it is (a new
+  // photo is a new link, so it is tried again then).
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <span
       className={`relative flex flex-col items-center justify-center gap-0.5 overflow-hidden bg-[#d9d2cb] ${shape}`}
       title={`${bottle.title} · ${bottle.year ?? "NV"} · ${t.drinkState[bottle.state]}`}
     >
-      {view === "labels" && bottle.thumb ? (
+      {view === "labels" && bottle.thumb && bottle.thumb !== failed ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a 4KB data: URL; next/image adds nothing here */}
-          <img src={bottle.thumb} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-cover select-none [-webkit-user-drag:none]" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- a 7KB thumbnail the phone caches; next/image adds nothing here */}
+          <img src={bottle.thumb} onError={() => setFailed(bottle.thumb)} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-cover select-none [-webkit-user-drag:none]" />
           <span className="absolute bottom-0.5 end-0.5 shadow-sm">
             <YearBadge bottle={bottle} />
           </span>

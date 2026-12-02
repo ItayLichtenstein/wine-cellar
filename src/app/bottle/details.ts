@@ -3,6 +3,7 @@ import type { Database } from "@/lib/database.types";
 import { he, type Dictionary } from "@/i18n/he";
 import { LABEL_BUCKET } from "@/lib/label-image";
 import { EMPTY_EXTRA, type PersonalRating, type WineExtra } from "@/lib/wine-extra";
+import { thumbLink } from "@/lib/thumb-link";
 
 export type WineType = Database["public"]["Enums"]["wine_type"];
 
@@ -82,7 +83,7 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
   const { data: b, error } = await supabase
     .from("bottles")
     .select(
-      "id, status, zone_id, slot, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, alcohol, window_source, wine_id, critic_scores(critic, score), wines(winery, name, type, grape, country, region, kosher, shape, body, cellar_id, label_image_path, label_thumb))",
+      "id, status, zone_id, slot, note, link_url, bottle_prices(paid, regular, is_gift), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, alcohol, window_source, wine_id, critic_scores(critic, score), wines(winery, name, type, grape, country, region, kosher, shape, body, cellar_id, label_image_path, updated_at))",
     )
     .eq("id", bottleId)
     .single();
@@ -158,7 +159,8 @@ export async function loadBottleDetails(bottleId: string): Promise<BottleDetails
     cellarId,
     labelPath,
     labelUrl: signed,
-    labelThumb: v.wines?.label_thumb ?? null,
+    // The same link as in the fridge, so it usually comes from the phone's cache (row 94).
+    labelThumb: v.wines ? thumbLink({ id: v.wine_id, label_image_path: v.wines.label_image_path, updated_at: v.wines.updated_at }) : null,
     personalRatings: (ratings ?? [])
       .filter((r) => r.rater_id !== null)
       .map((r) => ({ raterId: r.rater_id!, name: r.profiles?.display_name ?? "", score: r.score, vintageId: r.vintage_id })),

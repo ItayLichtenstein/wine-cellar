@@ -66,11 +66,13 @@ begin
         places, 'unplaced', 50 + w, null, false, y - (w % 12) + 2, y - (w % 12) + 2 + (w % 9));
     end loop;
 
-    -- A random (incompressible) ~7KB thumbnail per wine, like a real WebP.
+    -- A random (incompressible) ~7KB thumbnail per wine, like a real WebP,
+    -- with a (made-up) photo path, which is what gives a wine a thumbnail link.
     update public.wines set label_thumb = 'data:image/webp;base64,' || replace(encode(
         extensions.gen_random_bytes(1024) || extensions.gen_random_bytes(1024) || extensions.gen_random_bytes(1024) ||
         extensions.gen_random_bytes(1024) || extensions.gen_random_bytes(1024) || extensions.gen_random_bytes(80),
-        'base64'), E'\n', '')
+        'base64'), E'\n', ''),
+      label_image_path = cellar_id || '/load-test.webp'
       where cellar_id = public.my_cellar_id();
   end loop;
   perform set_config('role', 'postgres', true);
