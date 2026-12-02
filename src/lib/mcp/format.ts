@@ -286,3 +286,26 @@ export function toWineFacts(rows: WineRow[]): WineFacts[] {
       .sort((a, b) => (a.year ?? 0) - (b.year ?? 0)),
   }));
 }
+
+const CHANGE_WORDS: Record<string, string> = {
+  add_bottles: "added",
+  drink: "marked as drunk",
+  move: "moved",
+  delete: "deleted",
+  edit: "details edited",
+  wishlist: "added to the wishlist",
+  taste: "tasting logged",
+  fridge: "fridge changed",
+  label: "label photo set",
+};
+
+/** One line about a change the AI made, for undo_changes: "Antinori – Tignanello 2019: marked as drunk (2026-12-02)". */
+export function describeChange(kind: string, payload: unknown, when: string | null): string {
+  const p = (payload ?? {}) as { winery?: string; name?: string; year?: number | null; fridge?: string; created?: boolean; removed?: boolean; edited?: boolean };
+  let what = CHANGE_WORDS[kind] ?? kind;
+  if (kind === "fridge" && p.created) what = "fridge created";
+  if (kind === "wishlist" && p.removed) what = "removed from the wishlist";
+  if (kind === "taste" && p.edited) what = "tasting edited";
+  const title = kind === "fridge" ? (p.fridge ?? "") : [p.winery, p.name].filter(Boolean).join(" – ") + (p.year === undefined ? "" : ` ${p.year ?? "NV"}`);
+  return `${title || "?"}: ${what}${when ? ` (${when.slice(0, 10)})` : ""}`;
+}
