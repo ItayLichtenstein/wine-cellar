@@ -169,3 +169,13 @@ export async function labelPreview(image: Buffer): Promise<{ jpeg: string; width
     return null;
   }
 }
+
+/** The image's width in pixels, read from its header only; null if it is not an image. */
+export async function imageWidth(image: Buffer): Promise<number | null> {
+  try {
+    const { width } = await sharp(image).metadata();
+    return width ?? null;
+  } catch {
+    return null;
+  }
+}
