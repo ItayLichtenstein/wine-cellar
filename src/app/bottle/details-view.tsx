@@ -236,8 +236,9 @@ function AddToMyWishlist({ wineId, year }: { wineId: string; year: number | null
 export function BottleHeader({ winery, name, year }: { winery: string; name: string; year: number | null }) {
   return (
     <header className="flex flex-col gap-1">
-      <p className="text-sm text-muted" dir="auto">
-        {winery}
+      {/* Same side as the name below it, even when the winery is in English. */}
+      <p className="text-sm text-muted">
+        <span dir="auto">{winery}</span>
       </p>
       <h2 className="text-2xl font-bold">
         <span dir="auto">{name}</span> <span className="font-normal text-muted">{year ?? "NV"}</span>

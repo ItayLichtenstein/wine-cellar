@@ -49,8 +49,8 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
             <img src={b.thumb} alt="" className="h-24 w-18 shrink-0 rounded-lg object-cover shadow-sm" />
           )}
           <div className="flex flex-col gap-1">
-            <p className="text-sm text-muted" dir="auto">
-              {b.winery}
+            <p className="text-sm text-muted">
+              <span dir="auto">{b.winery}</span>
             </p>
             <h2 className="text-2xl font-bold">
               <span dir="auto">{b.name}</span> <span className="font-normal text-muted">{b.year ?? "NV"}</span>
