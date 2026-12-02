@@ -44,15 +44,16 @@ async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) 
   return (
     <>
       <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted" dir="auto">
-          {wine.winery}
+        {/* The lines follow the page's side; only the text inside reads in its own direction. */}
+        <p className="text-sm text-muted">
+          <span dir="auto">{wine.winery}</span>
         </p>
-        <h1 className="text-2xl font-bold" dir="auto">
-          {wine.name}
+        <h1 className="text-2xl font-bold">
+          <span dir="auto">{wine.name}</span>
         </h1>
         {facts.length > 0 && (
-          <p className="text-sm text-muted" dir="auto">
-            {facts.join(" · ")}
+          <p className="text-sm text-muted">
+            <span dir="auto">{facts.join(" · ")}</span>
           </p>
         )}
       </header>
