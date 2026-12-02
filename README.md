@@ -6,6 +6,9 @@ A web app for managing home wine fridges: a visual map of every shelf and slot, 
 
 > **Status:** live at [the-wine-cellar-app.vercel.app](https://the-wine-cellar-app.vercel.app) (sign in with Google). All 8 stages are built: cellar, households with live sync, multiple fridges with a model catalog, friends and privacy, wishlist, stats, and an MCP server so your own AI can manage the cellar with you.
 
+<p align="center"><img src="docs/images/readme-cellar.jpg" alt="The home screen of a demo cellar, in Hebrew and in English" width="720"></p>
+<p align="center"><sub>A demo cellar. Label photos from Wikimedia Commons (<a href="docs/images/CREDITS.md">credits</a>).</sub></p>
+
 ## Highlights
 
 - **Visual fridge layout** that matches the real fridge: rows, front/back layers, stacks. Start from a model preset and adjust.
