@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getLocale, getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { drinkNow } from "@/lib/bottle-list";
@@ -25,23 +26,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ f
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       {/* Everything personal reads the session, so it streams in behind Suspense. */}
-      <Suspense fallback={<HomeLoading text={t.common.loading} />}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Header />
         <Fridges searchParams={searchParams} />
       </Suspense>
     </main>
-  );
-}
-
-/** While the cellar loads: the app icon, as on the launch screen, so a slow start does not look broken. */
-function HomeLoading({ text }: { text: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24" role="status">
-      {/* A small icon drawn by our own route, no need for next/image. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/pwa-icon/192" alt="" width={72} height={72} className="animate-pulse rounded-2xl" />
-      <p className="text-sm text-muted">{text}</p>
-    </div>
   );
 }
 

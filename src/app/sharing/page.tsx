@@ -1,5 +1,6 @@
 import { pageTitle } from "@/i18n/metadata";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -24,7 +25,7 @@ export default async function SharingPage() {
         <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.sharing.title}</h1>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <FriendsSection />
         <OurCellar />
         <ShareSection />

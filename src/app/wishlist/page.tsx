@@ -1,6 +1,7 @@
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Wishlist, type Wish } from "./wishlist";
@@ -12,7 +13,7 @@ export default async function WishlistPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-8">
       <h1 className="text-2xl font-bold">Wishlist</h1>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <WithData />
       </Suspense>
     </main>

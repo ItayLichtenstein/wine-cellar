@@ -4,6 +4,7 @@ import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getFridges } from "@/lib/fridges";
 import { NewFridgeForm } from "../../new/new-fridge-form";
 
@@ -21,7 +22,7 @@ export default async function EditFridgePage({ params }: PageProps<"/fridges/[id
           <span className="inline-block">{t.fridgeSetup.editIntro[1]}</span>
         </p>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <FormWithData params={params} />
       </Suspense>
     </main>

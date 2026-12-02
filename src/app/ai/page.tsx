@@ -4,6 +4,7 @@ import { getLocale, getT } from "@/i18n/server";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { redirect } from "next/navigation";
 import { Fragment, Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
 import { DRINK_STATES } from "@/lib/drink-state";
 import { parseBottleDraft, parseActionDraft } from "@/lib/drafts";
@@ -34,7 +35,7 @@ export default async function AiPage() {
           <span className="inline-block">{t.ai.intro[1]}</span>
         </p>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <WithData />
       </Suspense>
     </main>

@@ -3,6 +3,7 @@ import { getT } from "@/i18n/server";
 import { BackLink } from "@/components/back-link";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
 import { yearSummary } from "@/lib/stats";
 import { getStatsData } from "@/lib/stats-data";
@@ -15,7 +16,7 @@ export default async function YearPage({ params }: PageProps<"/stats/[year]">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <BackLink href="/stats" label={t.stats.title} />
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Summary params={params} />
       </Suspense>
     </main>

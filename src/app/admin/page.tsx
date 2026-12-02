@@ -1,6 +1,7 @@
 import { MeaningUnits } from "@/components/meaning-units";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
@@ -21,7 +22,7 @@ export default async function AdminPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       {/* The heading comes with the data: someone who is not an admin sees only "not found". */}
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <AdminData />
       </Suspense>
     </main>

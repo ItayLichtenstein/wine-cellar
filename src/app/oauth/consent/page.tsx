@@ -1,6 +1,7 @@
 import { pageTitle } from "@/i18n/metadata";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getT } from "@/i18n/server";
 import { aiDisplayName } from "@/lib/ai-providers";
 import { getCurrentUser } from "@/lib/auth";
@@ -22,7 +23,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
       <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
         <div className="text-5xl" aria-hidden="true">🔗</div>
-        <Suspense fallback={<p className="text-muted">{t.consent.wait}</p>}>
+        <Suspense fallback={<PageLoading text={t.consent.wait} />}>
           <Consent searchParams={searchParams} />
         </Suspense>
       </div>

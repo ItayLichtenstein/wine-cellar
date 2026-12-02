@@ -1,6 +1,7 @@
 import { pageTitle } from "@/i18n/metadata";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { ThemePicker } from "@/components/more-sheet";
 import { LanguagePicker } from "@/i18n/language-picker";
@@ -23,7 +24,7 @@ export default async function SettingsPage() {
         <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.settings.title}</h1>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.settings.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.settings.loading} />}>
         <Settings />
       </Suspense>
     </main>
