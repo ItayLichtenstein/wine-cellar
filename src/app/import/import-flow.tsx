@@ -73,7 +73,11 @@ export function ImportFlow({
   async function run() {
     if (!built || !file) return;
     setState("busy");
-    const res = await importBottles({ source: "csv", fileHash: file.hash, bottles: built.bottles });
+    // Throws (rather than returning an error) when the network drops or the
+    // site was updated while this page was open; never leave the button stuck.
+    const res = await importBottles({ source: "csv", fileHash: file.hash, bottles: built.bottles }).catch(
+      () => ({ ok: false, error: "failed" }) as const,
+    );
     if (res.ok) {
       setState({ done: res.bottles });
       router.refresh();

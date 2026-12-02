@@ -47,8 +47,13 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
   }
 
   return (
-    <details className="rounded-xl border border-red-300/40 p-3 text-sm">
-      <summary onClick={() => !plan && open()} className="cursor-pointer font-medium text-red-700 dark:text-red-400">
+    // Closed, it is a small button like "sign out" (a wide red box was easy to hit
+    // by mistake); the explanation and the confirmation open under it.
+    <details className="group text-sm">
+      <summary
+        onClick={() => !plan && open()}
+        className="inline-block cursor-pointer list-none rounded-full border border-red-300/40 px-4 py-2 text-red-700 dark:text-red-400 [&::-webkit-details-marker]:hidden"
+      >
         {t.account.deleteTitle}
       </summary>
       <div className="mt-3 flex flex-col gap-3">
