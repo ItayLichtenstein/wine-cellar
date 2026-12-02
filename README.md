@@ -1,5 +1,7 @@
 # Wine Cellar
 
+[![CI](https://github.com/ItayLichtenstein/wine-cellar/actions/workflows/ci.yml/badge.svg)](https://github.com/ItayLichtenstein/wine-cellar/actions/workflows/ci.yml)
+
 A web app for managing home wine fridges: a visual map of every shelf and slot, drinking windows at a glance, shared households with real-time sync, and friends who can browse each other's cellars.
 
 > **Status:** live at [the-wine-cellar-app.vercel.app](https://the-wine-cellar-app.vercel.app) (Google sign-in, by invitation while in testing). All 8 stages are built: cellar, households with live sync, multiple fridges with a model catalog, friends and privacy, wishlist, stats, and an MCP server so your own AI can manage the cellar with you.
@@ -41,6 +43,7 @@ The docs are written in Hebrew.
 | [`docs/data-model.md`](docs/data-model.md) | Data model, ERD and permissions matrix |
 | [`docs/decisions/`](docs/decisions/) | Architecture Decision Records |
 | [`docs/security.md`](docs/security.md) | Security checklist |
+| [`docs/spec-status.md`](docs/spec-status.md) | What is built, partial or missing, against the spec |
 
 ## Running locally
 
@@ -49,7 +52,10 @@ Requires Node.js 22, Docker and the Supabase CLI.
 ```bash
 npm install
 supabase start        # local Postgres, Auth and Studio in Docker
+cp .env.example .env.local   # then paste API_URL and PUBLISHABLE_KEY from `supabase status`
 npm run dev           # http://localhost:3000
 npm test              # unit tests (Vitest)
 npm run test:db       # database tests (pgTAP)
 ```
+
+Google sign-in is not needed locally: open [`/dev-login`](http://localhost:3000/dev-login) to sign in as a seeded test user (`/dev-login?as=new` for an empty account). The route answers 404 outside development and against a non-local database.
