@@ -16,6 +16,7 @@ import { useClosedThisVisit } from "./use-closed-this-visit";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { BottleSheet, type SheetPreview } from "./bottle-sheet";
+import { prefetchBottleDetails } from "./bottle/details";
 import { useFridgeView } from "./use-fridge-view";
 
 /**
@@ -204,6 +205,7 @@ export function CellarView({
                       : router.push(`/bottles/new?zone=${p.zoneId}${p.slot === null ? "" : `&slot=${p.slot}`}`)
                 : undefined
             }
+            onBottlePress={(id) => !movingId && prefetchBottleDetails(id)}
             onBottleClick={(bottle, place) => {
               if (!movingId) setOpenId(bottle.id);
               else if (bottle.id !== movingId) moveTo(place); // swap
@@ -272,7 +274,7 @@ function LooseList({ title, bottles, onOpen }: { title: string; bottles: LooseBo
       <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
         {bottles.map((b) => (
           <li key={b.id}>
-            <button type="button" onClick={() => onOpen(b.id)} className="flex w-full items-center gap-3 px-4 py-3 text-start">
+            <button type="button" onPointerDown={() => prefetchBottleDetails(b.id)} onClick={() => onOpen(b.id)} className="flex w-full items-center gap-3 px-4 py-3 text-start">
               <span
                 className="rounded-sm px-1 text-xs font-bold leading-5 text-black tabular-nums"
                 style={{ backgroundColor: DRINK_STATES[b.state].color }}
@@ -313,6 +315,7 @@ function DrinkNow({ rows, onOpen }: { rows: ListRow[]; onOpen: (id: string) => v
           <li key={key}>
             <button
               type="button"
+              onPointerDown={() => prefetchBottleDetails(b.id)}
               onClick={() => onOpen(b.id)}
               className="flex h-full w-full flex-col items-start gap-1 rounded-xl bg-surface p-2 text-start shadow-sm"
             >
