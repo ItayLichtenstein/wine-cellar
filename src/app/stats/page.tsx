@@ -3,6 +3,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { WINE_TYPES } from "@/app/bottle/details";
 import { getCurrentUser } from "@/lib/auth";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
@@ -17,7 +18,7 @@ export default async function StatsPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <h1 className="text-2xl font-bold">{t.stats.title}</h1>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Stats />
       </Suspense>
     </main>

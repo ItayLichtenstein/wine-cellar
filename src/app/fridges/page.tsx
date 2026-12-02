@@ -2,6 +2,7 @@ import { getT } from "@/i18n/server";
 import { pageTitle } from "@/i18n/metadata";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
 import { bottlesIn, fridgeCapacity } from "@/lib/fridge-layout";
@@ -19,7 +20,7 @@ export default async function FridgesPage() {
         <BackLink href="/" label={t.nav.fridge} />
         <h1 className="text-2xl font-bold">{t.fridgeSetup.listTitle}</h1>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Fridges />
       </Suspense>
     </main>

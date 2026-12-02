@@ -3,6 +3,7 @@ import { getT } from "@/i18n/server";
 import Link from "next/link";
 import { HistoryList } from "./history-list";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
 import { getHistory } from "@/lib/fridges";
@@ -26,7 +27,7 @@ export default async function HistoryPage() {
           <span className="inline-block">{t.history.intro[1]}</span>
         </p>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <History />
       </Suspense>
     </main>

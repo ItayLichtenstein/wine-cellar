@@ -2,6 +2,7 @@ import { pageTitle } from "@/i18n/metadata";
 import Link from "next/link";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BottleList } from "@/app/bottles/bottle-list";
 import { CellarView } from "@/app/cellar-view";
 import { FriendsPicker } from "@/components/friends-picker";
@@ -17,7 +18,7 @@ export default async function FriendCellarPage({ params }: PageProps<"/friends/[
   const t = await getT();
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <FriendCellar params={params} />
       </Suspense>
     </main>

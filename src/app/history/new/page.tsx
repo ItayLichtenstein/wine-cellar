@@ -2,6 +2,7 @@ import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
 import { BackLink } from "@/components/back-link";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
 import { getWineNames } from "@/lib/fridges";
 import { OutsideTastingForm } from "./outside-tasting-form";
@@ -20,7 +21,7 @@ export default async function NewTastingPage() {
           <span className="inline-block">{t.history.newIntro[1]}</span>
         </p>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <FormWithData />
       </Suspense>
     </main>

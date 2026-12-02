@@ -4,6 +4,7 @@ import { BackLink } from "@/components/back-link";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import type { Place } from "@/components/fridge-preview";
 import { getFridges, getWineNames, type FridgeView } from "@/lib/fridges";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export default async function AddBottlesPage({ searchParams }: { searchParams: S
         <h1 className="text-2xl font-bold">{t.bottleForm.addTitle}</h1>
       </header>
       {/* Loads the user's fridges and wines, so it streams in behind Suspense. */}
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <FormWithData searchParams={searchParams} />
       </Suspense>
     </main>

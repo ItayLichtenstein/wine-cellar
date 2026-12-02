@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { WINE_TYPES } from "@/app/bottle/details";
 import { LabelPhoto } from "@/app/bottle/label-photo";
 import { getWine } from "@/lib/fridges";
@@ -18,7 +19,7 @@ export default async function WinePagePage({ params }: PageProps<"/wines/[id]">)
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <BackLink href="/bottles" label={t.nav.list} />
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Wine params={params} />
       </Suspense>
     </main>

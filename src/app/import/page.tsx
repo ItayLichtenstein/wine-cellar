@@ -1,6 +1,7 @@
 import { MeaningUnits } from "@/components/meaning-units";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
@@ -25,7 +26,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <MeaningUnits text={t.importer.intro} />
         </p>
       </header>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <WithData searchParams={searchParams} />
       </Suspense>
     </main>

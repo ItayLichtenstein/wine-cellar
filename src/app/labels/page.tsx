@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
 import { BackLink } from "@/components/back-link";
@@ -22,7 +23,7 @@ export default async function LabelsPage() {
       <p className="text-muted">
         <span className="inline-block">{t.labels.intro[0]}</span> <span className="inline-block">{t.labels.intro[1]}</span>
       </p>
-      <Suspense fallback={<p className="text-muted">{t.common.loading}</p>}>
+      <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Lists />
       </Suspense>
     </main>
