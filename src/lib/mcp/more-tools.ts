@@ -29,6 +29,7 @@ import {
   type ShownLabel,
 } from "./label-photos";
 import { APPROVE_ALL, optionalLeft } from "./format";
+import { israelToday } from "../ai-apply";
 
 export type ChangeKind =
   | "add_bottles"
@@ -517,7 +518,7 @@ export function registerMoreTools(
           p_name: w.name,
           p_type: w.type ?? "red",
           p_year: w.year ?? undefined,
-          p_tasted_on: w.date,
+          p_tasted_on: w.date ?? israelToday(),
           p_place: w.place,
           p_notes: w.notes,
           p_score:
