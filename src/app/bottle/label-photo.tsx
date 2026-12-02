@@ -31,7 +31,8 @@ export function LabelPhoto({
   const [current, setCurrent] = useState(path);
   const [url, setUrl] = useState<string | null>(initialUrl);
   const [thumb, setThumb] = useState(initialThumb);
-  const [loaded, setLoaded] = useState(false);
+  // A photo that arrives with the card was decoded before it opened: show it at once, no small photo first.
+  const [loaded, setLoaded] = useState(initialUrl !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -112,7 +113,7 @@ export function LabelPhoto({
           src={url}
           alt={t.bottle.photo.alt}
           onLoad={() => setLoaded(true)}
-          className={`max-h-56 rounded-lg object-contain shadow-sm ${thumb && !loaded ? "hidden" : ""}`}
+          className={`h-56 rounded-lg object-contain shadow-sm ${thumb && !loaded ? "hidden" : ""}`}
         />
       )}
       {canEdit && !asking && (

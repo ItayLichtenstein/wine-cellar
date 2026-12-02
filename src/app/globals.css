@@ -176,6 +176,15 @@ p, li {
   .cheer-pop, .cheer-spark { animation: none; }
 }
 
+/* The bottle card slides up from the bottom (bottle-sheet.tsx). */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+.sheet-up { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-up { animation: none; }
+}
+
 /* On a computer, everything clickable shows the hand cursor (Tailwind v4
    leaves buttons with the plain arrow). Links already have it. */
 button:not(:disabled),
