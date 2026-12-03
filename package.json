@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "supabase test db",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "ai-eval": "JITI_ALIAS=\"{\\\"@/\\\":\\\"$PWD/src/\\\"}\" node --env-file=.env.local node_modules/jiti/lib/jiti-cli.mjs scripts/ai-eval/run.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
