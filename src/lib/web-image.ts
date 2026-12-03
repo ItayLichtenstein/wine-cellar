@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, labelWindow, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, tooSmall } from "./label-image";
+import { bottleColumns, boxRect, labelWindow, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, tooSmall, type LabelBox } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -220,6 +220,21 @@ async function siteImage(page: URL): Promise<string | null> {
     return "page" in got ? (pageImage(got.page, checked.url.toString())?.url ?? null) : null;
   }
   return null;
+}
+
+/** A stored photo cut to the box an AI marked around its label, as a new WebP. */
+export async function cropToBox(image: Buffer, box: LabelBox): Promise<WebImage> {
+  try {
+    const { width = 0, height = 0 } = await sharp(image).metadata();
+    const rect = boxRect(width, height, box);
+    if (!rect) return { ok: false, reason: "the box is too small or upside down (left < right, top < bottom, in 0–1000 of the photo)" };
+    const small = tooSmall(rect.width);
+    if (small) return { ok: false, reason: small };
+    const webp = await sharp(image).extract(rect).webp({ quality: 82 }).toBuffer();
+    return { ok: true, webp, width: rect.width };
+  } catch {
+    return { ok: false, reason: "the photo could not be read" };
+  }
 }
 
 /**

@@ -25,6 +25,7 @@ import {
   imageMatchSchema,
   labelsPage,
   suggestedNote,
+  cropSuggestion,
   suggestLabel,
   loadSuggestions,
   wasRejected,
@@ -955,6 +956,17 @@ export function registerMoreTools(
                   "The wine's page at a shop or the winery (the server takes its main photo), or the image file (JPEG, PNG or WebP). Not a search results page.",
                 ),
               image_match: imageMatchSchema,
+              label_box: z
+                .object({
+                  left: z.number().min(0).max(1000),
+                  top: z.number().min(0).max(1000),
+                  right: z.number().min(0).max(1000),
+                  bottom: z.number().min(0).max(1000),
+                })
+                .optional()
+                .describe(
+                  "To crop the photo you already suggested for this wine to its front label: a box around the label on that photo (the \"photo (bottle card)\" image in the last reply), in thousandths of its width and height (0–1000, top-left is 0,0). Send the same image_url; nothing is downloaded again.",
+                ),
             }),
           )
           .min(1)
@@ -988,6 +1000,16 @@ export function registerMoreTools(
           continue;
         }
         const match = w.image_match ?? "exact";
+        if (w.label_box) {
+          const cut = await cropSuggestion(db, cellarId, wine.id, w.label_box);
+          if (!cut.ok) {
+            lines.push(`${name}: NOT cropped – ${cut.reason}.`);
+            continue;
+          }
+          lines.push(`${name}: cropped; the cut photo is now the suggestion waiting for the user's approval at ${labelsPage(siteUrl)}.`);
+          shown.push(...savedLabels(name, cut));
+          continue;
+        }
         if (wasRejected(suggestions.get(wine.id), w.image_url)) {
           lines.push(`${name}: NOT saved – the user already rejected the photo from this link. Look for another one.`);
           continue;

@@ -40,6 +40,25 @@ export function notAPhoto(width: number, height: number, colors: number): string
   return null;
 }
 
+/** A box around the label, in thousandths of the image's width and height (0–1000), as AIs give one. */
+export type LabelBox = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * The pixels to cut for a box an AI marked on a (width × height) image,
+ * with a small margin (the AI's box is approximate), kept inside the image.
+ * Null when the box is upside down or too small to be a label.
+ */
+export function boxRect(width: number, height: number, box: LabelBox, margin = 0.03): { left: number; top: number; width: number; height: number } | null {
+  const x0 = Math.min(box.left, box.right) / 1000, x1 = Math.max(box.left, box.right) / 1000;
+  const y0 = Math.min(box.top, box.bottom) / 1000, y1 = Math.max(box.top, box.bottom) / 1000;
+  if (x1 - x0 < 0.05 || y1 - y0 < 0.05) return null;
+  const left = Math.max(0, Math.round((x0 - margin) * width));
+  const top = Math.max(0, Math.round((y0 - margin) * height));
+  const right = Math.min(width, Math.round((x1 + margin) * width));
+  const bottom = Math.min(height, Math.round((y1 + margin) * height));
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 /** The fridge thumbnail: portrait like a label, 3× the phone slot so the label is readable. WebP, or JPEG on Safari. */
 export const THUMB = { width: 144, height: 192 } as const;
 /** The database refuses longer thumbnails (wines_label_thumb_check). */
