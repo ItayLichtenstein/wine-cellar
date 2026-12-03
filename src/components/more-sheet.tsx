@@ -44,7 +44,19 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      const sheet = dialog.firstElementChild as HTMLElement | null;
+      // Safari focuses an element of its own choosing when a dialog opens and
+      // scrolls to it while the sheet is still sliding up from below the
+      // screen: the sheet showed up high, scrolled to its bottom, then jumped.
+      // Marking the sheet itself as the element to focus keeps it at the top.
+      sheet?.setAttribute("autofocus", "");
+      dialog.showModal();
+      if (sheet) {
+        sheet.scrollTop = 0;
+        sheet.focus({ preventScroll: true });
+      }
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -57,7 +69,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
       aria-label={t.more.title}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/50 open:flex sm:mx-auto sm:max-w-xl"
     >
-      <div ref={panel} className="sheet-up flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
+      <div ref={panel} tabIndex={-1} className="sheet-up outline-none flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
         <DragHandle />
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{t.more.title}</h2>
