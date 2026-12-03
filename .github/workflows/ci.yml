@@ -56,3 +56,34 @@ jobs:
       # Only the database is needed: migrations + seed, then the tests.
       - run: supabase db start
       - run: supabase test db
+
+  iphone:
+    name: iPhone checks (WebKit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v1
+        with:
+          version: 3.3.0
+      - run: npm ci
+      # Safari's engine only; --with-deps installs the Linux libraries it needs.
+      - run: npx playwright install --with-deps webkit
+      # The local stack with the seed's test users, without the parts the app does not use.
+      - run: supabase start -x studio,vector,logflare,supavisor,edge-runtime,imgproxy,mailpit,postgres-meta
+      # Local-only keys of this throwaway stack (not secrets), for the dev server.
+      - name: Point the app at the local stack
+        run: |
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> .env.local
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> .env.local
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iphone-traces
+          path: test-results/
+          retention-days: 7

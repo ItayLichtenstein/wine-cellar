@@ -1,0 +1,78 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+for (const lang of ["he", "en"] as const) {
+  test.describe(`sheets (${lang})`, () => {
+    test("the More sheet opens at its top and stays in place", async ({ page }) => {
+      await signIn(page, lang);
+      const more = page.locator('nav button[aria-haspopup="dialog"]');
+      await more.tap();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      // Safari focuses its own pick inside a dialog and scrolled the sheet (PR 291).
+      const panel = dialog.locator("> div").first();
+      await page.waitForTimeout(500);
+      expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+      // The sheet itself holds the focus, not a button or link inside it:
+      // iPhone Safari scrolled to the control it picked (PR 291).
+      expect(await panel.evaluate((el) => document.activeElement === el), "focus should be on the sheet itself").toBe(true);
+      const box = await panel.boundingBox();
+      const viewport = page.viewportSize()!;
+      // The sheet sits at the bottom and fits on the screen.
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      // Opening again (the sheet stays mounted) starts at the top again.
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await more.tap();
+      await expect(dialog).toBeVisible();
+      expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+    });
+
+    test("a bottle's card opens on tap, fits the screen and closes", async ({ page }) => {
+      await signIn(page, lang);
+      const bottle = page.getByRole("button", { name: /(\d{4}|NV), / }).first();
+      await bottle.tap();
+      const card = page.getByRole("dialog");
+      await expect(card).toBeVisible();
+      await page.waitForTimeout(400);
+      const box = await card.boundingBox();
+      const viewport = page.viewportSize()!;
+      // max-h 85dvh: the card never runs past the bottom of the screen.
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(box!.height).toBeLessThanOrEqual(viewport.height * 0.86);
+      // Tapping the dark area above the card closes it.
+      await page.touchscreen.tap(viewport.width / 2, 20);
+      await expect(card).toBeHidden();
+    });
+  });
+}
+
+test("pulling the card down claims the gesture from the first move, and a long pull closes it", async ({ page }) => {
+  await signIn(page, "he");
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  const card = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  await page.waitForTimeout(400);
+  // Touch events made in the page: Playwright cannot drive iOS's own scroll,
+  // but it can check our side of the deal. A slow pull on iPhone turned into
+  // a scroll because the first small moves were not claimed (PR 290).
+  const result = await card.evaluate(async (panel) => {
+    // Desktop WebKit cannot construct a Touch: a plain event with the same fields.
+    const fire = (type: string, y: number) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const touch = { identifier: 1, target: panel, clientX: 150, clientY: y };
+      Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [touch] });
+      Object.defineProperty(e, "changedTouches", { value: [touch] });
+      panel.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    fire("touchstart", 300);
+    const firstMoveClaimed = fire("touchmove", 304);
+    for (let y = 310; y <= 600; y += 20) fire("touchmove", y);
+    fire("touchend", 600);
+    return { firstMoveClaimed };
+  });
+  expect(result.firstMoveClaimed, "the first small move must be claimed, or iPhone turns the pull into a scroll").toBe(true);
+  await expect(card).toBeHidden();
+});
