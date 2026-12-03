@@ -34,6 +34,7 @@ Authorization is enforced **in the database** with Row Level Security, not in th
 - **Invite and share tokens**: 32 random bytes, stored only as a SHA-256 hash, carried after `#` so they never reach a server log. Guests without an account have no table access at all; their only door is one function that takes the token.
 - **Defense in depth**: CSP and security headers, EXIF stripped from photos in the browser, CSV export escaped against formula injection, CI fails if a server secret ever lands in the browser bundle.
 - **AI without an AI bill**: the site never calls a model. Your own assistant connects to `/api/mcp` through OAuth 2.1 (Supabase Auth, PKCE, a consent screen), and a PostgREST pre-request hook limits any AI token to reads, drafts and a short list of functions ([ADR 0009](docs/decisions/0009-ai-clients-read-only-in-the-database.md), [ADR 0013](docs/decisions/0013-ai-edit-mode-with-undo.md)).
+- **Measured, then trimmed**: on the free tier the first wall is database egress, so it was measured per endpoint before changing anything. Label thumbnails now go out as versioned links the phone caches (`private, immutable`, cleared on sign-out), AI tools skip them, and one change means one refresh. A home visit went from ~620KB to ~80KB ([ADR 0014](docs/decisions/0014-ready-to-grow.md)).
 - **Tests**: Vitest for pure logic, pgTAP for every permission rule (300+ database assertions), and CI that also runs a production build.
 
 ## Documentation
