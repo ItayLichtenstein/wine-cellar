@@ -16,7 +16,8 @@ export type AddResult = { ok: true; bottleIds: string[]; placed: number } | { ok
  * the fridge. Grape/country/region only for a wine new to the cellar, so
  * nothing the user entered is overwritten.
  */
-export async function applyAdd(db: Db, cellarId: string, fridges: FridgeView[], d: BottleDraft, taken: Set<string>): Promise<AddResult> {
+/** `thumb`: the fridge thumbnail of d.image when the server already made it (MCP); otherwise the home page makes it. */
+export async function applyAdd(db: Db, cellarId: string, fridges: FridgeView[], d: BottleDraft, taken: Set<string>, thumb: string | null = null): Promise<AddResult> {
   const { data: existing } = await db.from("wines").select("id").eq("cellar_id", cellarId).ilike("winery", d.winery).ilike("name", d.name).limit(1);
   const places = resolvePlaces(fridges, d.places, taken);
   const call = (withPlaces: typeof places) =>
@@ -49,7 +50,7 @@ export async function applyAdd(db: Db, cellarId: string, fridges: FridgeView[], 
     const { data: v } = await db.from("bottles").select("vintage_id").eq("id", res.data[0]).single();
     if (v) await db.rpc("ai_edit_wine", { p_vintage_id: v.vintage_id, p_bottle_ids: res.data, p_changes: changes });
   }
-  await attachDraftImage(db, res.data[0], d.image);
+  await attachDraftImage(db, res.data[0], d.image, thumb);
   return { ok: true, bottleIds: res.data, placed };
 }
 

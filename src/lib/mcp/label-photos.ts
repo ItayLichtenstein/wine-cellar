@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
-import { fetchLabelImage, imageWidth, labelPreview } from "../web-image";
+import { fetchLabelImage, imageWidth, labelPreview, serverThumb } from "../web-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -25,7 +25,7 @@ export const labelsPage = (siteUrl: string) => `${siteUrl}/labels`;
 /** A label as the AI sees it: who it belongs to and a small JPEG (base64). */
 export type ShownLabel = { who: string; jpeg: string };
 
-export type SavedLabel = { ok: true; path: string; width: number; preview: { jpeg: string; width: number } | null } | { ok: false; reason: string };
+export type SavedLabel = { ok: true; path: string; width: number; thumb: string | null; preview: { jpeg: string; width: number } | null } | { ok: false; reason: string };
 
 /**
  * Fetches the photo from the link and stores it in the cellar's folder as
@@ -38,7 +38,9 @@ export async function saveWebLabel(db: Db, cellarId: string, link: string, match
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
   const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
-  return error ? { ok: false, reason: "storage error" } : { ok: true, path, width: img.width, preview: await labelPreview(img.webp) };
+  if (error) return { ok: false, reason: "storage error" };
+  const [thumb, preview] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp)]);
+  return { ok: true, path, width: img.width, thumb, preview };
 }
 
 /** The width of a stored label photo, or null if there is none or it cannot be read. */

@@ -6,13 +6,14 @@ export const WEB_IMAGE_PATH = /^[0-9a-f-]{36}\/web-[0-9a-f-]{36}\.webp$/;
 
 /**
  * Gives the wine of a just-added bottle the photo the AI found, unless the
- * wine already has one (never replace a photo the user took). The fridge
- * thumbnail is made later in the browser (LabelThumbBackfill).
+ * wine already has one (never replace a photo the user took), with its
+ * fridge thumbnail when the server made one. Otherwise the home page makes
+ * it later in the browser (LabelThumbBackfill).
  */
-export async function attachDraftImage(db: SupabaseClient<Database>, bottleId: string, image: string): Promise<void> {
+export async function attachDraftImage(db: SupabaseClient<Database>, bottleId: string, image: string, thumb: string | null = null): Promise<void> {
   if (!image) return;
   const { data } = await db.from("bottles").select("wine_vintages(wine_id)").eq("id", bottleId).single();
   const wineId = data?.wine_vintages?.wine_id;
   if (!wineId) return;
-  await db.from("wines").update({ label_image_path: image }).eq("id", wineId).is("label_image_path", null);
+  await db.from("wines").update({ label_image_path: image, label_thumb: thumb }).eq("id", wineId).is("label_image_path", null);
 }

@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { findPageImage } from "./page-image";
-import { bottleColumns, labelWindow, MAX_SIDE, tooSmall } from "./label-image";
+import { bottleColumns, labelWindow, MAX_SIDE, THUMB, THUMB_MAX_CHARS, tooSmall } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -202,6 +202,25 @@ export async function imageWidth(image: Buffer): Promise<number | null> {
   try {
     const { width } = await sharp(image).metadata();
     return width ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The fridge thumbnail, made on the server like makeThumb makes it in the
+ * browser (144×192, the middle of the photo, WebP as a data: URL). The AI
+ * saves it with the photo, so the fridge never shows a bottle without its
+ * label while it waits for the home page to make one. Null if it fails.
+ */
+export async function serverThumb(image: Buffer): Promise<string | null> {
+  try {
+    const box = sharp(image).rotate().resize(THUMB.width, THUMB.height, { fit: "cover" });
+    for (const quality of [80, 60, 40]) {
+      const url = `data:image/webp;base64,${(await box.clone().webp({ quality }).toBuffer()).toString("base64")}`;
+      if (url.length <= THUMB_MAX_CHARS) return url;
+    }
+    return null;
   } catch {
     return null;
   }

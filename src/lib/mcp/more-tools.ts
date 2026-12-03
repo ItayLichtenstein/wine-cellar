@@ -991,10 +991,10 @@ export function registerMoreTools(
           continue;
         }
         // The old photo stays in storage, so the undo can bring it back. The
-        // fridge thumbnail is made again on the user's next visit.
+        // new thumbnail goes in with it, so the fridge never loses the label.
         const { error } = await db
           .from("wines")
-          .update({ label_image_path: saved.path, label_thumb: null })
+          .update({ label_image_path: saved.path, label_thumb: saved.thumb })
           .eq("id", wine.id);
         if (error) {
           lines.push(
