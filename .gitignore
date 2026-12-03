@@ -41,3 +41,7 @@ npm-debug.log*
 # --- Personal learning notes, kept on this computer only ---
 /learning/
 CLAUDE.local.md
+
+# Playwright (iPhone tests)
+/test-results/
+/playwright-report/
