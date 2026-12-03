@@ -35,6 +35,9 @@ for (const lang of ["he", "en"] as const) {
       await bottle.tap();
       const card = page.getByRole("dialog");
       await expect(card).toBeVisible();
+      // The card shows this bottle's year: its data came back (bottle_card, row 102).
+      const year = (await bottle.getAttribute("aria-label"))!.match(/(\d{4}|NV), /)![1];
+      if (year !== "NV") await expect(card).toContainText(year);
       await page.waitForTimeout(400);
       const box = await card.boundingBox();
       const viewport = page.viewportSize()!;
