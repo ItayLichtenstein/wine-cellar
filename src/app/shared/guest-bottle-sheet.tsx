@@ -3,6 +3,7 @@
 import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
 import { useT } from "@/i18n/provider";
+import { DragHandle } from "@/components/drag-handle";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { SharedBottle } from "@/lib/shared-cellar";
@@ -46,6 +47,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
         onClick={(e) => e.stopPropagation()}
         className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
       >
+        <DragHandle />
         <header className="flex items-start gap-3">
           {b.thumb && (
             // eslint-disable-next-line @next/next/no-img-element -- a 4KB data: URL; next/image adds nothing here
