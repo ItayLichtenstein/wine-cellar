@@ -14,7 +14,7 @@ export const DRINK_WINDOW_SOURCES =
 // Israeli shops first, since most bottles were bought here.
 export const LABEL_SOURCES =
   "Finding a label photo: most bottles were bought in Israel, so Israeli wine shops (the wine's own product page) are usually the best place to start, " +
-  "then other Israeli sites (the importer, the winery's Hebrew page), and then sites abroad (the winery itself, Vivino, foreign shops). " +
+  "then other Israeli sites (the importer, the winery's Hebrew page), and then sites abroad (the winery itself, foreign shops; not Vivino: it forbids automatic downloads). " +
   "Before you send a link, take a look that the photo shows this bottle: the same winery and wine name on the label " +
   "(a winery often makes several wines with similar labels). If only another vintage is available, that is fine: say so with image_match. " +
   "A wine's own page works better than a search results page. If a site refuses the download, just try another source.";

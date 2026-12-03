@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { fullSizeUrl } from "./full-size-url";
 
 describe("fullSizeUrl", () => {
-  it("asks Vivino for its largest size", () => {
-    expect(fullSizeUrl("https://images.vivino.com/thumbs/abc_pb_x300.png")).toBe("https://images.vivino.com/thumbs/abc_pb_x960.png");
-    expect(fullSizeUrl("https://images.vivino.com/thumbs/abc_pb_x960.png")).toBeNull();
-  });
   it("drops a Shopify size from the file name", () => {
     expect(fullSizeUrl("https://shop.example/files/wine_300x300.jpg?v=12")).toBe("https://shop.example/files/wine.jpg?v=12");
     expect(fullSizeUrl("https://shop.example/files/wine_medium.png")).toBe("https://shop.example/files/wine.png");

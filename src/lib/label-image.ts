@@ -25,7 +25,19 @@ export function tooSmall(width: number, current: number | null = null): string |
   if (width >= MIN_LABEL_WIDTH) return null;
   if (current !== null && width >= current * BETTER_BY) return null;
   const need = current === null ? MIN_LABEL_WIDTH : Math.min(MIN_LABEL_WIDTH, Math.ceil(current * BETTER_BY));
-  return `the photo is too small: the label in it is only ${width}px wide, at least ${need}px is needed${current === null ? " to look sharp" : ` to be sharper than the current ${current}px photo`}. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, Vivino, or the winery's own site)`;
+  return `the photo is too small: the label in it is only ${width}px wide, at least ${need}px is needed${current === null ? " to look sharp" : ` to be sharper than the current ${current}px photo`}. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, or the winery's own site)`;
+}
+
+/**
+ * Why an image is not a label photo, or null when it may be one. A wide
+ * banner (a logo, a header) or a flat graphic with few colours (a site's
+ * icon) is never a photo of a bottle. `colors`: distinct colours in a
+ * 64×64 copy, 16 levels per channel (a photo has well over 100).
+ */
+export function notAPhoto(width: number, height: number, colors: number): string | null {
+  if (width > height * 1.6) return "the image is a wide banner (a logo or a page header), not a photo of the label";
+  if (colors < 24) return "the image is a flat graphic (a logo or an icon), not a photo of the label";
+  return null;
 }
 
 /** The fridge thumbnail: portrait like a label, 3× the phone slot so the label is readable. WebP, or JPEG on Safari. */

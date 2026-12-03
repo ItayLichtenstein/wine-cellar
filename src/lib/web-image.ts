@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, labelWindow, MAX_SIDE, THUMB, THUMB_MAX_CHARS, tooSmall } from "./label-image";
+import { bottleColumns, labelWindow, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, tooSmall } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -130,6 +130,9 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
   for (let hop = 0; hop <= MAX_REDIRECTS + 2; hop++) {
     const checked = checkImageUrl(current);
     if (!checked.ok) return checked;
+    if (forbidsDownloads(checked.url)) {
+      return { ok: false, reason: "Vivino forbids automatic downloads in its terms: use the wine's page at a shop or the winery instead" };
+    }
     const got = await getOnce(checked.url, pageAllowed);
     if ("redirect" in got) {
       current = got.redirect;
@@ -161,6 +164,8 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
       // drops all metadata (EXIF), like photos taken in the app.
       const meta = await sharp(got.body, { limitInputPixels: 40_000_000 }).metadata();
       if (!["jpeg", "png", "webp"].includes(meta.format ?? "")) return { ok: false, reason: "not a JPEG/PNG/WebP image" };
+      const graphic = notAPhoto(meta.width ?? 0, meta.height ?? 0, await colorCount(got.body));
+      if (graphic) return { ok: false, reason: graphic };
       // A shop photo of the whole bottle: trim the plain background, then
       // keep only the label (see labelWindow).
       const upright = await sharp(got.body, { limitInputPixels: 40_000_000 }).rotate().flatten({ background: "#ffffff" }).toBuffer({ resolveWithObject: true });
@@ -186,6 +191,19 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
     }
   }
   return { ok: false, reason: "too many redirects" };
+}
+
+/** Sites whose terms forbid automatic downloads: their links are refused. */
+function forbidsDownloads(url: URL): boolean {
+  return url.hostname === "vivino.com" || url.hostname.endsWith(".vivino.com");
+}
+
+/** Distinct colours in a 64×64 copy, 16 levels per channel (see notAPhoto). */
+async function colorCount(image: Buffer): Promise<number> {
+  const raw = await sharp(image, { limitInputPixels: 40_000_000 }).flatten({ background: "#ffffff" }).resize(64, 64, { fit: "fill" }).removeAlpha().raw().toBuffer();
+  const seen = new Set<number>();
+  for (let i = 0; i + 2 < raw.length; i += 3) seen.add(((raw[i] >> 4) << 8) | ((raw[i + 1] >> 4) << 4) | (raw[i + 2] >> 4));
+  return seen.size;
 }
 
 /** The preview photo of the site's home page (its default one, often a logo), or null. */
