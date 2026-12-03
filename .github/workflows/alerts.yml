@@ -1,0 +1,64 @@
+# Email alerts for the app owner (ADR 0011, update 1): a free-plan quota
+# past 80%, a user far busier than usual, a burst of sign-ups. Every three
+# hours (GitHub may run it later than that; for alerts that is fine).
+#
+# Secrets: SUPABASE_DB_PASSWORD (as the backup), ALERT_FROM (the app's Gmail
+# address), ALERT_EMAILS (where to send, comma separated) and
+# GMAIL_APP_PASSWORD (a Gmail app password). Until all are set the job skips
+# itself. The repo is public, so nothing here prints a name or an address.
+name: Owner alerts
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      ALERT_FROM: ${{ secrets.ALERT_FROM }}
+      ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+    steps:
+      - name: Skip until the secrets are set
+        id: gate
+        run: |
+          if [ -z "$DB_PASSWORD" ] || [ -z "$ALERT_FROM" ] || [ -z "$ALERT_EMAILS" ] || [ -z "$GMAIL_APP_PASSWORD" ]; then
+            echo "Alert secrets not set yet, skipping"; echo "run=false" >> "$GITHUB_OUTPUT"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Read the numbers
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          # Session pooler, as in backup.yml. The password is URL-encoded.
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["DB_PASSWORD"],safe=""))')
+          echo "::add-mask::$pw"
+          echo "DB_URL=postgresql://postgres.ethqfevmpulthrcnqgkc:${pw}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres" >> "$GITHUB_ENV"
+          psql "postgresql://postgres.ethqfevmpulthrcnqgkc:${pw}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres" \
+            -At -v ON_ERROR_STOP=1 -c "select public.alert_snapshot()" > snapshot.json
+      - name: Decide what is due
+        if: steps.gate.outputs.run == 'true'
+        run: node --experimental-strip-types scripts/alerts.ts snapshot.json due.json
+      - name: Send
+        if: steps.gate.outputs.run == 'true'
+        run: python3 scripts/send-alerts.py due.json sent.json
+      - name: Remember what was sent
+        # Also after a partial failure, so what did go out is not sent twice.
+        if: always() && steps.gate.outputs.run == 'true' && hashFiles('sent.json') != ''
+        run: |
+          # The keys go in as a psql variable (quoted by psql), never pasted into the SQL.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v keys="$(cat sent.json)" <<'SQL'
+          insert into public.admin_alerts (key)
+          select jsonb_array_elements_text(:'keys'::jsonb)
+          on conflict (key) do nothing;
+          SQL

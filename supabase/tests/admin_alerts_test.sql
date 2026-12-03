@@ -25,7 +25,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('b0000000-0000-0000-0000-000000000001', 'busy@example.com', '{"full_name":"עסוק"}');
 insert into app_admins (user_id) values ('a0000000-0000-0000-0000-000000000001');
 insert into auth.oauth_clients (id, client_name, registration_type, redirect_uris, grant_types, client_type, token_endpoint_auth_method)
-values ('c1000000-0000-0000-0000-000000000001', 'Claude', 'dynamic', 'https://claude.ai/cb', 'authorization_code', 'public', 'none');
+values ('c1000000-0000-0000-0000-000000000001', 'pgTAP test client', 'dynamic', 'https://claude.ai/cb', 'authorization_code', 'public', 'none');
 
 -- ---------- Structure ----------
 select ok((select relrowsecurity from pg_class where oid = 'public.admin_alerts'::regclass), 'admin_alerts has RLS');
@@ -59,7 +59,7 @@ select is((select count(*)::int from admin_alerts), 0, 'and sees nothing of the 
 select pg_temp.login_as('a0000000-0000-0000-0000-000000000001');
 select is((select ai_changes from admin_top_users() where user_id = 'b0000000-0000-0000-0000-000000000001'), 60,
           'the most active list counts the AI changes');
-select is((select changes from admin_ai_by_client() where client_name = 'Claude'), 60, 'AI changes are counted per assistant');
+select is((select changes from admin_ai_by_client() where client_name = 'pgTAP test client'), 60, 'AI changes are counted per assistant');
 select throws_ok($$ select alert_snapshot() $$, '42501', null, 'even the admin cannot call the alert snapshot from the site');
 
 -- ---------- The alert job (database password) ----------

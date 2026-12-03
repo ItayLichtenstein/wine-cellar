@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"admin_alerts": {
+                  Row: {
+                    "key": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "key"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"ai_edit_grants": {
                   Row: {
                     "client_id": string,"created_at": string,"user_id": string
@@ -211,14 +225,14 @@ isOneToOne: false
                   ]
                 },"drafts": {
                   Row: {
-                    "applied_by_ai": boolean,"cellar_id": string,"created_at": string,"created_by": string | null,"decided_at": string | null,"id": string,"kind": Database["public"]['Enums']["draft_kind"],"payload": NonNullable<Json>,"source": Database["public"]['Enums']["draft_source"],"status": Database["public"]['Enums']["draft_status"],"undo": Json | null,"undone_at": string | null
+                    "applied_by_ai": boolean,"cellar_id": string,"client_id": string | null,"created_at": string,"created_by": string | null,"decided_at": string | null,"id": string,"kind": Database["public"]['Enums']["draft_kind"],"payload": NonNullable<Json>,"source": Database["public"]['Enums']["draft_source"],"status": Database["public"]['Enums']["draft_status"],"undo": Json | null,"undone_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_by_ai"?: boolean,"cellar_id": string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["draft_kind"],"payload": NonNullable<Json>,"source": Database["public"]['Enums']["draft_source"],"status"?: Database["public"]['Enums']["draft_status"],"undo"?: Json | null,"undone_at"?: string | null
+                    "applied_by_ai"?: boolean,"cellar_id": string,"client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["draft_kind"],"payload": NonNullable<Json>,"source": Database["public"]['Enums']["draft_source"],"status"?: Database["public"]['Enums']["draft_status"],"undo"?: Json | null,"undone_at"?: string | null
                   }
                   Update: {
-                    "applied_by_ai"?: boolean,"cellar_id"?: string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["draft_kind"],"payload"?: NonNullable<Json>,"source"?: Database["public"]['Enums']["draft_source"],"status"?: Database["public"]['Enums']["draft_status"],"undo"?: Json | null,"undone_at"?: string | null
+                    "applied_by_ai"?: boolean,"cellar_id"?: string,"client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["draft_kind"],"payload"?: NonNullable<Json>,"source"?: Database["public"]['Enums']["draft_source"],"status"?: Database["public"]['Enums']["draft_status"],"undo"?: Json | null,"undone_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -587,6 +601,11 @@ isOneToOne: false
 "add_to_wishlist":
 { Args: { "p_link"?: string,"p_name": string,"p_note"?: string,"p_source"?: string,"p_type"?: Database["public"]['Enums']["wine_type"],"p_winery": string,"p_year"?: number }; Returns: string
                            },
+"admin_ai_by_client":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "changes": number,"client_name": string
+            }[]
+                           },
 "admin_delete_user":
 { Args: { "p_reason"?: string,"p_user": string }; Returns: undefined
                            },
@@ -604,6 +623,11 @@ isOneToOne: false
                            },
 "admin_sign_out":
 { Args: { "p_reason"?: string,"p_user": string }; Returns: undefined
+                           },
+"admin_top_users":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ai_changes": number,"bottles_added": number,"display_name": string,"photos": number,"user_id": string
+            }[]
                            },
 "admin_users":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -624,6 +648,9 @@ isOneToOne: false
                            },
 "ai_remove_wishlist_item":
 { Args: { "p_item": string }; Returns: Json
+                           },
+"alert_snapshot":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "can_read_cellar":
 { Args: { "p_cellar_id": string }; Returns: boolean
@@ -759,6 +786,11 @@ isOneToOne: false
                            },
 "update_wine_details":
 { Args: { "p_alcohol": number,"p_body"?: string,"p_country": string,"p_critics"?: Json,"p_grape": string,"p_kosher": Database["public"]['Enums']["kosher_status"],"p_peak_from": number,"p_peak_to": number,"p_region": string,"p_shape": Database["public"]['Enums']["bottle_shape"],"p_vintage_id": string,"p_window_source": Database["public"]['Enums']["window_source"],"p_wine_id": string }; Returns: undefined
+                           },
+"user_activity_24h":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ai_changes": number,"bottles_added": number,"photos": number,"user_id": string
+            }[]
                            },
 "user_last_active":
 { Args: { "p_user": string }; Returns: string
