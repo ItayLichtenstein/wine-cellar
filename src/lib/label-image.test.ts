@@ -94,4 +94,9 @@ describe("tooSmall", () => {
   it("accepts 320px and up", () => {
     expect(tooSmall(320)).toBeNull();
   });
+  it("accepts a smaller photo that is clearly sharper than the one it replaces", () => {
+    expect(tooSmall(240, 180)).toBeNull();
+    expect(tooSmall(200, 180)).toContain("sharper than the current 180px");
+    expect(tooSmall(300, 300)).toContain("at least 320px");
+  });
 });

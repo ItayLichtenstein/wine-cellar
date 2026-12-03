@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { findPageImage } from "./page-image";
 import { bottleColumns, labelWindow, MAX_SIDE, tooSmall } from "./label-image";
+import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
 const TIMEOUT_MS = 8000;
@@ -17,7 +18,8 @@ const MAX_PAGE_BYTES = 1_000_000;
 const IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const PAGE_TYPES = ["text/html", "application/xhtml+xml"];
 
-export type WebImage = { ok: true; webp: Buffer } | { ok: false; reason: string };
+/** `width`: the label's width in the saved photo, before any resizing. */
+export type WebImage = { ok: true; webp: Buffer; width: number } | { ok: false; reason: string };
 
 /**
  * DNS lookup that refuses private addresses. It runs at connect time, so a
@@ -51,7 +53,13 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
         }
         if (status !== 200) {
           res.resume();
-          return resolve({ ok: false, reason: `the site answered ${status} (broken link or blocked)` });
+          const blocked = status === 401 || status === 403 || status === 429;
+          return resolve({
+            ok: false,
+            reason: blocked
+              ? `the site blocks automatic downloads (${status}), so other links from it will fail too: look for this wine on another site`
+              : `the site answered ${status} (broken link)`,
+          });
         }
         const type = (res.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
         if (pageAllowed && PAGE_TYPES.includes(type)) {
@@ -104,10 +112,22 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
  * the wine's web page, whose product photo (og:image) is then fetched. Every
  * address on the way (redirects, the photo on the page) is checked again.
  */
-export async function fetchLabelImage(link: string): Promise<WebImage> {
+export async function fetchLabelImage(link: string, currentWidth: number | null = null): Promise<WebImage> {
+  // A thumbnail link: try the same photo at full size first.
+  const big = fullSizeUrl(link);
+  if (big) {
+    const got = await fetchFrom(big, currentWidth);
+    if (got.ok) return got;
+  }
+  return fetchFrom(link, currentWidth);
+}
+
+async function fetchFrom(link: string, currentWidth: number | null): Promise<WebImage> {
   let current = link;
   let pageAllowed = true;
-  for (let hop = 0; hop <= MAX_REDIRECTS + 1; hop++) {
+  // The page's photo as given, when its full-size version is tried first.
+  let fallback: string | null = null;
+  for (let hop = 0; hop <= MAX_REDIRECTS + 2; hop++) {
     const checked = checkImageUrl(current);
     if (!checked.ok) return checked;
     const got = await getOnce(checked.url, pageAllowed);
@@ -119,11 +139,17 @@ export async function fetchLabelImage(link: string): Promise<WebImage> {
       const image = findPageImage(got.page, checked.url.toString());
       if (!image) return { ok: false, reason: "the page has no product photo (send the image file's own link instead)" };
       // Only one page: the photo it points to must be an image.
-      current = image;
+      current = fullSizeUrl(image) ?? image;
+      fallback = current === image ? null : image;
       pageAllowed = false;
       continue;
     }
-    if (!got.ok) return got;
+    if (!got.ok) {
+      if (!fallback) return got;
+      current = fallback;
+      fallback = null;
+      continue;
+    }
     try {
       // Decoding proves it is really an image of an allowed kind; re-encoding
       // drops all metadata (EXIF), like photos taken in the app.
@@ -141,13 +167,14 @@ export async function fetchLabelImage(link: string): Promise<WebImage> {
         : trimmed;
       const baseGrey = await sharp(base.data).greyscale().raw().toBuffer({ resolveWithObject: true });
       const window = labelWindow(base.info.width, base.info.height, baseGrey.data);
-      const small = tooSmall(window ? window.width : base.info.width);
+      const width = window ? window.width : base.info.width;
+      const small = tooSmall(width, currentWidth);
       if (small) return { ok: false, reason: small };
       const webp = await (window ? sharp(base.data).extract(window) : sharp(base.data))
         .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 82 })
         .toBuffer();
-      return { ok: true, webp };
+      return { ok: true, webp, width };
     } catch {
       return { ok: false, reason: "the file is not a readable image" };
     }

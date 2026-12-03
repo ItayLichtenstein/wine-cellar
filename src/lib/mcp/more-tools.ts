@@ -25,6 +25,8 @@ import {
   imageMatchSchema,
   labelsPage,
   savedNote,
+  stillSmallNote,
+  storedLabelWidth,
   saveWebLabel,
   withLabels,
   type ShownLabel,
@@ -910,6 +912,12 @@ export function registerMoreTools(
           `${small.length} label photos are too small to look sharp (width in pixels):`,
           ...small.map((w) => `- ${w.winery} – ${w.name} (${w.width}px)`),
           `Offer the user two ways, and let them choose: you find a larger photo of each on the web and save it with set_label_photo (only a photo of this very wine; leave a wine as it is if you are not sure), or they take a new photo of the bottle at ${labelsPage(siteUrl)}.`,
+          "If they want the web photos: a photo only has to be clearly sharper than the current one (about 25% wider), not perfect, so a shop's normal product photo is usually enough. " +
+            "Shop thumbnails are fine to send: the server tries the full-size version of the same photo first. " +
+            "If the user allowed another vintage, use it (image_match: other_vintage) rather than skipping the wine. " +
+            "When a site blocks downloads, move to another site for that wine. " +
+            "Work through the whole list in batches of about 10 wines per set_label_photo call, and keep going batch after batch without asking, until every wine is done or you truly found nothing for it. " +
+            "If you must stop (a limit on your side), say how many are left and that the user can just write \"continue\"; this tool lists only the ones still small.",
         ].join("\n"),
       );
     },
@@ -921,6 +929,7 @@ export function registerMoreTools(
       description:
         "Gives wines already in the cellar a label photo from a web page (a shop or the winery) or a direct image link, or replaces the photo they have. " +
         "image_match says how well the photo matches the wine. " +
+        "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
         `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
@@ -967,11 +976,13 @@ export function registerMoreTools(
           continue;
         }
         const match = w.image_match ?? "exact";
+        const before = await storedLabelWidth(db, wine.label_image_path);
         const saved = await saveWebLabel(
           db,
           cellarId,
           w.image_url.trim(),
           match,
+          before,
         );
         if (!saved.ok) {
           lines.push(
@@ -1001,7 +1012,7 @@ export function registerMoreTools(
           },
         );
         lines.push(
-          `${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}`,
+          `${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`,
         );
         if (saved.preview) shown.push({ who: name, jpeg: saved.preview.jpeg });
       }
