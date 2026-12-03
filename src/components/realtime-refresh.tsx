@@ -3,19 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { refreshedJustNow } from "@/lib/own-change";
-
-const TABLES = [
-  "bottles", "bottle_prices", "wines", "wine_vintages", "critic_scores", "ratings",
-  "tastings", "fridges", "shelves", "shelf_zones", "cellar_members", "wishlist_items", "drafts",
-] as const;
+import { isForeignChange, refreshedJustNow, sessionTag } from "@/lib/own-change";
 
 /**
  * Keeps the screen in sync with the rest of the household: any change to
- * the cellar (by anyone, in any tab) reloads the page's server data.
- * Events are only a signal – the data itself is re-read through the normal
- * RLS-protected queries. Many changes at once (adding 6 bottles) are
- * batched into one refresh.
+ * the cellar (by anyone, in any tab, deletes included) reloads the page's
+ * server data. The database announces each change on the cellar's private
+ * channel (migration 55); the message is only a signal, and the data itself
+ * is re-read through the normal RLS-protected queries. Many changes at once
+ * (adding 6 bottles) are batched into one refresh.
  */
 export function RealtimeRefresh() {
   const router = useRouter();
@@ -23,36 +19,45 @@ export function RealtimeRefresh() {
   useEffect(() => {
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
+    let foreign = false;
+    const refresh = (isForeign: boolean) => {
+      foreign ||= isForeign;
       clearTimeout(timer);
-      // Checked when the timer fires: the event may arrive just before this
-      // tab's own refresh for the same change (row 95).
       timer = setTimeout(() => {
-        if (!refreshedJustNow()) router.refresh();
+        // This tab's own change already refreshed it (row 95), unless
+        // someone else changed something in the same moment (row 96).
+        if (foreign || !refreshedJustNow()) router.refresh();
+        foreign = false;
       }, 400);
     };
 
-    // Friends can read our cellar and we theirs (RLS), so listen to our own
-    // cellar only: a friend adding a bottle should not reload our screen.
-    // (Supabase cannot filter deletes, so a filtered listener gets none at all:
-    // a delete shows on the other phone at its next load. Checked, row 96.)
-    let channel: ReturnType<typeof supabase.channel> | undefined;
+    const channels: ReturnType<typeof supabase.channel>[] = [];
     let stopped = false;
-    supabase.rpc("my_cellar_id").then(({ data: cellarId }) => {
+    (async () => {
+      const [{ data: cellarId }, { data: auth }] = await Promise.all([supabase.rpc("my_cellar_id"), supabase.auth.getClaims()]);
       if (stopped || !cellarId) return;
-      channel = supabase.channel("cellar-changes");
-      const filter = `cellar_id=eq.${cellarId}`;
-      for (const table of TABLES) {
-        channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, refresh);
-      }
-      channel.on("postgres_changes", { event: "*", schema: "public", table: "friend_links" }, refresh);
-      channel.subscribe();
-    });
+      const sessionId = auth?.claims.session_id;
+      const mine = typeof sessionId === "string" ? await sessionTag(sessionId) : null;
+      // A private channel needs the user's token; only the cellar's members may join it.
+      await supabase.realtime.setAuth();
+      if (stopped) return;
+      channels.push(
+        supabase
+          .channel(`cellar:${cellarId}`, { config: { private: true } })
+          .on("broadcast", { event: "change" }, ({ payload }) => refresh(isForeignChange(payload?.by, mine)))
+          .subscribe(),
+        // A new friend or a friend request (not tied to one cellar; RLS decides who hears it).
+        supabase
+          .channel("friend-changes")
+          .on("postgres_changes", { event: "*", schema: "public", table: "friend_links" }, () => refresh(true))
+          .subscribe(),
+      );
+    })();
 
     return () => {
       stopped = true;
       clearTimeout(timer);
-      if (channel) supabase.removeChannel(channel);
+      for (const channel of channels) supabase.removeChannel(channel);
     };
   }, [router]);
 
