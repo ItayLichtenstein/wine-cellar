@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPageImage } from "./page-image";
+import { findPageImage, pageImage } from "./page-image";
 
 const page = "https://shop.example.com/wines/alon-2022";
 
@@ -46,5 +46,10 @@ describe("schema.org product photo", () => {
   it("falls back to the preview tag when the product data is broken", () => {
     const html = `<meta property="og:image" content="https://a.example.com/og.jpg"><script type="application/ld+json">{broken</script>`;
     expect(findPageImage(html, "https://shop.example.com/")).toBe("https://a.example.com/og.jpg");
+  });
+  it("says whether the photo came from the product data or only a preview tag", () => {
+    const product = `<script type="application/ld+json">{"@type":"Product","image":"https://a.example.com/bottle.jpg"}</script>`;
+    expect(pageImage(product, "https://shop.example.com/")).toEqual({ url: "https://a.example.com/bottle.jpg", product: true });
+    expect(pageImage(`<meta property="og:image" content="https://a.example.com/og.jpg">`, "https://shop.example.com/")).toEqual({ url: "https://a.example.com/og.jpg", product: false });
   });
 });

@@ -7,7 +7,7 @@ import { request } from "node:https";
 import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
-import { findPageImage } from "./page-image";
+import { pageImage } from "./page-image";
 import { bottleColumns, labelWindow, MAX_SIDE, THUMB, THUMB_MAX_CHARS, tooSmall } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
@@ -136,8 +136,14 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
       continue;
     }
     if ("page" in got) {
-      const image = findPageImage(got.page, checked.url.toString());
-      if (!image) return { ok: false, reason: "the page has no product photo (send the image file's own link instead)" };
+      const found = pageImage(got.page, checked.url.toString());
+      if (!found) return { ok: false, reason: "the page has no product photo (send the image file's own link instead)" };
+      // Without product data the preview photo may be the site's own logo,
+      // the same on its home page: that is not this wine.
+      if (!found.product && (await siteImage(checked.url)) === found.url) {
+        return { ok: false, reason: "the page's photo is the site's own logo or banner, not this wine (send the image file's own link, or the wine's own page at a shop)" };
+      }
+      const image = found.url;
       // Only one page: the photo it points to must be an image.
       current = fullSizeUrl(image) ?? image;
       fallback = current === image ? null : image;
@@ -180,6 +186,22 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
     }
   }
   return { ok: false, reason: "too many redirects" };
+}
+
+/** The preview photo of the site's home page (its default one, often a logo), or null. */
+async function siteImage(page: URL): Promise<string | null> {
+  let current = new URL("/", page).toString();
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const checked = checkImageUrl(current);
+    if (!checked.ok) return null;
+    const got = await getOnce(checked.url, true);
+    if ("redirect" in got) {
+      current = got.redirect;
+      continue;
+    }
+    return "page" in got ? (pageImage(got.page, checked.url.toString())?.url ?? null) : null;
+  }
+  return null;
 }
 
 /**

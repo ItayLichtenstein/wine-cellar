@@ -27,6 +27,14 @@ const decode = (s: string) =>
  * The address is checked again (public https only) before it is fetched.
  */
 export function findPageImage(html: string, pageUrl: string): string | null {
+  return pageImage(html, pageUrl)?.url ?? null;
+}
+
+/**
+ * The same, and whether it came from the page's product data (`product`).
+ * A preview tag alone may be the site's own logo, the same on every page.
+ */
+export function pageImage(html: string, pageUrl: string): { url: string; product: boolean } | null {
   const head = html.slice(0, 500_000);
   const found = new Map<string, string>();
   for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
@@ -48,7 +56,7 @@ export function findPageImage(html: string, pageUrl: string): string | null {
     if (!raw) continue;
     try {
       const url = new URL(decode(raw), pageUrl);
-      if (url.protocol === "https:") return url.toString();
+      if (url.protocol === "https:") return { url: url.toString(), product: key === "ld" };
     } catch {
       // not an address: try the next tag
     }
