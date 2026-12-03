@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { DRAG_START_PX, shouldClose } from "./drag-to-close";
+import { DRAG_START_PX, sheetOffset, shouldClose } from "./drag-to-close";
 
 /**
  * Lets a bottom sheet be pulled down to close, like in any phone app.
@@ -49,7 +49,7 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
       }
       if (!dragging && dy < DRAG_START_PX) return; // not yet: maybe just a tap
       dragging = true;
-      distance = Math.max(0, dy - DRAG_START_PX);
+      distance = sheetOffset(dy);
       e.preventDefault(); // keep the page from scrolling or bouncing under the finger
       setOffset(distance, false);
     };
