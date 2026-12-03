@@ -3,6 +3,7 @@
 import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
 import { useT } from "@/i18n/provider";
+import { useDragToClose } from "@/lib/use-drag-to-close";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { SharedBottle } from "@/lib/shared-cellar";
 import { criticSummary } from "@/lib/wine-extra";
@@ -14,6 +15,7 @@ import { criticSummary } from "@/lib/wine-extra";
  */
 export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: SharedBottle; showPrice: boolean; onClose: () => void }) {
   const t = useT();
+  const panel = useDragToClose<HTMLDivElement>(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -37,11 +39,12 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={onClose}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={t.bottle.sheet}
         onClick={(e) => e.stopPropagation()}
-        className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
+        className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
       >
         <header className="flex items-start gap-3">
           {b.thumb && (

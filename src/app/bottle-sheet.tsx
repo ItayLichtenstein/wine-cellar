@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
+import { useDragToClose } from "@/lib/use-drag-to-close";
 import { takeBottleDetails, type BottleDetails } from "./bottle/details";
 import { BottleHeader, DetailsView } from "./bottle/details-view";
 import { DrinkForm } from "./bottle/drink-form";
@@ -32,6 +33,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
   // whole. Showing it at once made it grow in steps (header, then photo, then
   // the rest). A slow network still gets the card after OPEN_WAIT_MS.
   const [open, setOpen] = useState(false);
+  const panel = useDragToClose<HTMLDivElement>(onClose, open);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,11 +67,12 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={onClose}>
       {open && (
         <div
+          ref={panel}
           role="dialog"
           aria-modal="true"
           aria-label={t.bottle.sheet}
           onClick={(e) => e.stopPropagation()}
-          className="sheet-up flex max-h-[85vh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
+          className="sheet-up flex max-h-[85vh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
         >
           <div className="mx-auto h-1.5 w-10 rounded-full bg-muted/40" aria-hidden="true" />
           {loadError && <p role="alert">{t.bottle.loadFailed}</p>}
