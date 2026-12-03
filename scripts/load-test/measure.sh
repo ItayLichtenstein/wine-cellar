@@ -12,9 +12,10 @@ EMAIL="loadtest-${1:-1}@example.com"
 TOKEN=$(curl -s "$URL/auth/v1/token?grant_type=password" -H "apikey: $KEY" -H "Content-Type: application/json" \
   -d "{\"email\":\"$EMAIL\",\"password\":\"local-dev-password\"}" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
 
-SELECT='id,zone_id,slot,wine_vintages(year,drink_from,drink_to,peak_from,peak_to,wines(winery,name,label_thumb))'
-NO_THUMB='id,zone_id,slot,wine_vintages(year,drink_from,drink_to,peak_from,peak_to,wines(winery,name))'
-for label in "with thumbnails:$SELECT" "without thumbnails:$NO_THUMB"; do
+# Before row 94 the fridge sent every thumbnail inline; now a link per wine.
+INLINE='id,zone_id,slot,wine_vintages(year,drink_from,drink_to,peak_from,peak_to,wines(winery,name,label_thumb))'
+LINKS='id,zone_id,slot,wine_vintages(year,drink_from,drink_to,peak_from,peak_to,wines(id,winery,name,label_image_path,updated_at))'
+for label in "inline thumbnails (old):$INLINE" "thumbnail links (now):$LINKS"; do
   name=${label%%:*}; sel=${label#*:}
   for enc in identity gzip; do
     curl -s -o /dev/null -w "$name, $enc: %{size_download} bytes in %{time_total}s\n" \

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
+import { clearDeviceCache } from "@/lib/clear-device-cache";
 
 // "last_member" (sole partner with viewers) can no longer happen: there are no viewers since migration 35.
 type Plan = "delete_cellar" | "leave";
@@ -42,7 +43,7 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
       setError(t.account.deleteFailed);
       return;
     }
-    await supabase.auth.signOut();
+    await Promise.all([supabase.auth.signOut(), clearDeviceCache()]);
     window.location.replace("/login");
   }
 
