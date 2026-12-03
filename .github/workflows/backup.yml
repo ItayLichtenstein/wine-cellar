@@ -70,7 +70,7 @@ jobs:
           pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["DB_PASSWORD"],safe=""))')
           echo "::add-mask::$pw"
           url="postgresql://postgres.ethqfevmpulthrcnqgkc:${pw}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"
-          psql "$url" -At -c "select label_image_path from public.wines where label_image_path is not null" > used.txt
+          psql "$url" -At -c "select label_image_path from public.wines where label_image_path is not null union all select path from public.label_suggestions where path is not null" > used.txt
           psql "$url" -At -c "select payload::text || coalesce(undo::text, '') from public.drafts" > drafts.txt
           node --experimental-strip-types scripts/cleanup-labels.ts used.txt drafts.txt
       - name: Encrypt

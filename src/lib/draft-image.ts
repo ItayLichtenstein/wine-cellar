@@ -12,8 +12,13 @@ export const WEB_IMAGE_PATH = /^[0-9a-f-]{36}\/web-[0-9a-f-]{36}\.webp$/;
  */
 export async function attachDraftImage(db: SupabaseClient<Database>, bottleId: string, image: string, thumb: string | null = null): Promise<void> {
   if (!image) return;
-  const { data } = await db.from("bottles").select("wine_vintages(wine_id)").eq("id", bottleId).single();
-  const wineId = data?.wine_vintages?.wine_id;
+  const wineId = await wineOfBottle(db, bottleId);
   if (!wineId) return;
   await db.from("wines").update({ label_image_path: image, label_thumb: thumb }).eq("id", wineId).is("label_image_path", null);
+}
+
+/** The wine of a bottle, or null. */
+export async function wineOfBottle(db: SupabaseClient<Database>, bottleId: string): Promise<string | null> {
+  const { data } = await db.from("bottles").select("wine_vintages(wine_id)").eq("id", bottleId).single();
+  return data?.wine_vintages?.wine_id ?? null;
 }

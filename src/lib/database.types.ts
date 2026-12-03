@@ -223,6 +223,26 @@ isOneToOne: false
       referencedColumns: ["id","cellar_id"]
     }
                   ]
+                },"label_suggestions": {
+                  Row: {
+                    "cellar_id": string,"created_at": string,"id": string,"match": string,"path": string | null,"source": string,"status": string,"thumb": string | null,"wine_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cellar_id": string,"created_at"?: string,"id"?: string,"match": string,"path"?: string | null,"source": string,"status"?: string,"thumb"?: string | null,"wine_id": string
+                  }
+                  Update: {
+                    "cellar_id"?: string,"created_at"?: string,"id"?: string,"match"?: string,"path"?: string | null,"source"?: string,"status"?: string,"thumb"?: string | null,"wine_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "label_suggestions_wine_id_fkey"
+      columns: ["wine_id"]
+isOneToOne: false
+      referencedRelation: "wines"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"drafts": {
                   Row: {
                     "applied_by_ai": boolean,"cellar_id": string,"client_id": string | null,"created_at": string,"created_by": string | null,"decided_at": string | null,"id": string,"kind": Database["public"]['Enums']["draft_kind"],"payload": NonNullable<Json>,"source": Database["public"]['Enums']["draft_source"],"status": Database["public"]['Enums']["draft_status"],"undo": Json | null,"undone_at": string | null
@@ -597,6 +617,9 @@ isOneToOne: false
                            },
 "bottle_card":
 { Args: { "p_bottle_id": string }; Returns: Json
+                           },
+"approve_label_suggestion":
+{ Args: { "p_id": string }; Returns: string
                            },
 "add_friend_wine_to_wishlist":
 { Args: { "p_wine_id": string,"p_year"?: number }; Returns: string
