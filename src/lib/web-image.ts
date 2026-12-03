@@ -5,7 +5,7 @@
 import { lookup, type LookupAddress } from "node:dns";
 import { request } from "node:https";
 import type { LookupFunction } from "node:net";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { findPageImage } from "./page-image";
 import { bottleColumns, labelWindow, MAX_SIDE, THUMB, THUMB_MAX_CHARS, tooSmall } from "./label-image";
@@ -214,13 +214,31 @@ export async function imageWidth(image: Buffer): Promise<number | null> {
  * label while it waits for the home page to make one. Null if it fails.
  */
 export async function serverThumb(image: Buffer): Promise<string | null> {
+  const box = await fridgeBox(image);
+  if (!box) return null;
   try {
-    const box = sharp(image).rotate().resize(THUMB.width, THUMB.height, { fit: "cover" });
     for (const quality of [80, 60, 40]) {
       const url = `data:image/webp;base64,${(await box.clone().webp({ quality }).toBuffer()).toString("base64")}`;
       if (url.length <= THUMB_MAX_CHARS) return url;
     }
-    return null;
+  } catch {
+    // a broken image: the home page tries again later
+  }
+  return null;
+}
+
+/** The fridge thumbnail as a JPEG (base64) for an MCP reply: what the user sees in the fridge, which may differ from the full photo. */
+export async function fridgePreview(image: Buffer): Promise<string | null> {
+  const box = await fridgeBox(image);
+  return box ? box.jpeg({ quality: 75 }).toBuffer().then((b: Buffer) => b.toString("base64"), () => null) : null;
+}
+
+/** The thumbnail's crop: the middle of the photo, 144×192, upright. Null if it is not an image. */
+async function fridgeBox(image: Buffer): Promise<Sharp | null> {
+  try {
+    const box = sharp(image).rotate().resize(THUMB.width, THUMB.height, { fit: "cover" });
+    await box.clone().metadata();
+    return box;
   } catch {
     return null;
   }

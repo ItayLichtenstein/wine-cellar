@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
-import { imageWidth, labelPreview, serverThumb } from "../web-image";
+import { savedLabels, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { imageWidth, fridgePreview, labelPreview, serverThumb } from "../web-image";
 import { THUMB, THUMB_MAX_CHARS } from "../label-image";
 import type { Db } from "../fridges";
 
@@ -146,5 +146,17 @@ describe("serverThumb", () => {
 
   it("null for something that is not an image", async () => {
     expect(await serverThumb(Buffer.from("not an image"))).toBeNull();
+  });
+});
+
+describe("the AI sees the fridge view too", () => {
+  it("shows the photo and then its fridge thumbnail", async () => {
+    const big = await sharp({ create: { width: 900, height: 1400, channels: 3, background: "#884422" } }).webp().toBuffer();
+    const fridge = await fridgePreview(big);
+    const meta = await sharp(Buffer.from(fridge!, "base64")).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(["jpeg", THUMB.width, THUMB.height]);
+    const shown = savedLabels("Yatir – Forest", { preview: { jpeg: "A" }, fridge });
+    expect(shown.map((s) => s.who)).toEqual(["Yatir – Forest – the photo (bottle card)", "Yatir – Forest – in the fridge (the middle of the photo)"]);
+    expect(CHECK_SAVED).toContain("fridge");
   });
 });

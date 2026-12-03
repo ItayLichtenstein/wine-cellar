@@ -28,6 +28,7 @@ import {
   stillSmallNote,
   storedLabelWidth,
   saveWebLabel,
+  savedLabels,
   withLabels,
   type ShownLabel,
 } from "./label-photos";
@@ -930,6 +931,7 @@ export function registerMoreTools(
         "Gives wines already in the cellar a label photo from a web page (a shop or the winery) or a direct image link, or replaces the photo they have. " +
         "image_match says how well the photo matches the wine. " +
         "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
+        "Best: a direct link to a close photo of the bottle's front label, or the wine's product page at a shop or on Vivino. Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
         `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
@@ -1014,7 +1016,7 @@ export function registerMoreTools(
         lines.push(
           `${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`,
         );
-        if (saved.preview) shown.push({ who: name, jpeg: saved.preview.jpeg });
+        shown.push(...savedLabels(name, saved));
       }
       return withLabels(done(lines), shown, CHECK_SAVED);
     },

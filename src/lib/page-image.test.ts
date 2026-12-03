@@ -39,7 +39,11 @@ describe("schema.org product photo", () => {
     const html = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"La Felisa","image":["//images.example.com/l.jpg"]}</script>`;
     expect(findPageImage(html, "https://shop.example.com/w/1")).toBe("https://images.example.com/l.jpg");
   });
-  it("prefers the preview tag, and skips broken data", () => {
+  it("prefers the product photo over the preview tag, which is often a logo", () => {
+    const html = `<meta property="og:image" content="https://a.example.com/logo.png"><script type="application/ld+json">{"@type":"Product","image":"https://a.example.com/bottle.jpg"}</script>`;
+    expect(findPageImage(html, "https://shop.example.com/")).toBe("https://a.example.com/bottle.jpg");
+  });
+  it("falls back to the preview tag when the product data is broken", () => {
     const html = `<meta property="og:image" content="https://a.example.com/og.jpg"><script type="application/ld+json">{broken</script>`;
     expect(findPageImage(html, "https://shop.example.com/")).toBe("https://a.example.com/og.jpg");
   });

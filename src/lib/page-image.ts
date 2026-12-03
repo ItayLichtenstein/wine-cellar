@@ -21,8 +21,9 @@ const decode = (s: string) =>
     .trim();
 
 /**
- * The page's preview image as an absolute https address, or null. Looks at
- * Open Graph and Twitter meta tags first, then `<link rel="image_src">`.
+ * The page's product photo as an absolute https address, or null. Looks at
+ * the schema.org product first, then Open Graph and Twitter meta tags, then
+ * `<link rel="image_src">`.
  * The address is checked again (public https only) before it is fetched.
  */
 export function findPageImage(html: string, pageUrl: string): string | null {
@@ -37,10 +38,12 @@ export function findPageImage(html: string, pageUrl: string): string | null {
     const a = attributes(m[0]);
     if ((a.rel ?? "").toLowerCase() === "image_src" && a.href && !found.has("image_src")) found.set("image_src", a.href);
   }
-  // Many shops (and Vivino) mark the product only in schema.org data.
+  // The product photo in schema.org data comes first: the preview tags
+  // (og:image) are often the shop's or winery's logo, or a marketing photo,
+  // and an AI saved those as labels.
   const ld = ldImage(head);
-  if (ld && !found.has("image_src")) found.set("ld", ld);
-  for (const key of [...KEYS, "image_src", "ld"]) {
+  if (ld) found.set("ld", ld);
+  for (const key of ["ld", ...KEYS, "image_src"]) {
     const raw = found.get(key);
     if (!raw) continue;
     try {

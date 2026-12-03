@@ -1,5 +1,5 @@
 import { DRINK_WINDOW_SOURCES, LABEL_SOURCES } from "../drink-window-sources";
-import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, matchingWines, missingNote, savedNote, saveWebLabel, withLabels, type ShownLabel } from "./label-photos";
+import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
@@ -287,7 +287,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
             return draft;
           }
           imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
-          if (saved.preview) shown.push({ who: label, jpeg: saved.preview.jpeg });
+          shown.push(...savedLabels(label, saved));
           const path = saved.path;
           thumbs.set(path, saved.thumb);
           return { ...draft, image: path };
