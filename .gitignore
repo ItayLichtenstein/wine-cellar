@@ -45,3 +45,4 @@ CLAUDE.local.md
 # Playwright (iPhone tests)
 /test-results/
 /playwright-report/
+ai-eval-*.json
