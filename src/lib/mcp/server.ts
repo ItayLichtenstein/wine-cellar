@@ -274,6 +274,8 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       // draft only ever points at a photo that really exists.
       const imageNotes: string[] = [];
       const shown: ShownLabel[] = [];
+      // Each saved photo's fridge thumbnail, by its path, saved with the bottle.
+      const thumbs = new Map<string, string | null>();
       const good = await Promise.all(
         parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft }) => {
           const link = bottles[i].image_url?.trim();
@@ -287,6 +289,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
           if (saved.preview) shown.push({ who: label, jpeg: saved.preview.jpeg });
           const path = saved.path;
+          thumbs.set(path, saved.thumb);
           return { ...draft, image: path };
         }),
       );
@@ -295,7 +298,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         const taken = new Set<string>();
         const lines: string[] = [];
         for (const d of good) {
-          const r = await applyAdd(db, cellarId, fridges, d, taken);
+          const r = await applyAdd(db, cellarId, fridges, d, taken, (d.image && thumbs.get(d.image)) || null);
           if (!r.ok) {
             lines.push(`${d.winery} – ${d.name}: NOT added (the database refused it).`);
             continue;

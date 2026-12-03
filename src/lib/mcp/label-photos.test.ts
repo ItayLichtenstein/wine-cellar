@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
-import { imageWidth, labelPreview } from "../web-image";
+import { imageWidth, labelPreview, serverThumb } from "../web-image";
+import { THUMB, THUMB_MAX_CHARS } from "../label-image";
 import type { Db } from "../fridges";
 
 const site = "https://cellar.example";
@@ -130,5 +131,20 @@ describe("stillSmallNote", () => {
     expect(stillSmallNote(240, 180)).toContain("180px → 240px");
     expect(stillSmallNote(240, 180)).toContain("still under 320px");
     expect(stillSmallNote(400, 180)).toBe("");
+  });
+});
+
+describe("serverThumb", () => {
+  it("makes a 144×192 WebP data URL the database accepts", async () => {
+    const big = await sharp({ create: { width: 900, height: 1400, channels: 3, background: "#884422" } }).webp().toBuffer();
+    const thumb = await serverThumb(big);
+    expect(thumb).toMatch(/^data:image\/webp;base64,/);
+    expect(thumb!.length).toBeLessThanOrEqual(THUMB_MAX_CHARS);
+    const meta = await sharp(Buffer.from(thumb!.split(",")[1], "base64")).metadata();
+    expect([meta.width, meta.height]).toEqual([THUMB.width, THUMB.height]);
+  });
+
+  it("null for something that is not an image", async () => {
+    expect(await serverThumb(Buffer.from("not an image"))).toBeNull();
   });
 });
