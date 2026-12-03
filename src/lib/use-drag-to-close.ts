@@ -47,10 +47,18 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
         tracking = false;
         return;
       }
+      // The phone already took the gesture as a scroll: leave it to the phone.
+      if (!dragging && !e.cancelable) {
+        tracking = false;
+        return;
+      }
+      // Claim the gesture from the very first move, even inside the start zone.
+      // Otherwise a slow pull lets iOS decide it is a scroll, and the card and
+      // the scroll then fight over the finger (the card jumps back, scrolled).
+      e.preventDefault();
       if (!dragging && dy < DRAG_START_PX) return; // not yet: maybe just a tap
       dragging = true;
       distance = sheetOffset(dy);
-      e.preventDefault(); // keep the page from scrolling or bouncing under the finger
       setOffset(distance, false);
     };
 
