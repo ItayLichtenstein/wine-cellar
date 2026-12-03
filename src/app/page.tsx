@@ -38,16 +38,17 @@ async function Header() {
   const [user, supabase, t, locale, jar] = await Promise.all([timed("home user", getCurrentUser()), createClient(), getT(), getLocale(), cookies()]);
   // First visit: the guide comes before anything else.
   if (shouldOpenGuide(user.onboarded, jar.get(GUIDE_SEEN_COOKIE)?.value)) redirect("/guide");
-  // Full members only, in joining order.
-  const { data: members } = await timed(
-    "home members",
-    supabase.from("cellar_members").select("role, profiles(display_name)").eq("cellar_id", user.cellarId).eq("role", "member").order("joined_at"),
-  );
-  const names = (members ?? []).map((m) => m.profiles?.display_name ?? "");
-  const [{ data: cellar }, friends] = await Promise.all([
+  // All three at once: each is a round trip to Supabase (100–300ms on the live site).
+  const [{ data: members }, { data: cellar }, friends] = await Promise.all([
+    // Full members only, in joining order.
+    timed(
+      "home members",
+      supabase.from("cellar_members").select("role, profiles(display_name)").eq("cellar_id", user.cellarId).eq("role", "member").order("joined_at"),
+    ),
     timed("home cellar name", supabase.from("cellars").select("custom_name").eq("id", user.cellarId).maybeSingle()),
     timed("home friends", getFriendList()),
   ]);
+  const names = (members ?? []).map((m) => m.profiles?.display_name ?? "");
   return (
     <header>
       {/* Hebrew: the title follows its own text (a custom name may be English).
