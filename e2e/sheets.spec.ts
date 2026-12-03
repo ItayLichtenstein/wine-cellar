@@ -29,6 +29,36 @@ for (const lang of ["he", "en"] as const) {
       expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
     });
 
+    test("the More sheet slides up without ever being drawn above its place", async ({ page }) => {
+      await signIn(page, lang);
+      // Every frame of the opening: where the sheet is drawn and how far the
+      // dialog around it is scrolled. Safari scrolled the dialog while the
+      // sheet slid up, so it showed above its place, then jumped (row 108).
+      await page.evaluate(() => {
+        const w = window as unknown as { tops: { top: number; scroll: number }[] };
+        w.tops = [];
+        document.addEventListener("touchstart", () => {
+          const t0 = performance.now();
+          const tick = () => {
+            const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
+            const panel = d?.firstElementChild;
+            if (d && panel) w.tops.push({ top: panel.getBoundingClientRect().top, scroll: d.scrollTop });
+            if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }, { capture: true, once: true });
+      });
+      await page.locator('nav button[aria-haspopup="dialog"]').tap();
+      await page.waitForTimeout(1700);
+      const tops = await page.evaluate(() => (window as unknown as { tops: { top: number; scroll: number }[] }).tops);
+      expect(tops.length).toBeGreaterThan(3);
+      const final = tops[tops.length - 1].top;
+      for (const f of tops) {
+        expect(f.scroll, "the dialog never scrolls").toBe(0);
+        expect(f.top, "the sheet is never drawn above where it ends").toBeGreaterThanOrEqual(final - 1);
+      }
+    });
+
     test("a bottle's card opens on tap, fits the screen and closes", async ({ page }) => {
       await signIn(page, lang, "friend");
       const bottle = page.getByRole("button", { name: /(\d{4}|NV), / }).first();
