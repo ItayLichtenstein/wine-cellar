@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { CHECK_SAVED, findSmallLabels, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
 import { imageWidth, labelPreview } from "../web-image";
 import type { Db } from "../fridges";
 
@@ -122,5 +122,13 @@ describe("small label photos", () => {
       { winery: "No", name: "Photo", label_image_path: null },
     ];
     expect(await findSmallLabels(db, wines)).toEqual([{ winery: "Old", name: "Tiny", width: 180 }]);
+  });
+});
+
+describe("stillSmallNote", () => {
+  it("says a photo is sharper but still small, and nothing for a sharp one", () => {
+    expect(stillSmallNote(240, 180)).toContain("180px → 240px");
+    expect(stillSmallNote(240, 180)).toContain("still under 320px");
+    expect(stillSmallNote(400, 180)).toBe("");
   });
 });

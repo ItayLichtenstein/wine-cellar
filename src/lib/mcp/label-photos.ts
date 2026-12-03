@@ -25,16 +25,33 @@ export const labelsPage = (siteUrl: string) => `${siteUrl}/labels`;
 /** A label as the AI sees it: who it belongs to and a small JPEG (base64). */
 export type ShownLabel = { who: string; jpeg: string };
 
-export type SavedLabel = { ok: true; path: string; preview: { jpeg: string; width: number } | null } | { ok: false; reason: string };
+export type SavedLabel = { ok: true; path: string; width: number; preview: { jpeg: string; width: number } | null } | { ok: false; reason: string };
 
-/** Fetches the photo from the link and stores it in the cellar's folder as `web-<uuid>.webp`. */
-export async function saveWebLabel(db: Db, cellarId: string, link: string, match: ImageMatch): Promise<SavedLabel> {
-  const img = await fetchLabelImage(link);
+/**
+ * Fetches the photo from the link and stores it in the cellar's folder as
+ * `web-<uuid>.webp`. `currentWidth`: the photo it replaces, so a smaller
+ * photo that is still sharper than that one is accepted (see tooSmall).
+ */
+export async function saveWebLabel(db: Db, cellarId: string, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
+  const img = await fetchLabelImage(link, currentWidth);
   if (!img.ok) return { ok: false, reason: img.reason };
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
   const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
-  return error ? { ok: false, reason: "storage error" } : { ok: true, path, preview: await labelPreview(img.webp) };
+  return error ? { ok: false, reason: "storage error" } : { ok: true, path, width: img.width, preview: await labelPreview(img.webp) };
+}
+
+/** The width of a stored label photo, or null if there is none or it cannot be read. */
+export async function storedLabelWidth(db: Db, path: string | null): Promise<number | null> {
+  if (!path) return null;
+  const { data } = await db.storage.from(LABEL_BUCKET).download(path);
+  return data ? imageWidth(Buffer.from(await data.arrayBuffer())) : null;
+}
+
+/** What to add when a saved photo is sharper than before but still under MIN_LABEL_WIDTH. */
+export function stillSmallNote(width: number, before: number | null): string {
+  if (width >= MIN_LABEL_WIDTH) return "";
+  return ` Sharper than before${before ? ` (${before}px → ${width}px)` : ""}, but still under ${MIN_LABEL_WIDTH}px: if you come across a larger photo of it, replace it again.`;
 }
 
 /** Each wine's current label photo, small, for wine_details (at most `max`, skipping wines without one). */

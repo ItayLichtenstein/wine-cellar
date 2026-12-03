@@ -12,11 +12,20 @@ export const MAX_SIDE = 1200;
  */
 export const MIN_LABEL_WIDTH = 320;
 
-/** Why a label of this width is refused, or null when it is wide enough. */
-export function tooSmall(width: number): string | null {
-  return width >= MIN_LABEL_WIDTH
-    ? null
-    : `the photo is too small: the label in it is only ${width}px wide, at least ${MIN_LABEL_WIDTH}px is needed to look sharp. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, or the winery's own site)`;
+/** A replacement narrower than MIN_LABEL_WIDTH still counts when it is at least this much wider than the current photo. */
+export const BETTER_BY = 1.25;
+
+/**
+ * Why a label of this width is refused, or null when it is good enough.
+ * `current` is the width of the photo it replaces: a web photo that is
+ * clearly sharper than that one is better than giving up (most imported
+ * photos are only ~180px, and many shops have nothing at 320px).
+ */
+export function tooSmall(width: number, current: number | null = null): string | null {
+  if (width >= MIN_LABEL_WIDTH) return null;
+  if (current !== null && width >= current * BETTER_BY) return null;
+  const need = current === null ? MIN_LABEL_WIDTH : Math.min(MIN_LABEL_WIDTH, Math.ceil(current * BETTER_BY));
+  return `the photo is too small: the label in it is only ${width}px wide, at least ${need}px is needed${current === null ? " to look sharp" : ` to be sharper than the current ${current}px photo`}. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, Vivino, or the winery's own site)`;
 }
 
 /** The fridge thumbnail: portrait like a label, 3× the phone slot so the label is readable. WebP, or JPEG on Safari. */
