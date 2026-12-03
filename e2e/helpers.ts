@@ -1,7 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Signs in as a local test user (supabase/seed.sql) in the given language. */
-export async function signIn(page: Page, lang: "he" | "en" = "he", as: "dev" | "new" = "dev") {
+/**
+ * Signs in as a local test user (supabase/seed.sql) in the given language.
+ * "friend" has the same small fridge with bottles everywhere (the seed);
+ * "dev" has the big imported cellar only on a developer's computer.
+ */
+export async function signIn(page: Page, lang: "he" | "en" = "he", as: "dev" | "new" | "friend" = "dev") {
   // "guide-seen": a fresh test user (as in CI) is sent to the guide first.
   await page.context().addCookies([
     { name: "lang", value: lang, url: "http://localhost:3000" },
@@ -16,7 +20,7 @@ export async function signIn(page: Page, lang: "he" | "en" = "he", as: "dev" | "
       document.head.append(style);
     });
   });
-  await page.goto(as === "dev" ? "/dev-login" : "/dev-login?as=new");
+  await page.goto(as === "dev" ? "/dev-login" : `/dev-login?as=${as}`);
   await expect(page.getByRole("navigation").last()).toBeVisible();
 }
 

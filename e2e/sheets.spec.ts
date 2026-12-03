@@ -30,7 +30,7 @@ for (const lang of ["he", "en"] as const) {
     });
 
     test("a bottle's card opens on tap, fits the screen and closes", async ({ page }) => {
-      await signIn(page, lang);
+      await signIn(page, lang, "friend");
       const bottle = page.getByRole("button", { name: /(\d{4}|NV), / }).first();
       await bottle.tap();
       const card = page.getByRole("dialog");
@@ -49,7 +49,7 @@ for (const lang of ["he", "en"] as const) {
 }
 
 test("pulling the card down claims the gesture from the first move, and a long pull closes it", async ({ page }) => {
-  await signIn(page, "he");
+  await signIn(page, "he", "friend");
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
   const card = page.getByRole("dialog");
   await expect(card).toBeVisible();
