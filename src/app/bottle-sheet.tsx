@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
+import { DragHandle } from "@/components/drag-handle";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { takeBottleDetails, type BottleDetails } from "./bottle/details";
 import { BottleHeader, DetailsView } from "./bottle/details-view";
@@ -74,7 +75,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
           onClick={(e) => e.stopPropagation()}
           className="sheet-up flex max-h-[85vh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
         >
-          <div className="mx-auto h-1.5 w-10 rounded-full bg-muted/40" aria-hidden="true" />
+          <DragHandle />
           {loadError && <p role="alert">{t.bottle.loadFailed}</p>}
           {!details && !loadError && preview && (
             <>
