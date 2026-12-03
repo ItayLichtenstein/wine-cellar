@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/provider";
+import { useDragToClose } from "@/lib/use-drag-to-close";
 import { LineIcon } from "./line-icon";
 
 type Theme = "system" | "light" | "dark";
@@ -37,6 +38,7 @@ const GROUPS = [
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const t = useT();
+  const panel = useDragToClose<HTMLDivElement>(onClose, open);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -54,7 +56,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
       aria-label={t.more.title}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/50 open:flex sm:mx-auto sm:max-w-xl"
     >
-      <div className="sheet-up flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
+      <div ref={panel} className="sheet-up flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{t.more.title}</h2>
           <button type="button" onClick={onClose} aria-label={t.common.close} className="size-9 rounded-full text-xl text-muted hover:bg-surface">
