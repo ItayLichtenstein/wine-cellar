@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, notAPhoto, tooSmall } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, notAPhoto, tooSmall, boxRect } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -109,5 +109,17 @@ describe("notAPhoto", () => {
   it("lets a photo of a bottle or a label through", () => {
     expect(notAPhoto(1002, 1200, 175)).toBeNull();
     expect(notAPhoto(600, 380, 120)).toBeNull();
+  });
+});
+
+describe("boxRect", () => {
+  it("cuts the box an AI marked, with a small margin", () => {
+    expect(boxRect(1000, 2000, { left: 300, top: 500, right: 700, bottom: 800 })).toEqual({ left: 270, top: 940, width: 460, height: 720 });
+  });
+  it("stays inside the image and accepts a box given the wrong way round", () => {
+    expect(boxRect(100, 100, { left: 990, top: 990, right: 10, bottom: 10 })).toEqual({ left: 0, top: 0, width: 100, height: 100 });
+  });
+  it("refuses a box too small to be a label", () => {
+    expect(boxRect(1000, 1000, { left: 500, top: 500, right: 520, bottom: 900 })).toBeNull();
   });
 });

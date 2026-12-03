@@ -7,7 +7,8 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
-import { fetchLabelImage, fridgePreview, imageWidth, labelPreview, serverThumb } from "../web-image";
+import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, serverThumb, type WebImage } from "../web-image";
+import type { LabelBox } from "../label-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -33,7 +34,26 @@ export type SavedLabel = { ok: true; path: string; width: number; thumb: string 
  * photo that is still sharper than that one is accepted (see tooSmall).
  */
 export async function saveWebLabel(db: Db, cellarId: string, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
-  const img = await fetchLabelImage(link, currentWidth);
+  return storeLabel(db, cellarId, await fetchLabelImage(link, currentWidth), link, match);
+}
+
+/**
+ * Cuts the wine's pending suggestion to the box the AI marked on it, and
+ * keeps the cut photo as the suggestion instead (same link and match).
+ */
+export async function cropSuggestion(db: Db, cellarId: string, wineId: string, box: LabelBox): Promise<SavedLabel> {
+  const { data: s } = await db.from("label_suggestions").select("path, source, match").eq("wine_id", wineId).eq("status", "pending").maybeSingle();
+  if (!s?.path) return { ok: false, reason: "there is no suggested photo waiting for this wine to crop" };
+  const { data } = await db.storage.from(LABEL_BUCKET).download(s.path);
+  if (!data) return { ok: false, reason: "storage error" };
+  const match = (IMAGE_MATCHES as readonly string[]).includes(s.match) ? (s.match as ImageMatch) : "exact";
+  const saved = await storeLabel(db, cellarId, await cropToBox(Buffer.from(await data.arrayBuffer()), box), s.source, match);
+  if (saved.ok && !(await suggestLabel(db, cellarId, wineId, saved, s.source, match))) return { ok: false, reason: "the database refused it" };
+  return saved;
+}
+
+/** Stores a fetched or cropped photo in the cellar's folder, with its previews. */
+async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string, match: ImageMatch): Promise<SavedLabel> {
   if (!img.ok) return { ok: false, reason: img.reason };
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
   const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
@@ -105,7 +125,8 @@ const WRONG_PHOTO =
 
 /** What the AI checks in a photo it just suggested. */
 export const CHECK_SAVED =
-  "Below is each photo you suggested, as the app will show it once the user approves it: the photo, then how it looks in the fridge. Look at both, and if one shows any of these, call set_label_photo again for that wine with another link (it replaces your suggestion; a close photo of the front label works best) before telling the user: " + WRONG_PHOTO;
+  "Below is each photo you suggested, as the app will show it once the user approves it: the photo, then how it looks in the fridge. Look at both, and if one shows any of these, call set_label_photo again for that wine with another link (it replaces your suggestion; a close photo of the front label works best) before telling the user: " + WRONG_PHOTO +
+  " When the right label is in the photo but small (a whole bottle, a wide background), crop it instead: set_label_photo with the same image_url and label_box around the front label.";
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
 export const CHECK_DRAFT =
