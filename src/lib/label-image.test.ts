@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, tooSmall } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, notAPhoto, tooSmall } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -98,5 +98,16 @@ describe("tooSmall", () => {
     expect(tooSmall(240, 180)).toBeNull();
     expect(tooSmall(200, 180)).toContain("sharper than the current 180px");
     expect(tooSmall(300, 300)).toContain("at least 320px");
+  });
+});
+
+describe("notAPhoto", () => {
+  it("refuses a wide banner and a flat graphic", () => {
+    expect(notAPhoto(320, 66, 133)).toMatch(/banner/);
+    expect(notAPhoto(512, 512, 16)).toMatch(/flat graphic/);
+  });
+  it("lets a photo of a bottle or a label through", () => {
+    expect(notAPhoto(1002, 1200, 175)).toBeNull();
+    expect(notAPhoto(600, 380, 120)).toBeNull();
   });
 });

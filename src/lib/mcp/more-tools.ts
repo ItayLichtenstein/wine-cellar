@@ -82,7 +82,13 @@ export function registerMoreTools(
     );
   // When every line failed, say so first: "Done at once" above a list of
   // "NOT …" lines made weaker models report a success (local tool test, 30.11).
-  const done = (lines: string[]) =>
+  // It is also an explicit tool error (isError), which models report
+  // honestly far more often than a failure inside a normal reply.
+  const done = (lines: string[]) => {
+    const failed = lines.length > 0 && lines.every((l) => l.includes("NOT"));
+    return { ...doneText(lines), ...(failed ? { isError: true } : {}) };
+  };
+  const doneText = (lines: string[]) =>
     text(
       [
         lines.length > 0 && lines.every((l) => l.includes("NOT"))
@@ -934,7 +940,7 @@ export function registerMoreTools(
         "Suggests a label photo for wines already in the cellar, from a web page (a shop or the winery) or a direct image link. The photo waits for the user's approval on the site (they see it and approve or reject it with one tap); a new suggestion for the same wine replaces yours. " +
         "image_match says how well the photo matches the wine. " +
         "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
-        "Best: a direct link to a close photo of the bottle's front label, or the wine's product page at a shop or on Vivino. Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
+        "Best: a direct link to a close photo of the bottle's front label, or the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
         `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {

@@ -76,9 +76,10 @@ export async function loadLabels(db: Db, wines: { winery: string; name: string; 
  * The tool reply with the label photos after its text, so the AI sees what
  * the user will see (MCP image content). `intro` says what to look for.
  */
-export function withLabels(reply: { content: { type: "text"; text: string }[] }, shown: ShownLabel[], intro: string) {
+export function withLabels<R extends { content: { type: "text"; text: string }[]; isError?: boolean }>(reply: R, shown: ShownLabel[], intro: string) {
   if (shown.length === 0) return reply;
   return {
+    ...reply,
     content: [
       ...reply.content,
       { type: "text" as const, text: intro },
@@ -171,7 +172,7 @@ export function savedNote(who: string, match: ImageMatch, siteUrl: string): stri
 /** The closing line when some wines are left without a photo. */
 export function missingNote(count: number, siteUrl: string): string {
   return count
-    ? `${count} wine(s) have no label photo now. Before telling the user, try once more for each with set_label_photo and another source (the winery's own site, Vivino, or another shop; some shops block downloads). Then tell the user which are still missing and that they can take the photos themselves at ${labelsPage(siteUrl)} (every wine without a photo, one tap each).`
+    ? `${count} wine(s) have no label photo now. Before telling the user, try once more for each with set_label_photo and another source (the winery's own site or another shop; some shops block downloads). Then tell the user which are still missing and that they can take the photos themselves at ${labelsPage(siteUrl)} (every wine without a photo, one tap each).`
     : "";
 }
 

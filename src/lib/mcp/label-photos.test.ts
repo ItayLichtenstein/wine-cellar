@@ -59,6 +59,9 @@ describe("formatLabelPhotos", () => {
 
 describe("withLabels", () => {
   const reply = { content: [{ type: "text" as const, text: "Saved." }] };
+  it("keeps the error mark of a failed reply", () => {
+    expect(withLabels({ ...reply, isError: true }, [{ who: "Yatir – Forest", jpeg: "AAA" }], CHECK_SAVED).isError).toBe(true);
+  });
   it("adds what to check, then each label's name and image after the text", () => {
     const out = withLabels(reply, [{ who: "Yatir – Forest", jpeg: "AAA" }], CHECK_SAVED);
     expect(out.content.map((c) => c.type)).toEqual(["text", "text", "text", "image"]);
