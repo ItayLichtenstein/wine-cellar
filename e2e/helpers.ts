@@ -2,7 +2,11 @@ import { expect, type Page } from "@playwright/test";
 
 /** Signs in as a local test user (supabase/seed.sql) in the given language. */
 export async function signIn(page: Page, lang: "he" | "en" = "he", as: "dev" | "new" = "dev") {
-  await page.context().addCookies([{ name: "lang", value: lang, url: "http://localhost:3000" }]);
+  // "guide-seen": a fresh test user (as in CI) is sent to the guide first.
+  await page.context().addCookies([
+    { name: "lang", value: lang, url: "http://localhost:3000" },
+    { name: "guide-seen", value: "1", url: "http://localhost:3000" },
+  ]);
   // The Next.js dev badge (dev server only) sits over the bottom corner, where
   // "More" is in Hebrew, and swallows the tap. The real site has no badge.
   await page.addInitScript(() => {
