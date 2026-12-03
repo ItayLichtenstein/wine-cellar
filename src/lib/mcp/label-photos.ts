@@ -103,9 +103,9 @@ const WRONG_PHOTO =
   "another wine; a logo or brand mark instead of the label; a person, a hand, a phone, a glass or a whole scene; only the neck, capsule or back label; a label cut off, sideways or crooked; a tiny blurry image. " +
   "Check the fridge view too: it shows only the middle of the photo, so a small bottle on a large background or a whole-bottle photo can show no label there.";
 
-/** What the AI checks in a label it just saved. */
+/** What the AI checks in a photo it just suggested. */
 export const CHECK_SAVED =
-  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at both before telling the user it is done, and replace it with set_label_photo and another link (a close photo of the front label works best) if it shows: " + WRONG_PHOTO;
+  "Below is each photo you suggested, as the app will show it once the user approves it: the photo, then how it looks in the fridge. Look at both, and if one shows any of these, call set_label_photo again for that wine with another link (it replaces your suggestion; a close photo of the front label works best) before telling the user: " + WRONG_PHOTO;
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
 export const CHECK_DRAFT =
@@ -114,6 +114,53 @@ export const CHECK_DRAFT =
 /** What the AI checks in labels already in the cellar. */
 export const CHECK_EXISTING =
   "The label photos in the cellar now, as the app shows them. If one shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, offer to replace it (set_label_photo).";
+
+/**
+ * One line for the tool reply about a photo suggested for a wine in the
+ * cellar: it waits for the user's approval, so the AI must not say the
+ * label changed.
+ */
+export function suggestedNote(who: string, match: ImageMatch, siteUrl: string): string {
+  const what = match === "exact" ? "" : match === "other_vintage" ? " It is a photo of another vintage of this wine: say so plainly." : " You are not sure it is this exact label: say so plainly.";
+  return `${who}: photo suggested, waiting for the user's approval at ${labelsPage(siteUrl)} (one tap to approve or reject). Tell them it is not on the label until they approve it.${what}`;
+}
+
+/**
+ * Keeps the photo as the wine's pending suggestion, replacing an older one
+ * (and its file). The file is deleted again when the database refuses it.
+ */
+export async function suggestLabel(db: Db, cellarId: string, wineId: string, saved: { path: string; thumb: string | null }, source: string, match: ImageMatch): Promise<boolean> {
+  const { data: old } = await db.from("label_suggestions").select("id, path").eq("wine_id", wineId).eq("status", "pending").maybeSingle();
+  if (old) {
+    await db.from("label_suggestions").delete().eq("id", old.id);
+    if (old.path) await db.storage.from(LABEL_BUCKET).remove([old.path]);
+  }
+  const { error } = await db.from("label_suggestions").insert({ wine_id: wineId, cellar_id: cellarId, path: saved.path, thumb: saved.thumb, source: source.slice(0, 2000), match });
+  if (error) await db.storage.from(LABEL_BUCKET).remove([saved.path]);
+  return !error;
+}
+
+/** Each wine's suggestions: the pending one's link, and the links the user rejected. */
+export type WineSuggestions = { pending: string | null; rejected: string[] };
+
+export async function loadSuggestions(db: Db, wineIds: string[]): Promise<Map<string, WineSuggestions>> {
+  const out = new Map<string, WineSuggestions>();
+  if (wineIds.length === 0) return out;
+  const { data } = await db.from("label_suggestions").select("wine_id, status, source").in("wine_id", wineIds);
+  for (const r of data ?? []) {
+    const s = out.get(r.wine_id) ?? { pending: null, rejected: [] };
+    if (r.status === "pending") s.pending = r.source;
+    else s.rejected.push(r.source);
+    out.set(r.wine_id, s);
+  }
+  return out;
+}
+
+/** True when the user already rejected a photo from this link for the wine (same address, ignoring a trailing slash and case). */
+export function wasRejected(s: WineSuggestions | undefined, link: string): boolean {
+  const norm = (u: string) => u.trim().replace(/\/+$/, "").toLowerCase();
+  return !!s?.rejected.some((r) => norm(r) === norm(link));
+}
 
 /** One line for the tool reply about a saved photo: what to tell the user when it is not an exact match. */
 export function savedNote(who: string, match: ImageMatch, siteUrl: string): string {
@@ -132,10 +179,13 @@ export function missingNote(count: number, siteUrl: string): string {
 /** How many of these wines are in the cellar with no label photo (after adding them). */
 export async function countMissing(db: Db, cellarId: string, wines: { winery: string; name: string }[]): Promise<number> {
   if (wines.length === 0) return 0;
-  const { data } = await db.from("wines").select("winery, name").eq("cellar_id", cellarId).is("label_image_path", null);
+  const { data } = await db.from("wines").select("id, winery, name").eq("cellar_id", cellarId).is("label_image_path", null);
+  // A wine whose photo waits for the user's approval is not missing one.
+  const { data: pending } = await db.from("label_suggestions").select("wine_id").eq("cellar_id", cellarId).eq("status", "pending");
+  const waiting = new Set((pending ?? []).map((p) => p.wine_id));
   const key = (w: { winery: string; name: string }) => `${w.winery.toLowerCase()}|${w.name.toLowerCase()}`;
   const wanted = new Set(wines.map(key));
-  return (data ?? []).filter((w) => wanted.has(key(w))).length;
+  return (data ?? []).filter((w) => wanted.has(key(w)) && !waiting.has(w.id)).length;
 }
 
 /** Where a wine's label photo came from: none, the user's own, or an AI's find on the web. */
@@ -150,11 +200,24 @@ export function matchingWines<W extends { winery: string; name: string }>(wines:
 }
 
 /** A line per matching wine for wine_details, so the AI knows which photos exist and where they came from. */
-export function formatLabelPhotos(wines: { winery: string; name: string; label_image_path: string | null }[], query: string, siteUrl: string): string {
+export function formatLabelPhotos(
+  wines: { id?: string; winery: string; name: string; label_image_path: string | null }[],
+  query: string,
+  siteUrl: string,
+  suggestions: Map<string, WineSuggestions> = new Map(),
+): string {
   const hits = matchingWines(wines, query);
   if (hits.length === 0) return "";
   const say = { none: "none yet (set_label_photo, or the user takes it at " + labelsPage(siteUrl) + ")", own: "the user's own photo", web: "from the web (found by an AI; may be another vintage)" };
-  return ["", "Label photo:", ...hits.slice(0, 10).map((w) => `${w.winery} – ${w.name}: ${say[labelKind(w.label_image_path)]}`)].join("\n");
+  const extra = (id: string | undefined) => {
+    const s = id ? suggestions.get(id) : undefined;
+    if (!s) return "";
+    return [
+      s.pending ? `; a photo you suggested waits for the user's approval at ${labelsPage(siteUrl)}` : "",
+      s.rejected.length ? `; the user rejected photos from: ${s.rejected.slice(-3).join(", ")} (never suggest those again)` : "",
+    ].join("");
+  };
+  return ["", "Label photo:", ...hits.slice(0, 10).map((w) => `${w.winery} – ${w.name}: ${say[labelKind(w.label_image_path)]}${extra(w.id)}`)].join("\n");
 }
 
 /** A label narrower than this looks blurry on the card (photos imported from the old app are about 180px). */

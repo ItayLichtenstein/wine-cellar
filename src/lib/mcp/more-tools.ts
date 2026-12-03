@@ -24,7 +24,10 @@ import {
   findSmallLabels,
   imageMatchSchema,
   labelsPage,
-  savedNote,
+  suggestedNote,
+  suggestLabel,
+  loadSuggestions,
+  wasRejected,
   stillSmallNote,
   storedLabelWidth,
   saveWebLabel,
@@ -934,7 +937,7 @@ export function registerMoreTools(
     {
       title: "Add or replace label photos",
       description:
-        "Gives wines already in the cellar a label photo from a web page (a shop or the winery) or a direct image link, or replaces the photo they have. " +
+        "Suggests a label photo for wines already in the cellar, from a web page (a shop or the winery) or a direct image link. The photo waits for the user's approval on the site (they see it and approve or reject it with one tap); a new suggestion for the same wine replaces yours. " +
         "image_match says how well the photo matches the wine. " +
         "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
         "Best: a direct link to a close photo of the bottle's front label, or the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
@@ -970,6 +973,7 @@ export function registerMoreTools(
         .eq("cellar_id", cellarId);
       const lines: string[] = [];
       const shown: ShownLabel[] = [];
+      const suggestions = await loadSuggestions(db, (all ?? []).map((x) => x.id));
       for (const w of wines) {
         const name = label(w);
         const wine = (all ?? []).find(
@@ -984,6 +988,10 @@ export function registerMoreTools(
           continue;
         }
         const match = w.image_match ?? "exact";
+        if (wasRejected(suggestions.get(wine.id), w.image_url)) {
+          lines.push(`${name}: NOT saved – the user already rejected the photo from this link. Look for another one.`);
+          continue;
+        }
         const before = await storedLabelWidth(db, wine.label_image_path);
         const saved = await saveWebLabel(
           db,
@@ -998,30 +1006,13 @@ export function registerMoreTools(
           );
           continue;
         }
-        // The old photo stays in storage, so the undo can bring it back. The
-        // new thumbnail goes in with it, so the fridge never loses the label.
-        const { error } = await db
-          .from("wines")
-          .update({ label_image_path: saved.path, label_thumb: saved.thumb })
-          .eq("id", wine.id);
-        if (error) {
-          lines.push(
-            `${name}: label image NOT saved – the database refused it.`,
-          );
+        // A suggestion, not the label: the user approves it on /labels,
+        // where they see the photo and how it looks in the fridge.
+        if (!(await suggestLabel(db, cellarId, wine.id, saved, w.image_url.trim(), match))) {
+          lines.push(`${name}: label image NOT saved – the database refused it.`);
           continue;
         }
-        await logChange(
-          "label",
-          { winery: wine.winery, name: wine.name },
-          {
-            wine: wine.id,
-            path: wine.label_image_path,
-            thumb: wine.label_thumb,
-          },
-        );
-        lines.push(
-          `${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`,
-        );
+        lines.push(`${suggestedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`);
         shown.push(...savedLabels(name, saved));
       }
       return withLabels(done(lines), shown, CHECK_SAVED);

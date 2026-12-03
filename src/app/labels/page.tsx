@@ -6,6 +6,8 @@ import { BackLink } from "@/components/back-link";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { LabelPhoto } from "@/app/bottle/label-photo";
+import { LABEL_BUCKET } from "@/lib/label-image";
+import { Suggestion } from "./suggestion";
 
 export const generateMetadata = pageTitle((t) => t.titles.labels);
 
@@ -44,11 +46,28 @@ async function Lists() {
     .order("name");
   const wines: Wine[] = (data ?? []).map((w) => ({ id: w.id, winery: w.winery, name: w.name, path: w.label_image_path }));
   if (wines.length === 0) return <p className="text-muted">{t.labels.empty}</p>;
+  const pending = user.canEdit ? await loadPending(supabase, user.cellarId) : [];
 
   const missing = wines.filter((w) => !w.path);
   const fromWeb = wines.filter((w) => w.path?.includes("/web-"));
   return (
     <>
+      {pending.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">{t.labels.pending(pending.length)}</h2>
+          <p className="text-sm text-muted">{t.labels.pendingHint}</p>
+          <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface px-4 shadow-sm">
+            {pending.map((p) => (
+              <li key={p.id} className="flex flex-col gap-2 py-3">
+                <span className="font-medium" dir="auto">
+                  {p.winery} – {p.name}
+                </span>
+                <Suggestion id={p.id} url={p.url} thumb={p.thumb} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {missing.length === 0 ? (
         <p className="rounded-xl bg-surface p-4 text-center shadow-sm">{t.labels.allDone}</p>
       ) : (
@@ -78,4 +97,27 @@ function Section({ title, hint, wines, cellarId, canEdit }: { title: string; hin
       </ul>
     </section>
   );
+}
+
+type Pending = { id: string; winery: string; name: string; url: string | null; thumb: string | null };
+
+/** The photos an AI suggested (migration 58), each with a signed link to the full photo. */
+async function loadPending(supabase: Awaited<ReturnType<typeof createClient>>, cellarId: string): Promise<Pending[]> {
+  const { data } = await supabase
+    .from("label_suggestions")
+    .select("id, path, thumb, wines(winery, name)")
+    .eq("cellar_id", cellarId)
+    .eq("status", "pending")
+    .order("created_at");
+  const rows = data ?? [];
+  const paths = rows.map((r) => r.path).filter((p): p is string => !!p);
+  const { data: signed } = paths.length ? await supabase.storage.from(LABEL_BUCKET).createSignedUrls(paths, 3600) : { data: [] };
+  const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  return rows.map((r) => ({
+    id: r.id,
+    winery: r.wines?.winery ?? "",
+    name: r.wines?.name ?? "",
+    url: (r.path && urls.get(r.path)) || null,
+    thumb: r.thumb,
+  }));
 }
