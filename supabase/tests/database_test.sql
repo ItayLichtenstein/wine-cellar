@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(106);
+select plan(107);
 
 -- ---------- Helpers: act as a given user ----------
 -- Supabase reads the user id from the JWT claims; we fake them here.
@@ -460,9 +460,12 @@ select is((select count(*)::text from bottles), current_setting('test.yonatan_bo
 select lives_ok($$ select remove_member('33333333-3333-3333-3333-333333333333') $$, 'a member can remove a viewer');
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
 
--- realtime: every cellar table is streamed (and RLS filters who hears what)
-select is((select count(*)::int from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'),
-          14, 'the cellar tables are published for real-time sync');
+-- realtime: every cellar table announces its changes on the cellar's channel
+-- (migration 55); only friend_links is still streamed row by row
+select is((select count(distinct tgrelid)::int from pg_trigger where tgname = 'announce_change'),
+          13, 'the cellar tables announce their changes for real-time sync');
+select is((select array_agg(tablename::text) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'),
+          array['friend_links'], 'only friend_links is streamed row by row');
 
 -- ---------- Joining WITH bottles (cellar merge) ----------
 select pg_temp.logout();
