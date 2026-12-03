@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldClose } from "./drag-to-close";
+import { sheetOffset, shouldClose } from "./drag-to-close";
 
 describe("shouldClose", () => {
   it("a long pull closes, however slow", () => {
@@ -16,5 +16,15 @@ describe("shouldClose", () => {
 
   it("a tiny twitch never closes, even if fast", () => {
     expect(shouldClose(50, 5)).toBe(false);
+  });
+});
+
+describe("sheetOffset", () => {
+  it("does not move before the finger passes the start zone", () => {
+    expect(sheetOffset(10)).toBe(0);
+  });
+
+  it("then follows the finger a little slower", () => {
+    expect(sheetOffset(112)).toBe(80);
   });
 });
