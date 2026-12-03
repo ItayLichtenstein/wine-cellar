@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/client";
 import { EMPTY_EXTRA, validateExtra, type WineExtra } from "@/lib/wine-extra";
 import { saveExtra } from "@/app/bottle/details";
 import { ExtraFields } from "@/app/bottle/extra-fields";
+import { refreshAfterChange } from "@/lib/own-change";
 
 type WineType =
   | "red"
@@ -293,7 +294,7 @@ export function AddBottlesForm({
       }
     }
     router.push("/");
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   if (savedNoAi) {
@@ -312,7 +313,7 @@ export function AddBottlesForm({
           </Link>
           <Link
             href="/"
-            onClick={() => router.refresh()}
+            onClick={() => refreshAfterChange(router)}
             className="rounded-full border border-muted/40 px-4 py-3"
           >
             {t.bottleForm.savedToFridge}

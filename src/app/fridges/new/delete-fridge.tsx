@@ -4,6 +4,7 @@ import { useT } from "@/i18n/provider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /**
  * Deleting a fridge: two taps. Its bottles are not deleted; the database
@@ -26,7 +27,7 @@ export function DeleteFridge({ id, stored }: { id: string; stored: number }) {
       return;
     }
     router.push("/");
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

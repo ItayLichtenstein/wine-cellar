@@ -7,6 +7,7 @@ import { WINE_TYPES, inputClass, type WineType } from "@/app/bottle/details";
 import { ErrorNote } from "@/app/bottle/error-note";
 import { createClient } from "@/lib/supabase/client";
 import { ScoreInput } from "@/components/score-input";
+import { refreshAfterChange } from "@/lib/own-change";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
@@ -58,7 +59,7 @@ export function OutsideTastingForm({ wines }: { wines: { winery: string; name: s
       return;
     }
     router.push("/history");
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

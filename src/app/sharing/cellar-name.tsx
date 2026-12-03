@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useLocale, useT } from "@/i18n/provider";
 import { cellarTitle } from "@/lib/cellar-title";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /**
  * The cellar's name. By default it is built from the household's names
@@ -28,7 +29,7 @@ export function CellarName({ cellarId, names, customName, canEdit }: { cellarId:
       .update({ custom_name: value.trim() || null })
       .eq("id", cellarId);
     setState(error ? "failed" : "saved");
-    if (!error) router.refresh();
+    if (!error) refreshAfterChange(router);
   }
 
   if (!canEdit) return null;

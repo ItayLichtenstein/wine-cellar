@@ -22,6 +22,7 @@ import {
   type PresetKey,
   type Shelf,
 } from "@/lib/fridge-layout";
+import { refreshAfterChange } from "@/lib/own-change";
 
 // A shelf in the form remembers which preset it came from, so the
 // dropdown can show it. When editing, shelves and zones also keep their
@@ -218,7 +219,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
     }
     // Back home on this fridge, not the first one.
     router.push(fridgeId ? `/?fridge=${fridgeId}` : "/");
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

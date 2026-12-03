@@ -5,6 +5,7 @@ import { intlTag } from "@/i18n/locales";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type AiChange = {
   id: string;
@@ -45,7 +46,7 @@ export function AiChanges({ changes }: { changes: AiChange[] }) {
     });
     setBusy(null);
     if (error) return setFailed(id);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   if (changes.length === 0) return null;

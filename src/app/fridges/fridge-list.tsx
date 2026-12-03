@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type FridgeRow = { id: string; name: string; details: string };
 
@@ -27,7 +28,7 @@ export function FridgeList({ fridges, canEdit }: { fridges: FridgeRow[]; canEdit
     // RLS lets only the household's editors change a fridge.
     const results = await Promise.all(next.map((f, i) => supabase.from("fridges").update({ position: i }).eq("id", f.id)));
     setFailed(results.some((r) => r.error));
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   const arrow = "flex size-8 items-center justify-center rounded-full text-muted hover:bg-muted/15 disabled:opacity-30";

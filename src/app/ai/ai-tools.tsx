@@ -10,6 +10,7 @@ import type { FridgeView } from "@/lib/fridges";
 import { createClient } from "@/lib/supabase/client";
 import { LABEL_BUCKET } from "@/lib/label-image";
 import { approveAll, type ApproveResult } from "./approve-all";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type PendingDraft = {
   id: string;
@@ -69,7 +70,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
       });
     setAnswer("");
     setResult({ added: parsed.length, errors });
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (
@@ -193,14 +194,14 @@ export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDr
     setBusy(true);
     setDone(await approveAll(cellarId, fridges, drafts));
     setBusy(false);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   async function reject(id: string, image: string) {
     // A label photo fetched for this draft is not needed any more.
     if (image) await createClient().storage.from(LABEL_BUCKET).remove([image]);
     await createClient().from("drafts").update({ status: "rejected", decided_at: new Date().toISOString() }).eq("id", id);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

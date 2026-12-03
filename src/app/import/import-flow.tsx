@@ -17,6 +17,7 @@ import {
   type Mapping,
 } from "@/lib/import-csv";
 import { importBottles } from "./actions";
+import { refreshAfterChange } from "@/lib/own-change";
 
 type Loaded = { name: string; hash: string | null; header: string[]; rows: string[][] };
 const SHOWN_ERRORS = 8;
@@ -80,7 +81,7 @@ export function ImportFlow({
     );
     if (res.ok) {
       setState({ done: res.bottles });
-      router.refresh();
+      refreshAfterChange(router);
     } else setState({ error: t.errors[res.error] });
   }
 

@@ -9,6 +9,7 @@ import { useT } from "@/i18n/provider";
 import { ScoreInput } from "@/components/score-input";
 import { createClient } from "@/lib/supabase/client";
 import type { HistoryEntry } from "@/lib/fridges";
+import { refreshAfterChange } from "@/lib/own-change";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
@@ -84,7 +85,7 @@ function EditEntry({ entry: e, onDone }: { entry: HistoryEntry; onDone: () => vo
     setBusy(false);
     if (results.some((r) => r.error)) return setError(failed);
     onDone();
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   function save(event: React.FormEvent) {

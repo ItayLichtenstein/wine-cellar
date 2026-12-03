@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { LinkBox } from "./link-box";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /**
  * A view link for people without an account. Only its hash is stored, so
@@ -22,7 +23,7 @@ export function ShareLink({ active }: { active: { hidePrices: boolean } | null }
     const { data, error: e } = await createClient().rpc("create_share_link", { p_hide_prices: hidePrices });
     if (e || !data) return setError(s.linkFailed);
     setLink(`${window.location.origin}/shared#${data}`);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   async function revoke() {
@@ -30,7 +31,7 @@ export function ShareLink({ active }: { active: { hidePrices: boolean } | null }
     const { error: e } = await createClient().rpc("revoke_share_link");
     if (e) return setError(s.revokeFailed);
     setLink(null);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

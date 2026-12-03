@@ -16,6 +16,7 @@ import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { BODIES } from "@/lib/wine-extra";
 import { useT } from "@/i18n/provider";
 import { prefetchBottleDetails } from "@/app/bottle/details";
+import { refreshAfterChange } from "@/lib/own-change";
 
 const SORT_KEYS: SortKey[] = ["price", "state", "name", "year"];
 
@@ -198,7 +199,7 @@ export function BottleList({ bottles }: { bottles: ListBottle[] }) {
           onClose={() => setOpenId(null)}
           onChanged={() => {
             setOpenId(null);
-            router.refresh();
+            refreshAfterChange(router);
           }}
         />
       )}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { refreshedJustNow } from "@/lib/own-change";
 
 const TABLES = [
   "bottles", "bottle_prices", "wines", "wine_vintages", "critic_scores", "ratings",
@@ -24,12 +25,17 @@ export function RealtimeRefresh() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => router.refresh(), 400);
+      // Checked when the timer fires: the event may arrive just before this
+      // tab's own refresh for the same change (row 95).
+      timer = setTimeout(() => {
+        if (!refreshedJustNow()) router.refresh();
+      }, 400);
     };
 
     // Friends can read our cellar and we theirs (RLS), so listen to our own
     // cellar only: a friend adding a bottle should not reload our screen.
-    // (Deletes cannot be filtered by Supabase; they arrive for every cellar.)
+    // (Supabase cannot filter deletes, so a filtered listener gets none at all:
+    // a delete shows on the other phone at its next load. Checked, row 96.)
     let channel: ReturnType<typeof supabase.channel> | undefined;
     let stopped = false;
     supabase.rpc("my_cellar_id").then(({ data: cellarId }) => {

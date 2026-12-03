@@ -18,6 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 import { BottleSheet, type SheetPreview } from "./bottle-sheet";
 import { prefetchBottleDetails } from "./bottle/details";
 import { useFridgeView } from "./use-fridge-view";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /**
  * The interactive part of the home page:
@@ -70,11 +71,11 @@ export function CellarView({
     setMovingId(null);
     // Close the sheet through "back" (its history entry goes too), then reload the data.
     if (openId !== null && window.history.state?.sheet) {
-      window.addEventListener("popstate", () => router.refresh(), { once: true });
+      window.addEventListener("popstate", () => refreshAfterChange(router), { once: true });
       closeSheet();
     } else {
       setOpenId(null);
-      router.refresh();
+      refreshAfterChange(router);
     }
   }
 

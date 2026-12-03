@@ -7,6 +7,7 @@ import type { FoundBottle, ResolvedPlace } from "@/lib/draft-places";
 import type { ActionDraft } from "@/lib/drafts";
 import { createClient } from "@/lib/supabase/client";
 import { formatScore } from "@/lib/wine-extra";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type PendingAction = {
   id: string;
@@ -68,13 +69,13 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
     if (ok) await decide(p.id, "approved");
     else setFailed(p.id);
     setBusy(null);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   async function reject(id: string) {
     setGone((g) => [...g, id]);
     if (!(await decide(id, "rejected"))) setGone((g) => g.filter((x) => x !== id));
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   const shown = actions.filter((p) => !gone.includes(p.id));
