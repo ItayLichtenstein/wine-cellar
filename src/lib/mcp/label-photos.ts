@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
-import { fetchLabelImage, imageWidth, labelPreview, serverThumb } from "../web-image";
+import { fetchLabelImage, fridgePreview, imageWidth, labelPreview, serverThumb } from "../web-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -25,7 +25,7 @@ export const labelsPage = (siteUrl: string) => `${siteUrl}/labels`;
 /** A label as the AI sees it: who it belongs to and a small JPEG (base64). */
 export type ShownLabel = { who: string; jpeg: string };
 
-export type SavedLabel = { ok: true; path: string; width: number; thumb: string | null; preview: { jpeg: string; width: number } | null } | { ok: false; reason: string };
+export type SavedLabel = { ok: true; path: string; width: number; thumb: string | null; preview: { jpeg: string; width: number } | null; fridge: string | null } | { ok: false; reason: string };
 
 /**
  * Fetches the photo from the link and stores it in the cellar's folder as
@@ -39,8 +39,8 @@ export async function saveWebLabel(db: Db, cellarId: string, link: string, match
   const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
   if (error) return { ok: false, reason: "storage error" };
-  const [thumb, preview] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp)]);
-  return { ok: true, path, width: img.width, thumb, preview };
+  const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
+  return { ok: true, path, width: img.width, thumb, preview, fridge };
 }
 
 /** The width of a stored label photo, or null if there is none or it cannot be read. */
@@ -90,13 +90,25 @@ export function withLabels(reply: { content: { type: "text"; text: string }[] },
   };
 }
 
+/** The saved photo and its fridge thumbnail, for the AI to check both. */
+export function savedLabels(who: string, saved: { preview: { jpeg: string } | null; fridge: string | null }): ShownLabel[] {
+  return [
+    ...(saved.preview ? [{ who: `${who} – the photo (bottle card)`, jpeg: saved.preview.jpeg }] : []),
+    ...(saved.fridge ? [{ who: `${who} – in the fridge (the middle of the photo)`, jpeg: saved.fridge }] : []),
+  ];
+}
+
+const WRONG_PHOTO =
+  "another wine; a logo or brand mark instead of the label; a person, a hand, a phone, a glass or a whole scene; only the neck, capsule or back label; a label cut off, sideways or crooked; a tiny blurry image. " +
+  "Check the fridge view too: it shows only the middle of the photo, so a small bottle on a large background or a whole-bottle photo can show no label there.";
+
 /** What the AI checks in a label it just saved. */
 export const CHECK_SAVED =
-  "Below is each label photo you saved, as the app now shows it. Look at every one before telling the user it is done: if it shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, replace it with set_label_photo and another link.";
+  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at both before telling the user it is done, and replace it with set_label_photo and another link (a close photo of the front label works best) if it shows: " + WRONG_PHOTO;
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
 export const CHECK_DRAFT =
-  "Below is each label photo you saved with the drafts, as the app will show it. If one shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, say so: after the user approves, replace it with set_label_photo and another link.";
+  "Below is each label photo you saved with the drafts, as the app will show it: the photo, then how it looks in the fridge. Say so if one shows: " + WRONG_PHOTO + " After the user approves, replace it with set_label_photo and another link.";
 
 /** What the AI checks in labels already in the cellar. */
 export const CHECK_EXISTING =
