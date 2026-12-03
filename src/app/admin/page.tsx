@@ -7,6 +7,8 @@ import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import { FREE_DB_BYTES, FREE_STORAGE_BYTES, megabytes, percentOf } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
+import { aiDisplayName } from "@/lib/ai-providers";
+import { BusyPanel } from "./busy-panel";
 import { UsersPanel } from "./users-panel";
 
 // No page title of its own: the browser tab would tell anyone that the page exists.
@@ -41,11 +43,13 @@ async function AdminData() {
   const { data: isAdmin } = await supabase.rpc("is_app_admin");
   if (!isAdmin) return <NotFoundView />;
 
-  const [t, locale, overview, users, actions] = await Promise.all([
+  const [t, locale, overview, users, busy, aiByClient, actions] = await Promise.all([
     getT(),
     getLocale(),
     supabase.rpc("admin_overview"),
     supabase.rpc("admin_users"),
+    supabase.rpc("admin_top_users"),
+    supabase.rpc("admin_ai_by_client"),
     supabase.from("admin_actions").select("id, action, target_name, reason, created_at").order("id", { ascending: false }).limit(50),
   ]);
   const o = overview.data as Overview | null;
@@ -122,6 +126,31 @@ async function AdminData() {
         />
         {o.orphan_files > 0 && <p className="text-sm text-muted">{a.orphans(o.orphan_files)}</p>}
         <p className="text-xs text-muted">{a.limitsNote}</p>
+        <p className="text-xs text-muted">
+          <MeaningUnits text={a.limitsNote2} />
+        </p>
+        <div className="flex flex-wrap gap-2 text-sm">
+          <UsageLink href={VERCEL_USAGE} label={a.usageVercel} />
+          <UsageLink href={SUPABASE_USAGE} label={a.usageSupabase} />
+        </div>
+      </section>
+
+      <BusyPanel busy={busy.data ?? []} users={users.data ?? []} />
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{a.aiTitle}</h2>
+        {(aiByClient.data ?? []).length === 0 ? (
+          <p className="text-sm text-muted">{a.aiEmpty}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-muted/15 rounded-xl bg-surface text-sm shadow-sm">
+            {(aiByClient.data ?? []).map((row) => (
+              <li key={row.client_name ?? ""} className="flex justify-between gap-3 px-3 py-2">
+                <span dir="auto">{row.client_name ? aiDisplayName(row.client_name) : a.aiUnknown}</span>
+                <span className="tabular-nums">{row.changes}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <UsersPanel users={users.data ?? []} />
@@ -168,5 +197,18 @@ function Meter({ label, used, limit, text }: { label: string; used: number; limi
         <div className={`h-full rounded-full ${pct >= 80 ? "bg-red-600" : "bg-accent"}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+// The usage pages of both services. Vercel's "[team]" link opens the signed-in
+// account's own team, so no account name is written here.
+const VERCEL_USAGE = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fusage";
+const SUPABASE_USAGE = "https://supabase.com/dashboard/org/_/usage";
+
+function UsageLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-muted/40 px-3 py-1.5 underline-offset-2 hover:underline">
+      {label} ↗
+    </a>
   );
 }

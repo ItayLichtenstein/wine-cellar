@@ -1,0 +1,80 @@
+/**
+ * Email alerts for the app owner (ADR 0011, update 1). Pure: takes the
+ * database snapshot (alert_snapshot()) and returns the alerts that are due.
+ * The scheduled job (.github/workflows/alerts.yml) sends them and stores
+ * their keys, so the same alert never goes out twice.
+ */
+
+export type AlertSnapshot = {
+  db_bytes: number;
+  label_bytes: number;
+  new_users_24h: number;
+  busy: { user_id: string; name: string; bottles_added: number; photos: number; ai_changes: number }[];
+  /** Keys of the alerts already sent (last 40 days). */
+  sent: string[];
+};
+
+export type Alert = { key: string; subject: string; body: string };
+
+// Supabase Free limits, as on the admin page (src/lib/admin.ts).
+const DB_LIMIT = 500_000_000;
+const PHOTOS_LIMIT = 1_000_000_000;
+
+/** When to write. A real first import of ~130 bottles stays far below these. */
+export const THRESHOLDS = {
+  quota: 0.8,
+  bottlesPerDay: 300,
+  photosPerDay: 150,
+  aiChangesPerDay: 200,
+  signupsPerDay: 20,
+};
+
+/** The alerts that are due now and were not sent yet. Quota alerts once a month, the others once a day. */
+export function dueAlerts(s: AlertSnapshot, now: Date, siteUrl: string): Alert[] {
+  const month = now.toISOString().slice(0, 7);
+  const day = now.toISOString().slice(0, 10);
+  const admin = `${siteUrl}/admin`;
+  const alerts: Alert[] = [];
+
+  const quota = (key: string, what: string, used: number, limit: number) => {
+    if (used < limit * THRESHOLDS.quota) return;
+    const pct = Math.floor((used / limit) * 100);
+    alerts.push({
+      key: `${key}:${month}`,
+      subject: `מרתף יין – ${what} הגיע ל־${pct}% מהמכסה החינמית`,
+      body: [`${what} תופס ${mb(used)} מתוך ${mb(limit)} MB (${pct}%)`, "כדאי לבדוק מה גדל, ואם צריך לעבור ל־Supabase Pro", admin].join("\n"),
+    });
+  };
+  quota("db", "מסד הנתונים", s.db_bytes, DB_LIMIT);
+  quota("photos", "אחסון התמונות", s.label_bytes, PHOTOS_LIMIT);
+
+  for (const u of s.busy) {
+    const over = [
+      u.bottles_added >= THRESHOLDS.bottlesPerDay && `${u.bottles_added} בקבוקים`,
+      u.photos >= THRESHOLDS.photosPerDay && `${u.photos} תמונות`,
+      u.ai_changes >= THRESHOLDS.aiChangesPerDay && `${u.ai_changes} שינויי AI`,
+    ].filter((x): x is string => Boolean(x));
+    if (!over.length) continue;
+    alerts.push({
+      key: `busy:${u.user_id}:${day}`,
+      // A line break in a name would end the subject line (and break the email).
+      subject: `מרתף יין – פעילות חריגה של ${u.name.replace(/\s+/g, " ").trim()}`,
+      body: [`ב־24 השעות האחרונות: ${over.join(", ")}`, "אפשר לבדוק ולחסום בעמוד הניהול", admin].join("\n"),
+    });
+  }
+
+  if (s.new_users_24h >= THRESHOLDS.signupsPerDay) {
+    alerts.push({
+      key: `signups:${day}`,
+      subject: `מרתף יין – ${s.new_users_24h} משתמשים חדשים ביממה`,
+      body: ["הרבה יותר מהרגיל. אם זה לא בגלל שיתוף מכוון, כדאי לבדוק בעמוד הניהול", admin].join("\n"),
+    });
+  }
+
+  const sent = new Set(s.sent);
+  return alerts.filter((a) => !sent.has(a.key));
+}
+
+function mb(bytes: number): string {
+  return Math.round(bytes / 1_000_000).toString();
+}

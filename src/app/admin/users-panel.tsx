@@ -86,7 +86,7 @@ function Tag({ children, danger }: { children: React.ReactNode; danger?: boolean
   );
 }
 
-function UserActions({ user }: { user: AdminUser }) {
+export function UserActions({ user }: { user: AdminUser }) {
   const a = useT().admin;
   const router = useRouter();
   const [asking, setAsking] = useState<Action | null>(null);
