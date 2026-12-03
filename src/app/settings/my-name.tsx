@@ -5,6 +5,7 @@ import { useState } from "react";
 import { inputClass } from "@/app/bottle/details";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /** The name partners and friends see; first set on the first sign-in, changeable here. */
 export function MyName({ userId, initial }: { userId: string; initial: string }) {
@@ -20,7 +21,7 @@ export function MyName({ userId, initial }: { userId: string; initial: string })
     setState("busy");
     const { error } = await createClient().from("profiles").update({ display_name: name.trim() }).eq("id", userId);
     setState(error ? "failed" : "saved");
-    if (!error) router.refresh();
+    if (!error) refreshAfterChange(router);
   }
 
   return (

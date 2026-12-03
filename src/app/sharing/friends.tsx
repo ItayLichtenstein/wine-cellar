@@ -7,6 +7,7 @@ import { useLocale, useT } from "@/i18n/provider";
 import { cellarTitle } from "@/lib/cellar-title";
 import { createClient } from "@/lib/supabase/client";
 import { LinkBox } from "./link-box";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type Friend = { cellarId: string; names: string[]; customName: string | null; iShowPrices: boolean; theyShowPrices: boolean };
 
@@ -29,7 +30,7 @@ export function Friends({ friends, canEdit }: { friends: Friend[]; canEdit: bool
     setError(null);
     const { error: e } = await call;
     if (e) return setError(s.failed);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   async function invite() {

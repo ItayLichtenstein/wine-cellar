@@ -6,6 +6,7 @@ import { inputClass } from "@/app/bottle/details";
 import { useT } from "@/i18n/provider";
 import { daysAgo } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type AdminUser = {
   user_id: string;
@@ -110,7 +111,7 @@ function UserActions({ user }: { user: AdminUser }) {
     setAsking(null);
     setReason("");
     setWord("");
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   const joined = new Date(user.created_at).toLocaleDateString();

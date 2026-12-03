@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ConnectedAi } from "@/lib/ai-grants";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 
 /**
@@ -29,7 +30,7 @@ export function ConnectedAis({ ais }: { ais: ConnectedAi[] }) {
         )
       : await grants.delete().in("client_id", clientIds);
     if (error) return setFailed(true);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   async function disconnect(clientIds: string[]) {
@@ -41,7 +42,7 @@ export function ConnectedAis({ ais }: { ais: ConnectedAi[] }) {
     }
     // Reconnecting asks again what it may change.
     await supabase.from("ai_edit_grants").delete().in("client_id", clientIds);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { LinkBox } from "./link-box";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type Member = { userId: string; name: string };
 
@@ -46,7 +47,7 @@ export function Household({ members, me }: { members: Member[]; me: string }) {
             {m.userId !== me && (
               <button
                 type="button"
-                onClick={() => call(() => createClient().rpc("remove_member", { p_user_id: m.userId }), () => router.refresh())}
+                onClick={() => call(() => createClient().rpc("remove_member", { p_user_id: m.userId }), () => refreshAfterChange(router))}
                 className="text-sm text-muted underline underline-offset-2"
               >
                 {s.remove}

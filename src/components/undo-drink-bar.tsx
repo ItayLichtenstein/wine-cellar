@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 type Undo = {
   tastingId: string;
@@ -60,7 +61,7 @@ export function UndoDrinkBar() {
     });
     if (error) return setState("failed");
     setUndo(null);
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   // bottom-20: just above the bottom navigation; z-50 like the bottle sheet.

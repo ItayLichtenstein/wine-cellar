@@ -7,6 +7,7 @@ import { useState } from "react";
 import { inputClass } from "@/app/bottle/details";
 import { createClient } from "@/lib/supabase/client";
 import { linkLabel } from "@/lib/wine-extra";
+import { refreshAfterChange } from "@/lib/own-change";
 
 export type Wish = { id: string; winery: string; name: string; year: number | null; note: string; link: string; source: string };
 
@@ -45,7 +46,7 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
     setYear("");
     setNote("");
     setLink("");
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   const shownWishes = wishes.filter((w) => !gone.includes(w.id));
@@ -66,7 +67,7 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
       setGone((g) => g.filter((x) => x !== id));
       return setError(WL.deleteFailed);
     }
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { BottleSheet } from "@/app/bottle-sheet";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { WinePage } from "@/lib/fridges";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /** One row per vintage; tapping it opens a bottle card of that vintage. */
 export function WineVintages({ vintages }: { vintages: WinePage["vintages"] }) {
@@ -58,7 +59,7 @@ export function WineVintages({ vintages }: { vintages: WinePage["vintages"] }) {
           onClose={() => setOpenId(null)}
           onChanged={() => {
             setOpenId(null);
-            router.refresh();
+            refreshAfterChange(router);
           }}
         />
       )}

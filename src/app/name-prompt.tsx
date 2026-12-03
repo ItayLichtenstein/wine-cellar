@@ -5,6 +5,7 @@ import { useState } from "react";
 import { inputClass } from "@/app/bottle/details";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
+import { refreshAfterChange } from "@/lib/own-change";
 
 /**
  * First sign-in: confirm (or type) the name household members and friends
@@ -31,7 +32,7 @@ export function NamePrompt({ userId, initial }: { userId: string; initial: strin
       setFailed(true);
       return;
     }
-    router.refresh();
+    refreshAfterChange(router);
   }
 
   return (
