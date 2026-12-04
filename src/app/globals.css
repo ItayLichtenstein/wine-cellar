@@ -207,13 +207,21 @@ p, li {
 }
 dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-out; }
 /* The bottle card's backdrop is a plain element, not a dialog's ::backdrop.
-   Only its colour fades: fading its opacity faded the card inside it too, so
-   the card rose half see-through (user's video, 4 Dec 2026). The dimming is
-   done well before the card arrives, so the top does not darken after it. */
-@keyframes backdrop-color-in {
-  from { background-color: transparent; }
+   The dimming is a layer of its own (::before), behind the card: fading the
+   element itself faded the card inside it too (row 134). It is a gradient,
+   not a background colour: Safari on iOS 26 paints the status bar in the
+   background colour of a fixed layer at the top of the screen, so the bar
+   turned solid burgundy once the card was up (user's video, 4 Dec 2026).
+   It is done well before the card arrives. */
+.sheet-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5));
+  animation: backdrop-in 250ms ease-out;
+  transition: opacity 300ms ease-in;
 }
-.backdrop-fade { animation: backdrop-color-in 250ms ease-out; }
 /* Closing (use-drag-to-close.ts, dismiss): the panel slides down by script and
    the dark backdrop fades with it, so a tap above a sheet does not make it
    vanish at once. Only the background fades: the panel is inside it. */
@@ -221,9 +229,9 @@ dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-o
   to { opacity: 0; }
 }
 dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards; }
-.sheet-closing:not(dialog) { background-color: transparent; transition: background-color 300ms ease-in; }
+.sheet-closing.sheet-backdrop::before { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet-up, .backdrop-fade { animation: none; }
+  .sheet-up, .sheet-backdrop::before { animation: none; }
   dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
 }
 
