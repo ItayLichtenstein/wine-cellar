@@ -1,43 +1,16 @@
-"""Alert job, mail step (.github/workflows/alerts.yml).
-
-Sends each due alert from the app's Gmail account (SMTP with an app
-password) to the owner's addresses, and writes the keys that were sent, so
-the next step can remember them. Addresses and password come only from
-secrets. The repo is public: the log shows counts and error types only.
-
-    python3 scripts/send-alerts.py due.json sent.json
-"""
-import json
-import os
-import smtplib
-import sys
-from email.message import EmailMessage
-
-due_file, sent_file = sys.argv[1], sys.argv[2]
-due = json.load(open(due_file, encoding="utf-8"))
-sender = os.environ["ALERT_FROM"].strip()
-# Google shows an app password in groups of four ("abcd efgh ..."); a copy
-# often keeps the spaces or a trailing newline. Gmail wants the 16 letters.
-password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
-to = [a.strip() for a in os.environ["ALERT_EMAILS"].split(",") if a.strip()]
-sent = []
-if due:
-    # Implicit TLS on 465: STARTTLS on 587 had Gmail drop the connection at
-    # AUTH from GitHub's runners (2026-12-04).
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
-        smtp.login(sender, password)
-        for alert in due:
-            msg = EmailMessage()
-            msg["From"] = sender
-            msg["To"] = ", ".join(to)
-            msg["Subject"] = alert["subject"]
-            msg.set_content(alert["body"])
-            try:
-                smtp.send_message(msg)
-                sent.append(alert["key"])
-            except smtplib.SMTPException as e:
-                print(f"one alert failed: {type(e).__name__}")
-json.dump(sent, open(sent_file, "w", encoding="utf-8"))
-print(f"{len(sent)} of {len(due)} alert(s) sent")
-if len(sent) < len(due):
-    sys.exit(1)
+# TEMPORARY diagnostic (not merged): prints facts only, never secrets.
+import os, smtplib
+pw = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
+s = os.environ["ALERT_FROM"].strip()
+print("pw len", len(pw), "ascii letters only", pw.isascii() and pw.isalpha(), "lower", pw.islower())
+print("from is gmail", s.lower().endswith("@gmail.com"), "from ascii", s.isascii(), "has <", "<" in s)
+for mech in ("LOGIN", "PLAIN"):
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+            smtp.ehlo()
+            print("server auth", smtp.esmtp_features.get("auth"))
+            smtp.user, smtp.password = s, pw
+            smtp.auth(mech, getattr(smtp, "auth_" + mech.lower()))
+            print(mech, "ok")
+    except Exception as e:
+        print(mech, "failed", type(e).__name__, getattr(e, "smtp_code", ""), str(getattr(e, "smtp_error", b""))[:120])
