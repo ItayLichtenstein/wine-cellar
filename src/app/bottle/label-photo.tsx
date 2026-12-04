@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
-import { ACCEPTED_TYPES, LABEL_BUCKET, cutPath, frameOf, labelPath, makeThumb, originalOf, reencode, type LabelBox } from "@/lib/label-image";
+import { ACCEPTED_TYPES, LABEL_BUCKET, frameOf, framedPath, labelPath, makeThumb, reencode, type LabelBox } from "@/lib/label-image";
+import { FramedImg } from "@/components/framed-img";
 import { createClient } from "@/lib/supabase/client";
 import { LabelCrop } from "./label-crop";
 
@@ -38,7 +39,7 @@ export function LabelPhoto({
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   // The current photo, downloaded for cutting it again by hand (LabelCrop).
-  const [editing, setEditing] = useState<{ image: Blob; frame: LabelBox | null; hasOriginal: boolean } | null>(null);
+  const [editing, setEditing] = useState<Blob | null>(null);
 
   useEffect(() => {
     if (!current || url) return;
@@ -56,37 +57,29 @@ export function LabelPhoto({
     if (!current) return;
     setBusy(true);
     setError(null);
-    const bucket = createClient().storage.from(LABEL_BUCKET);
-    // The uncut original, when one was kept: the frame then starts on the current cut and can grow.
-    const original = await bucket.download(originalOf(current));
-    if (original.data) setEditing({ image: original.data, frame: frameOf(current), hasOriginal: true });
-    else {
-      const photo = await bucket.download(current);
-      if (photo.data) setEditing({ image: photo.data, frame: null, hasOriginal: false });
-      else setError(t.bottle.photo.failed);
-    }
+    // The whole stored photo: the frame can move anywhere in it, also wider than now.
+    const { data } = await createClient().storage.from(LABEL_BUCKET).download(current);
     setBusy(false);
+    if (data) setEditing(data);
+    else setError(t.bottle.photo.failed);
   }
 
   /**
-   * Saves a hand cut. The original stays (it is copied aside first if this
-   * photo had none), so the cut can be widened again later; the old cut goes.
+   * Saves a new frame: the same photo under a name with the new frame (a copy
+   * inside storage, nothing uploaded), and a fridge thumbnail of the framed part.
    */
   async function saveEdit(cut: Blob, frame: LabelBox) {
-    if (!current || !editing) return;
+    if (!current) return;
     const supabase = createClient();
     const bucket = supabase.storage.from(LABEL_BUCKET);
-    if (!editing.hasOriginal) {
-      const { error: copyError } = await bucket.copy(current, originalOf(current));
-      if (copyError) throw copyError;
-    }
-    const newPath = cutPath(current, frame, Date.now());
-    const { error: upError } = await bucket.upload(newPath, cut, { contentType: cut.type });
-    if (upError) throw upError;
+    const newPath = framedPath(current, frame);
+    if (newPath === current) return setEditing(null);
+    const { error: copyError } = await bucket.copy(current, newPath);
+    if (copyError) throw copyError;
     const newThumb = await makeThumb(cut).catch(() => null);
     const { error: dbError } = await supabase.from("wines").update({ label_image_path: newPath, label_thumb: newThumb }).eq("id", wineId);
     if (dbError) throw dbError;
-    await bucket.remove([current]); // the old cut; the original stays
+    await bucket.remove([current]);
     setUrl(null);
     setThumb(null);
     setLoaded(false);
@@ -152,13 +145,12 @@ export function LabelPhoto({
         <img src={thumb} alt="" aria-hidden="true" className="h-56 rounded-lg object-contain shadow-sm" />
       )}
       {current && url && (
-        // A signed, short-lived URL – next/image would try to cache it, so a plain img.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <FramedImg
           src={url}
+          path={current}
           alt={t.bottle.photo.alt}
           onLoad={() => setLoaded(true)}
-          className={`h-56 rounded-lg object-contain shadow-sm ${thumb && !loaded ? "hidden" : ""}`}
+          className={`h-56 rounded-lg shadow-sm ${thumb && !loaded ? "hidden" : ""}`}
         />
       )}
       {canEdit && !asking && (
@@ -198,7 +190,7 @@ export function LabelPhoto({
           </button>
         </div>
       )}
-      {editing && <LabelCrop image={editing.image} initial={editing.frame} onCancel={() => setEditing(null)} onSave={saveEdit} />}
+      {editing && current && <LabelCrop image={editing} initial={frameOf(current)} onCancel={() => setEditing(null)} onSave={saveEdit} />}
       {error && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
           {error}

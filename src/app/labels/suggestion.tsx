@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { approveSuggestion, rejectSuggestion } from "./actions";
+import { FramedImg } from "@/components/framed-img";
 
 /**
  * A label photo an AI suggested: the photo and how it will look in the
  * fridge, side by side, with one tap to approve or reject it.
  */
-export function Suggestion({ id, url, thumb }: { id: string; url: string | null; thumb: string | null }) {
+export function Suggestion({ id, url, path, thumb }: { id: string; url: string | null; path: string | null; thumb: string | null }) {
   const t = useT();
   const [state, setState] = useState<"idle" | "busy" | "approved" | "rejected" | "failed">("idle");
 
@@ -26,9 +27,7 @@ export function Suggestion({ id, url, thumb }: { id: string; url: string | null;
       <div className="flex items-end gap-4">
         {url && (
           <figure className="flex flex-col items-center gap-1">
-            {/* A signed, short-lived URL – next/image would try to cache it, so a plain img. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={t.labels.photoAlt} className="h-48 rounded-lg object-contain shadow-sm" />
+            <FramedImg src={url} path={path} alt={t.labels.photoAlt} className="h-48 rounded-lg shadow-sm" />
             <figcaption className="text-xs text-muted">{t.labels.onCard}</figcaption>
           </figure>
         )}
