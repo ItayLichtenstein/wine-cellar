@@ -243,7 +243,7 @@ export const PICK_OPTION =
   "Each working option is shown as the app will save it: the photo on the bottle card, and on its right how it looks in the fridge. " +
   "Pick, for each wine, the option that shows this wine's front label (read the name; read the vintage if you can), upright, not cut off, and readable in the fridge view. " +
   "Save your pick with set_label_photo and that option's link: it saves exactly what you see here. Set image_match honestly (another vintage on the label = other_vintage). " +
-  "If no option fits a wine, find other links and compare again (when shops block downloads, the winery's own site or another shop often works); never save an option you would not show the user.";
+  "If no option fits a wine, find other links and compare again (when a shop blocks its page, send the photo's own link, the image file, instead: sites rarely block their photos); never save an option you would not show the user.";
 
 export type LabelOption = { link: string; ok: true; width: number; jpeg: string } | { link: string; ok: false; reason: string };
 

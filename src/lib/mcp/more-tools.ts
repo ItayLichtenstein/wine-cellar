@@ -3,7 +3,7 @@
 // AI the user lets make changes; a label photo too; one that only suggests is told so, and the
 // user makes the change on the site. Every change can be undone on /ai.
 
-import { DRINK_WINDOW_SOURCES, LABEL_SOURCES } from "../drink-window-sources";
+import { DRINK_WINDOW_SOURCES, IMAGE_LINKS, LABEL_SOURCES } from "../drink-window-sources";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
@@ -929,7 +929,7 @@ export function registerMoreTools(
           "If they want the web photos: a photo only has to be clearly sharper than the current one (about 25% wider), not perfect, so a shop's normal product photo is usually enough. " +
             "Shop thumbnails are fine to send: the server tries the full-size version of the same photo first. " +
             "If the user allowed another vintage, use it (image_match: other_vintage) rather than skipping the wine. " +
-            "When a site blocks downloads, move to another site for that wine. " +
+            "When a site blocks downloads of its page, send the photo's own link (the image file) instead, or move to another site. " +
             "Work through the whole list in batches of about 6 wines (one compare_label_photos call, then one set_label_photo call), and keep going batch after batch without asking, until every wine is done or you truly found nothing for it. " +
             "If you must stop (a limit on your side), say how many are left and that the user can just write \"continue\"; this tool lists only the ones still small.",
         ].join("\n"),
@@ -941,7 +941,7 @@ export function registerMoreTools(
     {
       title: "Compare label photo options",
       description:
-        "Look before you save a label photo: give 1–4 links per wine (its page at a shop or the winery, or an image file). The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
+        "Look before you save a label photo: give 1–4 links per wine (the photo's own link, or its page at a shop or the winery). " + IMAGE_LINKS + " The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
         "Then save the right one with set_label_photo. Nothing is saved here, so it works in every mode. Several wines in ONE call.",
       inputSchema: {
         wines: z
@@ -949,7 +949,7 @@ export function registerMoreTools(
             z.object({
               winery: z.string().describe("Exactly as in search_cellar"),
               name: z.string().describe("Exactly as in search_cellar"),
-              links: z.array(z.string()).min(1).max(4).describe("Pages at different shops or the winery, or image files: several, so one blocked site does not cost another round"),
+              links: z.array(z.string()).min(1).max(4).describe("Links to photos of this wine (image files) from different sites, or pages: several, so one blocked site does not cost another round"),
             }),
           )
           .min(1)
@@ -976,11 +976,11 @@ export function registerMoreTools(
     {
       title: "Add or replace label photos",
       description:
-        "Gives wines already in the cellar a label photo from a web page (a shop or the winery) or a direct image link, or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
+        "Gives wines already in the cellar a label photo from a direct image link or a web page (a shop or the winery), or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
         "Look at the options with compare_label_photos first, and save the one you picked. " +
         "image_match says how well the photo matches the wine. " +
         "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
-        "Best: a direct link to a close photo of the bottle's front label, or the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
+        IMAGE_LINKS + " Otherwise the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
         `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
@@ -992,7 +992,7 @@ export function registerMoreTools(
               image_url: z
                 .string()
                 .describe(
-                  "The wine's page at a shop or the winery (the server takes its main photo), or the image file (JPEG, PNG or WebP). Not a search results page.",
+                  "The photo's own link (the image file: JPEG, PNG or WebP), or the wine's page at a shop or the winery (the server takes its main photo). Not a search results page.",
                 ),
               image_match: imageMatchSchema,
               label_box: z
@@ -1073,7 +1073,7 @@ export function registerMoreTools(
         const saved = await saveWebLabel(db, cellarId, w.image_url.trim(), match, before);
         if (!saved.ok) {
           lines.push(
-            `${name}: label image NOT saved – ${saved.reason}. Try another link (${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
+            `${name}: label image NOT saved – ${saved.reason}. Try another link (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
           );
           continue;
         }

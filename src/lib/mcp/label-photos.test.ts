@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { cropWebLabel, savedLabels, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, formatOptions, PICK_OPTION, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
-import { imageWidth, fridgePreview, labelPreview, optionPreview, processImage, serverThumb } from "../web-image";
+import { blockedReason, imageWidth, fridgePreview, labelPreview, optionPreview, processImage, serverThumb } from "../web-image";
 import { THUMB, THUMB_MAX_CHARS } from "../label-image";
 import type { Db } from "../fridges";
+import { checkImageUrl } from "../web-address";
+import { IMAGE_LINKS } from "../drink-window-sources";
 
 const site = "https://cellar.example";
 
@@ -241,5 +243,29 @@ describe("processImage", () => {
     const meta = await sharp(Buffer.from(jpeg!, "base64")).metadata();
     expect(meta.height).toBe(240);
     expect(meta.format).toBe("jpeg");
+  });
+});
+
+describe("blockedReason", () => {
+  it("sends the AI from a blocked page to the photo's own link", () => {
+    const r = blockedReason(new URL("https://shop.example/products/vina-real-2015"), 403);
+    expect(r).toContain("403");
+    expect(r).toContain("photo's own link");
+  });
+  it("sends the AI to another site when even the photo is blocked", () => {
+    const r = blockedReason(new URL("https://shop.example/img/vina-real.JPG"), 403);
+    expect(r).toContain("another site");
+    expect(r).not.toContain("photo's own link");
+  });
+});
+
+describe("image links", () => {
+  it("a photo link with Hebrew in it is accepted", () => {
+    const got = checkImageUrl("https://shop.example.co.il/uploads/רקנאטי-ספיישל-רזרב.jpeg");
+    expect(got.ok).toBe(true);
+  });
+  it("the AI is told that photos are rarely blocked", () => {
+    expect(IMAGE_LINKS).toContain(".jpg");
+    expect(IMAGE_LINKS).toContain("almost never");
   });
 });
