@@ -63,8 +63,10 @@ for (const lang of ["he", "en"] as const) {
       const start = tops[0].top;
       const at100 = tops.filter((f) => f.t <= 100).at(-1)!;
       expect((start - at100.top) / (start - final), "less than half the way after 100ms").toBeLessThan(0.5);
-      const moving = tops.filter((f) => f.top > final + 2);
-      expect(moving.at(-1)!.t, "the sheet is still rising after 300ms").toBeGreaterThan(300);
+      // When it first reaches its place (not the last frame seen moving: on a
+      // slow CI machine frames are sparse, and the last one may come early).
+      const arrived = tops.find((f) => f.top <= final + 2)!;
+      expect(arrived.t, "the sheet is still rising after 300ms").toBeGreaterThan(300);
     });
 
     test("a bottle's card opens on tap, fits the screen and closes", async ({ page }) => {
