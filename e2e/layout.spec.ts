@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, signIn } from "./helpers";
 
 // The main pages, each at an iPhone's width in both languages: nothing may
@@ -21,4 +21,18 @@ for (const lang of ["he", "en"] as const) {
 test("a brand-new user's first screens fit the phone", async ({ page }) => {
   await signIn(page, "he", "new");
   await expectNoSidewaysScroll(page);
+});
+
+// An iPhone gives the page its safe areas (the rounded corners, the home bar)
+// only with viewport-fit=cover: without it the bottom bar was cut at its corners.
+test("the page asks for the iPhone's safe areas, and the bottom bar keeps out of them", async ({ page }) => {
+  await signIn(page, "he");
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(viewport).toContain("viewport-fit=cover");
+  // The bar pads its bottom by the safe area (0 here, 34px on an iPhone without a home button).
+  const rule = await page.evaluate(() => {
+    const nav = document.querySelector("nav[aria-label]")!;
+    return [...nav.classList].join(" ");
+  });
+  expect(rule).toContain("pb-[env(safe-area-inset-bottom)]");
 });

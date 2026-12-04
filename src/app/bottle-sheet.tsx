@@ -75,7 +75,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
           aria-modal="true"
           aria-label={t.bottle.sheet}
           onClick={(e) => e.stopPropagation()}
-          className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
+          className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-2xl"
         >
           <DragHandle />
           {loadError && <p role="alert">{t.bottle.loadFailed}</p>}

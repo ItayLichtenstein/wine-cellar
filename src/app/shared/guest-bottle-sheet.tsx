@@ -2,7 +2,8 @@
 
 import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { countryName, grapeNames } from "@/lib/wine-names";
 import { DragHandle } from "@/components/drag-handle";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { DRINK_STATES } from "@/lib/drink-state";
@@ -16,6 +17,7 @@ import { criticSummary } from "@/lib/wine-extra";
  */
 export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: SharedBottle; showPrice: boolean; onClose: () => void }) {
   const t = useT();
+  const locale = useLocale();
   const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -26,8 +28,8 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
   const range = (from: number | null, to: number | null) => yearRangeText(from, to, t.common);
   const rows: [string, string, ("ltr" | "auto")?][] = [
     [t.guest.type, t.wineType[b.type as keyof typeof t.wineType] ?? ""],
-    [t.bottle.grape, b.grape, "auto"],
-    [t.bottle.origin, [b.region, b.country].filter(Boolean).join(", "), "auto"],
+    [t.bottle.grape, grapeNames(b.grape, locale), "auto"],
+    [t.bottle.origin, [b.region, countryName(b.country, locale)].filter(Boolean).join(", "), "auto"],
     [t.bottle.body, b.body ? t.body[b.body] : ""],
     [t.bottle.peak, range(b.peakFrom, b.peakTo), b.peakFrom && b.peakTo ? "ltr" : "auto"],
     [t.bottle.critics, criticSummary(b.critics, t) ?? "", "auto"],
@@ -45,7 +47,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
         aria-modal="true"
         aria-label={t.bottle.sheet}
         onClick={(e) => e.stopPropagation()}
-        className="sheet-up sheet-gentle flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
+        className="sheet-up sheet-gentle flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-2xl"
       >
         <DragHandle />
         <header className="flex items-start gap-3">

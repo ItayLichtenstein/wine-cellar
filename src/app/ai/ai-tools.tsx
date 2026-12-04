@@ -1,5 +1,6 @@
 "use client";
 
+import { countryName, grapeNames } from "@/lib/wine-names";
 import { useLocale, useT } from "@/i18n/provider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -251,8 +252,8 @@ export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDr
                 {[
                   d.onTheWay ? a.draftOnTheWay : "",
                   d.places.length ? `📍 ${d.places.length === 1 ? placeText(fridges, d.places[0], locale) : placesSummary(d.places)}` : "",
-                  d.grape,
-                  d.country,
+                  grapeNames(d.grape, locale),
+                  countryName(d.country, locale),
                   d.price ? `₪${d.price}` : "",
                   source === "mcp" ? a.fromConnected : a.fromPasted,
                 ]

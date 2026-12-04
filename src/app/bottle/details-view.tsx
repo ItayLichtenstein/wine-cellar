@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { countryName, grapeNames } from "@/lib/wine-names";
 import { YearRange } from "@/components/year-range";
 import { createClient } from "@/lib/supabase/client";
 import { criticSummary, linkLabel, ratingLine, vintageBreakdown } from "@/lib/wine-extra";
@@ -28,6 +29,7 @@ export function DetailsView({
   onWinePage?: boolean;
 }) {
   const t = useT();
+  const locale = useLocale();
   // Same inputs as the fridge badge (including the peak), so both always agree.
   const state = drinkState(
     { drinkFrom: d.drinkFrom, drinkTo: d.drinkTo, peakFrom: d.peakFrom, peakTo: d.peakTo },
@@ -66,9 +68,9 @@ export function DetailsView({
           </>
         )}
         {[
-          [t.bottle.grape, d.extra.grape],
+          [t.bottle.grape, grapeNames(d.extra.grape, locale)],
           [t.bottle.body, d.extra.body ? t.body[d.extra.body] : ""],
-          [t.bottle.origin, [d.extra.region, d.extra.country].filter(Boolean).join(", ")],
+          [t.bottle.origin, [d.extra.region, countryName(d.extra.country, locale)].filter(Boolean).join(", ")],
           [t.bottle.critics, criticSummary(d.extra.critics, t) ?? ""],
           [t.bottle.alcohol, d.extra.alcohol ? `${d.extra.alcohol}%` : ""],
           [t.bottle.kosher, d.extra.kosher === "yes" ? t.bottle.kosherYes : d.extra.kosher === "no" ? t.bottle.kosherNo : ""],

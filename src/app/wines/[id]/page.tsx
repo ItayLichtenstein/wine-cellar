@@ -1,3 +1,4 @@
+import { countryName, grapeNames } from "@/lib/wine-names";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
@@ -36,8 +37,8 @@ async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) 
 
   const facts = [
     WINE_TYPES.some((w) => w.value === wine.type) ? t.wineType[wine.type as keyof typeof t.wineType] : null,
-    wine.grape,
-    [wine.region, wine.country].filter(Boolean).join(", "),
+    grapeNames(wine.grape, locale),
+    [wine.region, countryName(wine.country, locale)].filter(Boolean).join(", "),
   ].filter(Boolean);
   const inCellar = wine.vintages.reduce((n, v) => n + v.inCellar, 0);
 

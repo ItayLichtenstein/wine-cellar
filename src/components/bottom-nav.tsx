@@ -49,7 +49,7 @@ export function BottomNav() {
       <RealtimeRefresh />
       <nav
         aria-label={t.nav.main}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[env(safe-area-inset-bottom)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur"
       >
         <ul className="mx-auto flex max-w-xl">
           {ITEMS.map((item) => {

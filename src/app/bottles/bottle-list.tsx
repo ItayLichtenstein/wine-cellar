@@ -14,15 +14,19 @@ import {
 } from "@/lib/bottle-list";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { BODIES } from "@/lib/wine-extra";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { countryName } from "@/lib/wine-names";
 import { prefetchBottleDetails } from "@/app/bottle/details";
 import { refreshAfterChange } from "@/lib/own-change";
 
 const SORT_KEYS: SortKey[] = ["price", "state", "name", "year"];
 
-export function BottleList({ bottles }: { bottles: ListBottle[] }) {
+export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
   const router = useRouter();
   const t = useT();
+  const locale = useLocale();
+  // Countries in the reader's language, so the filter has one "Spain", not "Spain" and "ספרד".
+  const bottles = useMemo(() => saved.map((b) => ({ ...b, country: countryName(b.country, locale) })), [saved, locale]);
   const l = t.list;
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   // Null until the user picks one: by price, or by readiness when there are no prices.

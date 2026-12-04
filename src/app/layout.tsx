@@ -40,6 +40,9 @@ const BASE_METADATA: Metadata = {
 // The browser bar and the installed app's status bar match the page.
 export const viewport: Viewport = {
   themeColor: "#2a0b12", // the dark theme is the default
+  // Without "cover" an iPhone reports no safe areas (env(...) is 0), so the
+  // bottom bar sat on the rounded corners and the home bar, cut at its sides.
+  viewportFit: "cover",
 };
 
 // <html> is the static shell, drawn before the language cookie is read, so it
@@ -65,8 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <link key={url} rel="apple-touch-startup-image" href={url} media={media} />
         ))}
       </head>
-      {/* pb-20 keeps the last content above the fixed bottom navigation. */}
-      <body className="min-h-full flex flex-col pb-20">
+      {/* The bottom padding keeps the last content above the fixed bottom navigation (and its safe area). */}
+      <body className="min-h-full flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <Suspense fallback={null}>
           <WithLocale>
             {children}
