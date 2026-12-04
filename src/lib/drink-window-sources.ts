@@ -18,3 +18,10 @@ export const LABEL_SOURCES =
   "Before you send a link, take a look that the photo shows this bottle: the same winery and wine name on the label " +
   "(a winery often makes several wines with similar labels). If only another vintage is available, that is fine: say so with image_match. " +
   "A wine's own page works better than a search results page. If a site refuses the download, just try another source.";
+
+// Shops often block automatic downloads of their pages but almost never of
+// their photos (measured on real links, Dec 2026): the photo's own link
+// works far more often than the page's.
+export const IMAGE_LINKS =
+  "Best link: the photo's own address (the image file itself, usually ending in .jpg, .png or .webp, e.g. from an image search or the photo on a shop's page), " +
+  "not the page around it: sites often block automatic downloads of their pages, but almost never of their photos. Prefer a large photo of the bottle's front.";

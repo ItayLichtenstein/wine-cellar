@@ -16,6 +16,22 @@ const TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 3;
 const MAX_PAGE_BYTES = 1_000_000;
 const IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+// Some image hosts (CDNs) send photos without a proper type: these are
+// accepted too, and decoding them proves whether they are really images.
+const UNTYPED = ["application/octet-stream", "binary/octet-stream"];
+const IMAGE_FILE = /\.(jpe?g|png|webp)$/i;
+
+/**
+ * Why a blocked link failed, and what to send instead. Shops often block
+ * automatic downloads of their pages but almost never of their photos
+ * (measured on real links, Dec 2026), so a blocked page points the AI to
+ * the photo's own link.
+ */
+export function blockedReason(url: URL, status: number): string {
+  return IMAGE_FILE.test(url.pathname)
+    ? `this site blocks automatic downloads even of its photos (${status}): send a photo of this wine from another site`
+    : `the site blocks automatic downloads of its pages (${status}). Send the photo's own link instead (the address of the image file itself, usually ending in .jpg, .png or .webp, e.g. from an image search): sites rarely block their photos`;
+}
 const PAGE_TYPES = ["text/html", "application/xhtml+xml"];
 
 /** `width`: the label's width in the saved photo, before any resizing. */
@@ -54,12 +70,7 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
         if (status !== 200) {
           res.resume();
           const blocked = status === 401 || status === 403 || status === 429;
-          return resolve({
-            ok: false,
-            reason: blocked
-              ? `the site blocks automatic downloads (${status}), so other links from it will fail too: look for this wine on another site`
-              : `the site answered ${status} (broken link)`,
-          });
+          return resolve({ ok: false, reason: blocked ? blockedReason(url, status) : `the site answered ${status} (broken link)` });
         }
         const type = (res.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
         if (pageAllowed && PAGE_TYPES.includes(type)) {
@@ -79,7 +90,7 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
           res.on("error", () => resolve({ ok: false, reason: "the page could not be read" }));
           return;
         }
-        if (!IMAGE_TYPES.includes(type)) {
+        if (!IMAGE_TYPES.includes(type) && !UNTYPED.includes(type)) {
           res.resume();
           return resolve({ ok: false, reason: "the link is not a JPEG/PNG/WebP image or a web page with one" });
         }
@@ -101,7 +112,15 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
       resolve({ ok: false, reason: "the site took too long to answer" });
     });
     req.on("error", (e: NodeJS.ErrnoException) =>
-      resolve({ ok: false, reason: e.code === "EPRIVATE" ? "only public websites are accepted" : "the site could not be reached" }),
+      resolve({
+        ok: false,
+        reason:
+          e.code === "EPRIVATE"
+            ? "only public websites are accepted"
+            : e.code === "ECONNRESET"
+              ? "the site cut the connection (it may block automatic downloads): send a photo of this wine from another site"
+              : "the site could not be reached",
+      }),
     );
     req.end();
   });

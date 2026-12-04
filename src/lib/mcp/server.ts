@@ -1,4 +1,4 @@
-import { DRINK_WINDOW_SOURCES, LABEL_SOURCES } from "../drink-window-sources";
+import { DRINK_WINDOW_SOURCES, IMAGE_LINKS, LABEL_SOURCES } from "../drink-window-sources";
 import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, loadSuggestions, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -252,7 +252,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
                 .string()
                 .optional()
                 .describe(
-                  "An https link for this wine's label photo: its product page at a shop or the winery (the server takes the page's main photo), or the image file itself (JPEG, PNG or WebP, up to 5MB). Not a search results page. The reply says for each bottle whether it was saved. " + LABEL_SOURCES,
+                  "An https link for this wine's label photo: the image file itself (JPEG, PNG or WebP, up to 5MB), or its product page at a shop or the winery (the server takes the page's main photo). Not a search results page. The reply says for each bottle whether it was saved. " + IMAGE_LINKS + " " + LABEL_SOURCES,
                 ),
               image_match: imageMatchSchema,
               places: z
@@ -291,7 +291,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
           const saved = await saveWebLabel(db, cellarId, link, bottles[i].image_match ?? "exact");
           if (!saved.ok) {
-            imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${LABEL_SOURCES}`);
+            imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${IMAGE_LINKS} ${LABEL_SOURCES}`);
             return draft;
           }
           imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
@@ -581,7 +581,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               "3. For each shelf: identify every wine (winery, name, vintage, type; grape/country/region and drinking window if you know them),",
               "   and where it sits (zone and slot, slot 1 = rightmost as I look at it). If unsure about a bottle, ask me rather than guess.",
               "4. Call suggest_bottles once per shelf with all its bottles and their `places`. Reuse exact names from search_cellar for wines I already have.",
-              "   For each new wine, give image_url (its page at a shop or the winery) and an honest image_match; my own photos cannot be saved from the chat.",
+              "   For each new wine, give image_url (a link to a photo of it, the image file itself, or its page at a shop or the winery) and an honest image_match; my own photos cannot be saved from the chat.",
               "5. Tell me what the reply says (added, or waiting for my approval: then 'approve all' on the site puts them in place), what is still empty,",
               "   and which label photos are not an exact match or missing (I can take those on the site's label photos page). Then move on to the next shelf.",
               "Answer me in Hebrew.",

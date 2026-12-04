@@ -37,3 +37,38 @@ export const LINKS: { wine: string; url: string }[] = [
   { wine: "Gallois Gevrey VV", url: "https://www.millesima-usa.com/dominique-gallois-gevrey-chambertin-village-vieilles-vignes-2022-c-nc-1.html" },
   { wine: "Gallois Gevrey VV", url: "https://www.misterwrightfinewines.com/wines/Domaine-Gallois-Domaine-Gallois-Gevrey-Chambertin-Vieilles-Vignes-2022-w3783110h2" },
 ];
+
+// The photos' own links (image files), as an image search shows them, for
+// wines whose shop pages block downloads: sites rarely block their photos.
+// Run with: npm run label-eval -- label-eval-out photos
+export const PHOTO_LINKS: { wine: string; url: string }[] = [
+  { wine: "Casanova di Neri Brunello", url: "https://www.saq.com/media/catalog/product/1/5/15501203-1_1763757485.png?optimize=high&fit=bounds&height=&width=&format=jpeg" },
+  { wine: "Casanova di Neri Brunello", url: "https://vineut.nl/wp-content/uploads/2024/05/Casanova-di-Neri-Tenuta-Nuova-Brunello-di-Montalcino-2006.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.oxfordwine.co.uk/productimages/Brunello_di_Montalcino_Casanova_Tenuta_Nuova.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://data.negoziodelvino.it/imgprodotto/magnum-1-5-litri-brunello-di-montalcino-tenuta-nuova-docg-in-cassa-legno_7074_zoom.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.astorwines.com/images/items/17309.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://assets.catawiki.nl/assets/2023/11/16/f/e/1/fe14bc53-4a75-4659-ab35-6ede3d058de9.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://reservedtreasuresclub.com/cdn/shop/files/Casanova-di-neri-2013-tenuta-nuova-brunello-di-montalcino.jpg?v=1768392097&width=1919" },
+  { wine: "Casanova di Neri Brunello", url: "https://winedecoded.com.au/wp-content/uploads/2021/03/Casanova-di-Neri-Tenuta-Nuova-Brunello-di-Montalcino-2016-by-Paul-Kaan-for-Wine-Decoded.jpeg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.dallaterra.com/images/wines/brunello-di-montalcino-bottle-shot.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.oakcava.gr/wp-content/uploads/2022/03/CASANOVA-DI-NERI-BRUNELLO-DI-MONTALCINO.png" },
+  { wine: "Casanova di Neri Brunello", url: "https://fonsvinum.com/files/2016/01/Brunello-di-Montalcino-Tenuta-Nuova-Casanova-di-Neri.png" },
+  { wine: "Casanova di Neri Brunello", url: "https://oliver-schwend.de/wp-content/uploads/2020/02/2006-Brunello-di-Montalcino-Tenuta-Nuova-Casanova-di-Neri-scaled.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.wine.ua/upload/iblock/407/casanova_di_neri_brunello_di_montalcino_tenuta_nuova_2015_magnum_1_5l_wine_ua.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://grandivini.eu/wp-content/uploads/2020/02/casanova-montalcino-nove.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.idealwine.com/media/05/64/92b0972cf35a62330a19c6df97da.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://sharewinecdn01.azureedge.net/assets/media/31d4a240-e114-4a35-b96e-d20ad0c184b9_largesize.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.wineandpassion.it/wp-content/uploads/2020/03/casanova-di-neri-brunello-di-montalcino-docg-tenuta-nuova.jpg" },
+  { wine: "Casanova di Neri Brunello", url: "https://www.spirowines.com/cdn/shop/files/62819D35-3202-400B-89A5-B152031FAD14_600x.jpg?v=1739285593" },
+  { wine: "Recanati Special Reserve", url: "https://cdn.cashcow.co.il/images/3be8673d-8eab-44e4-8c2c-b48f9db804d2.png" },
+  { wine: "Recanati Special Reserve", url: "https://winedepot.co.il/wp-content/uploads/2026/02/ספיישל-רזרב-אדום_-002-577x577.jpg" },
+  { wine: "Recanati Special Reserve", url: "https://loulou.co.il/wp-content/uploads/2024/10/7290008670647-1.png" },
+  { wine: "Recanati Special Reserve", url: "https://www.delitlv.co.il/cdn-cgi/image/format=auto,metadata=none,quality=85,width=800/media/catalog/product/m/e/media_1708245597-146392-1.jpg" },
+  { wine: "Recanati Special Reserve", url: "https://www.shotim.co.il/wp-content/uploads/recanati-special-reserve-2019-red-wine.jpg" },
+  { wine: "Recanati Special Reserve", url: "https://dizzywine.co.il/wp-content/uploads/2022/08/Special-Reserve-2018-box.png" },
+  { wine: "Recanati Special Reserve", url: "https://adon-hamashkaot.co.il/wp-content/uploads/2022/04/רקנאטי-ספיישל-רזרב-אדום.jpeg" },
+  { wine: "Recanati Special Reserve", url: "https://www.recanati-winery.com/wp-content/uploads/2023/06/Product_0015_ספיישל-רזרב-לבן.png" },
+  { wine: "Recanati Special Reserve", url: "https://www.legima.co.il/images/itempics/5602_250520211340271.jpg" },
+  { wine: "Recanati Special Reserve", url: "https://winestatus.co.il/wp-content/uploads/2023/03/רקנטי-ספיישל-רזרב-600x1067.webp" },
+  { wine: "Com Tu", url: "https://www.decantalo.com/us/70681-large_default/com-tu.jpg" },
+];

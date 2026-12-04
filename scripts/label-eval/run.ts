@@ -1,18 +1,19 @@
 // Runs every test link through the same code the server uses for an AI's
 // label photo, and writes one contact sheet to look at: per link, the photo
 // as the bottle card shows it and the fridge thumbnail beside it.
-// Usage: npm run label-eval [out-dir]
+// Usage: npm run label-eval [out-dir] [photos]  (photos: the image-file links)
 import { mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { fetchLabelImage, fridgePreview } from "../../src/lib/web-image";
-import { LINKS } from "./links";
+import { LINKS, PHOTO_LINKS } from "./links";
 
 const out = process.argv[2] ?? "label-eval-out";
+const set = process.argv[3] === "photos" ? PHOTO_LINKS : LINKS;
 mkdirSync(out, { recursive: true });
 const H = 260;
 const tiles: Buffer[] = [];
 const lines: string[] = [];
-for (const [i, l] of LINKS.entries()) {
+for (const [i, l] of set.entries()) {
   const img = await fetchLabelImage(l.url);
   if (!img.ok) {
     lines.push(`${i + 1}. ${l.wine}: REFUSED – ${img.reason}`);
