@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, lyingTurn, notAPhoto, tooSmall, boxRect } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -159,5 +159,42 @@ describe("boxRect", () => {
   });
   it("refuses a box too small to be a label", () => {
     expect(boxRect(1000, 1000, { left: 500, top: 500, right: 520, bottom: 900 })).toBeNull();
+  });
+});
+
+describe("moveFrame", () => {
+  const box = { left: 100, top: 100, right: 900, bottom: 900 };
+  it("moves a corner and keeps the frame inside the photo", () => {
+    expect(moveFrame(box, "tl", 50, 200)).toEqual({ left: 150, top: 300, right: 900, bottom: 900 });
+    expect(moveFrame(box, "br", 300, 300)).toEqual({ left: 100, top: 100, right: 1000, bottom: 1000 });
+  });
+  it("never makes the frame smaller than a label", () => {
+    expect(moveFrame(box, "tr", -900, 900)).toEqual({ left: 100, top: 820, right: 180, bottom: 900 });
+  });
+  it("moves the whole frame up to the photo's edge", () => {
+    expect(moveFrame(box, "move", -500, 40)).toEqual({ left: 0, top: 140, right: 800, bottom: 940 });
+  });
+});
+
+describe("the original beside a cut photo", () => {
+  it("names the original by the photo's stem, whatever the cut", async () => {
+    const { originalOf, cutPath } = await import("./label-image");
+    expect(originalOf("c/web-ab.webp")).toBe("c/web-ab-orig.webp");
+    expect(originalOf("c/web-ab-f10-20-900-950.webp")).toBe("c/web-ab-orig.webp");
+    expect(originalOf("c/w1-1733.jpg")).toBe("c/w1-1733-orig.webp");
+    const cut = cutPath("c/w1-1733.jpg", { left: 1, top: 2, right: 999, bottom: 998 }, 55);
+    expect(cut).toBe("c/w1-1733-cut55-f1-2-999-998.webp");
+    expect(originalOf(cut)).toBe("c/w1-1733-orig.webp");
+    expect(originalOf(cutPath(cut, { left: 0, top: 0, right: 500, bottom: 500 }, 66))).toBe("c/w1-1733-orig.webp");
+  });
+  it("reads the frame back from the name", async () => {
+    const { frameOf, frameTag } = await import("./label-image");
+    expect(frameOf(`c/web-ab${frameTag({ left: 10.4, top: 20, right: 900, bottom: 950 })}.webp`)).toEqual({ left: 10, top: 20, right: 900, bottom: 950 });
+    expect(frameOf("c/web-ab.webp")).toBeNull();
+    expect(frameOf("c/web-ab-f900-20-10-950.webp")).toBeNull();
+  });
+  it("places a box inside a cut back in the original", async () => {
+    const { composeFrame } = await import("./label-image");
+    expect(composeFrame({ left: 100, top: 200, right: 600, bottom: 700 }, { left: 0, top: 500, right: 1000, bottom: 1000 })).toEqual({ left: 100, top: 450, right: 600, bottom: 700 });
   });
 });

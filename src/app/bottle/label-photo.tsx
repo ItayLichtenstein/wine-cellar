@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
-import { ACCEPTED_TYPES, LABEL_BUCKET, labelPath, makeThumb, reencode } from "@/lib/label-image";
+import { ACCEPTED_TYPES, LABEL_BUCKET, cutPath, frameOf, labelPath, makeThumb, originalOf, reencode, type LabelBox } from "@/lib/label-image";
 import { createClient } from "@/lib/supabase/client";
+import { LabelCrop } from "./label-crop";
 
 /**
  * The wine's label photo on the bottle card: show it, take, replace or delete it.
@@ -36,6 +37,8 @@ export function LabelPhoto({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  // The current photo, downloaded for cutting it again by hand (LabelCrop).
+  const [editing, setEditing] = useState<{ image: Blob; frame: LabelBox | null; hasOriginal: boolean } | null>(null);
 
   useEffect(() => {
     if (!current || url) return;
@@ -48,6 +51,48 @@ export function LabelPhoto({
       cancelled = true;
     };
   }, [current, url]);
+
+  async function startEdit() {
+    if (!current) return;
+    setBusy(true);
+    setError(null);
+    const bucket = createClient().storage.from(LABEL_BUCKET);
+    // The uncut original, when one was kept: the frame then starts on the current cut and can grow.
+    const original = await bucket.download(originalOf(current));
+    if (original.data) setEditing({ image: original.data, frame: frameOf(current), hasOriginal: true });
+    else {
+      const photo = await bucket.download(current);
+      if (photo.data) setEditing({ image: photo.data, frame: null, hasOriginal: false });
+      else setError(t.bottle.photo.failed);
+    }
+    setBusy(false);
+  }
+
+  /**
+   * Saves a hand cut. The original stays (it is copied aside first if this
+   * photo had none), so the cut can be widened again later; the old cut goes.
+   */
+  async function saveEdit(cut: Blob, frame: LabelBox) {
+    if (!current || !editing) return;
+    const supabase = createClient();
+    const bucket = supabase.storage.from(LABEL_BUCKET);
+    if (!editing.hasOriginal) {
+      const { error: copyError } = await bucket.copy(current, originalOf(current));
+      if (copyError) throw copyError;
+    }
+    const newPath = cutPath(current, frame, Date.now());
+    const { error: upError } = await bucket.upload(newPath, cut, { contentType: cut.type });
+    if (upError) throw upError;
+    const newThumb = await makeThumb(cut).catch(() => null);
+    const { error: dbError } = await supabase.from("wines").update({ label_image_path: newPath, label_thumb: newThumb }).eq("id", wineId);
+    if (dbError) throw dbError;
+    await bucket.remove([current]); // the old cut; the original stays
+    setUrl(null);
+    setThumb(null);
+    setLoaded(false);
+    setCurrent(newPath);
+    setEditing(null);
+  }
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -129,6 +174,11 @@ export function LabelPhoto({
               className="sr-only"
             />
           </label>
+          {current && (
+            <button type="button" disabled={busy} onClick={startEdit} className="text-sm underline underline-offset-2">
+              {t.bottle.photo.edit}
+            </button>
+          )}
           {/* Deleting is rare, so it stays quiet next to "replace"; the red is only in the question. */}
           {current && (
             <button type="button" disabled={busy} onClick={() => setAsking(true)} className="text-xs text-muted">
@@ -148,6 +198,7 @@ export function LabelPhoto({
           </button>
         </div>
       )}
+      {editing && <LabelCrop image={editing.image} initial={editing.frame} onCancel={() => setEditing(null)} onSave={saveEdit} />}
       {error && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
           {error}

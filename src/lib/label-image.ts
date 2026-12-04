@@ -276,3 +276,89 @@ export function bottleColumns(grey: Uint8Array, width: number, height: number): 
   if (left >= width || w < width * 0.15 || w > width * 0.95) return null;
   return { left, width: w };
 }
+
+/** Which part of the crop frame the user drags: a corner, or the whole frame. */
+export type FrameGrip = "move" | "tl" | "tr" | "bl" | "br";
+
+/** The smallest crop frame, in thousandths of the photo (a label is never smaller). */
+const MIN_FRAME = 80;
+
+/**
+ * The crop frame after the user drags one grip by dx, dy (thousandths of the
+ * photo): kept inside the photo and never smaller than MIN_FRAME.
+ */
+export function moveFrame(box: LabelBox, grip: FrameGrip, dx: number, dy: number): LabelBox {
+  if (grip === "move") {
+    const x = Math.min(1000 - box.right, Math.max(-box.left, dx));
+    const y = Math.min(1000 - box.bottom, Math.max(-box.top, dy));
+    return { left: box.left + x, right: box.right + x, top: box.top + y, bottom: box.bottom + y };
+  }
+  const next = { ...box };
+  if (grip === "tl" || grip === "bl") next.left = Math.min(box.right - MIN_FRAME, Math.max(0, box.left + dx));
+  if (grip === "tr" || grip === "br") next.right = Math.max(box.left + MIN_FRAME, Math.min(1000, box.right + dx));
+  if (grip === "tl" || grip === "tr") next.top = Math.min(box.bottom - MIN_FRAME, Math.max(0, box.top + dy));
+  if (grip === "bl" || grip === "br") next.bottom = Math.max(box.top + MIN_FRAME, Math.min(1000, box.bottom + dy));
+  return next;
+}
+
+/** The part of a photo inside the frame, as a new WebP (JPEG on Safari). Browser only. */
+export async function cropBlob(image: Blob, box: LabelBox): Promise<Blob> {
+  const bitmap = await createImageBitmap(image);
+  const rect = boxRect(bitmap.width, bitmap.height, box, 0);
+  if (!rect) throw new Error("frame");
+  const { width, height } = fitSize(rect.width, rect.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d")!.drawImage(bitmap, rect.left, rect.top, rect.width, rect.height, 0, 0, width, height);
+  bitmap.close();
+  return encode(canvas, 0.85);
+}
+
+/**
+ * A cut label photo keeps its uncut original beside it, so the user can widen
+ * a cut that took too much away ("Edit the photo"). Names, no extra table:
+ *   <stem>[-cut<time>][-f<l>-<t>-<r>-<b>].<ext>   the photo the wine shows
+ *   <stem>-orig.webp                             the original it was cut from
+ * The -f tag is where the cut sits in the original, in thousandths.
+ */
+const FRAME_TAG = /-f(\d{1,4})-(\d{1,4})-(\d{1,4})-(\d{1,4})$/;
+
+function stemOf(path: string): string {
+  return path.replace(/\.[a-z0-9]+$/i, "").replace(FRAME_TAG, "").replace(/-cut\d+$/, "");
+}
+
+/** The tag that records where a cut sits in its original. */
+export function frameTag(box: LabelBox): string {
+  const n = (v: number) => Math.min(1000, Math.max(0, Math.round(v)));
+  return `-f${n(box.left)}-${n(box.top)}-${n(box.right)}-${n(box.bottom)}`;
+}
+
+/** Where the uncut original of a label photo is (or would be) kept. */
+export function originalOf(path: string): string {
+  return `${stemOf(path)}-orig.webp`;
+}
+
+/** Where the cut sits in the original, from the photo's name; null when the name does not say. */
+export function frameOf(path: string): LabelBox | null {
+  const m = FRAME_TAG.exec(path.replace(/\.[a-z0-9]+$/i, ""));
+  if (!m) return null;
+  const [left, top, right, bottom] = m.slice(1).map(Number);
+  return right > left && bottom > top && right <= 1000 && bottom <= 1000 ? { left, top, right, bottom } : null;
+}
+
+/** The name of a new hand cut of a photo: same stem (so the same original), a new time and its frame. */
+export function cutPath(path: string, box: LabelBox, time: number): string {
+  return `${stemOf(path)}-cut${time}${frameTag(box)}.webp`;
+}
+
+/** A box inside a cut (thousandths of the cut) as a box in the original the cut came from. */
+export function composeFrame(outer: LabelBox, inner: LabelBox): LabelBox {
+  const w = outer.right - outer.left, h = outer.bottom - outer.top;
+  return {
+    left: Math.round(outer.left + (inner.left / 1000) * w),
+    top: Math.round(outer.top + (inner.top / 1000) * h),
+    right: Math.round(outer.left + (inner.right / 1000) * w),
+    bottom: Math.round(outer.top + (inner.bottom / 1000) * h),
+  };
+}
