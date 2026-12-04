@@ -38,18 +38,15 @@ export async function saveWebLabel(db: Db, cellarId: string, link: string, match
 }
 
 /**
- * Cuts the wine's pending suggestion to the box the AI marked on it, and
- * keeps the cut photo as the suggestion instead (same link and match).
+ * Cuts the wine's current web photo (one an AI found) to the box the AI
+ * marked on it, and stores the cut as a new file. The user's own photos are
+ * never cut. The caller puts it on the wine (and logs it for undo).
  */
-export async function cropSuggestion(db: Db, cellarId: string, wineId: string, box: LabelBox): Promise<SavedLabel> {
-  const { data: s } = await db.from("label_suggestions").select("path, source, match").eq("wine_id", wineId).eq("status", "pending").maybeSingle();
-  if (!s?.path) return { ok: false, reason: "there is no suggested photo waiting for this wine to crop" };
-  const { data } = await db.storage.from(LABEL_BUCKET).download(s.path);
+export async function cropWebLabel(db: Db, cellarId: string, current: string | null, link: string, match: ImageMatch, box: LabelBox): Promise<SavedLabel> {
+  if (labelKind(current) !== "web") return { ok: false, reason: "only a photo an AI found on the web can be cropped (save one with set_label_photo first)" };
+  const { data } = await db.storage.from(LABEL_BUCKET).download(current!);
   if (!data) return { ok: false, reason: "storage error" };
-  const match = (IMAGE_MATCHES as readonly string[]).includes(s.match) ? (s.match as ImageMatch) : "exact";
-  const saved = await storeLabel(db, cellarId, await cropToBox(Buffer.from(await data.arrayBuffer()), box), s.source, match);
-  if (saved.ok && !(await suggestLabel(db, cellarId, wineId, saved, s.source, match))) return { ok: false, reason: "the database refused it" };
-  return saved;
+  return storeLabel(db, cellarId, await cropToBox(Buffer.from(await data.arrayBuffer()), box), link, match);
 }
 
 /** Stores a fetched or cropped photo in the cellar's folder, with its previews. */
@@ -123,9 +120,9 @@ const WRONG_PHOTO =
   "another wine; a logo or brand mark instead of the label; a person, a hand, a phone, a glass or a whole scene; only the neck, capsule or back label; a label cut off, sideways or crooked; a tiny blurry image. " +
   "Check the fridge view too: it shows only the middle of the photo, so a small bottle on a large background or a whole-bottle photo can show no label there.";
 
-/** What the AI checks in a photo it just suggested. */
+/** What the AI checks in a label it just saved. */
 export const CHECK_SAVED =
-  "Below is each photo you suggested, as the app will show it once the user approves it: the photo, then how it looks in the fridge. Look at both, and if one shows any of these, call set_label_photo again for that wine with another link (it replaces your suggestion; a close photo of the front label works best) before telling the user: " + WRONG_PHOTO +
+  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at both before telling the user it is done, and if one shows any of these, call set_label_photo again for that wine with another link (a close photo of the front label works best): " + WRONG_PHOTO +
   " When the right label is in the photo but small (a whole bottle, a wide background), crop it instead: set_label_photo with the same image_url and label_box around the front label.";
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
@@ -135,31 +132,6 @@ export const CHECK_DRAFT =
 /** What the AI checks in labels already in the cellar. */
 export const CHECK_EXISTING =
   "The label photos in the cellar now, as the app shows them. If one shows another wine, a label that is cut off, sideways or crooked, or a tiny blurry image, offer to replace it (set_label_photo).";
-
-/**
- * One line for the tool reply about a photo suggested for a wine in the
- * cellar: it waits for the user's approval, so the AI must not say the
- * label changed.
- */
-export function suggestedNote(who: string, match: ImageMatch, siteUrl: string): string {
-  const what = match === "exact" ? "" : match === "other_vintage" ? " It is a photo of another vintage of this wine: say so plainly." : " You are not sure it is this exact label: say so plainly.";
-  return `${who}: photo suggested, waiting for the user's approval at ${labelsPage(siteUrl)} (one tap to approve or reject). Tell them it is not on the label until they approve it.${what}`;
-}
-
-/**
- * Keeps the photo as the wine's pending suggestion, replacing an older one
- * (and its file). The file is deleted again when the database refuses it.
- */
-export async function suggestLabel(db: Db, cellarId: string, wineId: string, saved: { path: string; thumb: string | null }, source: string, match: ImageMatch): Promise<boolean> {
-  const { data: old } = await db.from("label_suggestions").select("id, path").eq("wine_id", wineId).eq("status", "pending").maybeSingle();
-  if (old) {
-    await db.from("label_suggestions").delete().eq("id", old.id);
-    if (old.path) await db.storage.from(LABEL_BUCKET).remove([old.path]);
-  }
-  const { error } = await db.from("label_suggestions").insert({ wine_id: wineId, cellar_id: cellarId, path: saved.path, thumb: saved.thumb, source: source.slice(0, 2000), match });
-  if (error) await db.storage.from(LABEL_BUCKET).remove([saved.path]);
-  return !error;
-}
 
 /** Each wine's suggestions: the pending one's link, and the links the user rejected. */
 export type WineSuggestions = { pending: string | null; rejected: string[] };
