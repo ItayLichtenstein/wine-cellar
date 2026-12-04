@@ -53,7 +53,11 @@ export function verdictFrom(raw: string): Verdict {
 /** Asks Gemini whether the photo (the cut label, as it will be saved) is this wine's front label. */
 export async function checkLabel(webp: Buffer, wine: WineName): Promise<Verdict> {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return { ok: true };
+  if (!key) {
+    // Visible in the server logs, so a missing key is noticed.
+    console.warn("label check off: GEMINI_API_KEY is not set");
+    return { ok: true };
+  }
   const jpeg = (await sharp(webp).resize({ width: 768, height: 768, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
   const body = JSON.stringify({
     contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: jpeg } }, { text: checkPrompt(wine) }] }],
