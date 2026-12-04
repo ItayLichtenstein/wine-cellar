@@ -1,3 +1,4 @@
+import { countryName, grapeNames } from "@/lib/wine-names";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
@@ -28,7 +29,10 @@ export default async function StatsPage() {
 
 async function Stats() {
   const [{ cellarId }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
-  const { bottles, ratings } = await getStatsData(cellarId);
+  const data = await getStatsData(cellarId);
+  // Countries and grapes in the reader's language: "ספרד" and "Spain" are one bar.
+  const bottles = data.bottles.map((b) => ({ ...b, country: countryName(b.country, locale), grape: grapeNames(b.grape, locale) }));
+  const ratings = data.ratings;
   const st = t.stats;
   const typeLabel = (v: string) => (WINE_TYPES.some((x) => x.value === v) ? t.wineType[v as keyof typeof t.wineType] : v);
   // breakdown() folds the tail into OTHER_LABEL; show it in the reader's language.
