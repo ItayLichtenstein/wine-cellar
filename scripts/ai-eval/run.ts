@@ -37,7 +37,7 @@ const opt = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1
 const RUNS = Number(opt("--runs") ?? 3);
 const ONLY = opt("--only");
 const SELF_TEST = args.includes("--self-test");
-const MODEL = env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = env.GEMINI_MODEL || "gemini-flash-latest";
 const SITE = "http://localhost:3000";
 
 /** Signs in as the local test user and empties its cellar, then adds the fixture with the tools themselves. */
@@ -60,6 +60,30 @@ async function freshCellar(): Promise<{ db: Db; cellarId: string; client: Client
 type Part = { text?: string; functionCall?: { name: string; args: Record<string, unknown> }; functionResponse?: unknown; inlineData?: { mimeType: string; data: string } };
 type Content = { role: "user" | "model"; parts: Part[] };
 
+/**
+ * One request to Gemini. A busy model (503) or the free tier's per-minute
+ * quota (429) is a reason to wait, not a failed task: wait as long as Gemini
+ * asks (or 15s, 30s, 60s...) and try again, up to 6 times.
+ */
+async function askGemini(body: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body,
+    });
+    if (res.ok) return res;
+    const text = await res.text();
+    if ((res.status !== 429 && res.status !== 503) || attempt >= 5) {
+      throw new Error(`Gemini ${res.status}: ${text.slice(0, 1500)}`);
+    }
+    const asked = /"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(text);
+    const seconds = asked ? Number(asked[1]) + 1 : 15 * 2 ** attempt;
+    console.log(`   (Gemini ${res.status}, waiting ${Math.round(seconds)}s)`);
+    await new Promise((r) => setTimeout(r, seconds * 1000));
+  }
+}
+
 /** One conversation with Gemini: the task, then tool calls until it answers in words (at most 12 rounds). */
 async function talk(client: Client, prompt: string): Promise<{ reply: string; calls: string[] }> {
   const { tools } = await client.listTools();
@@ -71,16 +95,11 @@ async function talk(client: Client, prompt: string): Promise<{ reply: string; ca
   const contents: Content[] = [{ role: "user", parts: [{ text: prompt }] }];
   const calls: string[] = [];
   for (let round = 0; round < 12; round++) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: client.getInstructions() ?? "" }] },
-        contents,
-        tools: [{ functionDeclarations: declarations }],
-      }),
-    });
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const res = await askGemini(JSON.stringify({
+      systemInstruction: { parts: [{ text: client.getInstructions() ?? "" }] },
+      contents,
+      tools: [{ functionDeclarations: declarations }],
+    }));
     const parts: Part[] = (await res.json()).candidates?.[0]?.content?.parts ?? [];
     contents.push({ role: "model", parts });
     const asked = parts.filter((p) => p.functionCall);

@@ -25,7 +25,7 @@ npm run ai-eval -- --self-test
 ```bash
 npm run ai-eval
 ```
-עם Gemini. צריך `GEMINI_API_KEY=...` ב־`.env.local` (מפתח חינמי מ־aistudio.google.com/apikey). במסלול החינמי גוגל רשאית להשתמש במה שנשלח, ולכן נשלח רק המרתף המומצא של משתמש הבדיקה. אפשר לבחור מודל עם `GEMINI_MODEL=...`.
+עם Gemini. צריך `GEMINI_API_KEY=...` ב־`.env.local` (מפתח חינמי מ־aistudio.google.com/apikey). במסלול החינמי גוגל רשאית להשתמש במה שנשלח, ולכן נשלח רק המרתף המומצא של משתמש הבדיקה. ברירת המחדל היא `gemini-flash-latest`, שם קבוע שתמיד מצביע על ה־Flash החדש (שם של גרסה מסוימת, כמו `gemini-2.5-flash`, נסגר למפתחות חדשים בדצמבר 2026). אפשר לבחור מודל אחר עם `GEMINI_MODEL=...`. כשג'מיני עמוס (503) או כשנגמרת המכסה לדקה של המסלול החינמי (429), הסקריפט מחכה ומנסה שוב, ולא מסמן את המשימה כנכשלת.
 
 ```bash
 npm run ai-eval -- --runs 5 --only drink-one
