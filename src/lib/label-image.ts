@@ -146,15 +146,18 @@ export async function makeThumb(image: Blob): Promise<string> {
  * Where the label is in a product photo of a whole bottle (pure, tested).
  * Shops show the full bottle, tall and narrow, with the label on its lower
  * body; the fridge thumbnail (3:4, cut from the middle) would show the neck.
- * For a tall photo (after trimming the background) this is a 3:4 window
- * across the bottle's width, centred on the label when `grey` (one byte per
- * pixel) shows where it is (see labelCentre), else at 68% of its height.
- * Otherwise null: the photo is already of the label.
+ * For a tall photo (after trimming the background) this is a window across
+ * the bottle's width, centred on the label when `grey` (one byte per pixel)
+ * shows where it is (see labelBand), else at 68% of its height. It is 3:4,
+ * or taller when the label is: a tall label (Tignanello) used to lose its
+ * name at the top. Otherwise null: the photo is already of the label.
  */
 export function labelWindow(width: number, height: number, grey?: Uint8Array): { left: number; top: number; width: number; height: number } | null {
   if (width <= 0 || height / width < 1.8) return null;
-  const h = Math.min(height, Math.round((width * 4) / 3));
-  const centre = (grey && labelCentre(grey, width, height)) ?? height * 0.68;
+  const band = grey ? labelBand(grey, width, height) : null;
+  // The whole label and a little margin above and below it.
+  const h = Math.min(height, Math.max(Math.round((width * 4) / 3), Math.round(band ? band.length * 1.1 : 0)));
+  const centre = band ? band.start + band.length / 2 : height * 0.68;
   const top = Math.max(0, Math.min(height - h, Math.round(centre - h / 2)));
   return { left: 0, top, width, height: h };
 }
@@ -168,6 +171,12 @@ export function labelWindow(width: number, height: number, grey?: Uint8Array): {
  * run (a dark label, or clear glass): the caller guesses instead.
  */
 export function labelCentre(grey: Uint8Array, width: number, height: number): number | null {
+  const band = labelBand(grey, width, height);
+  return band ? band.start + band.length / 2 : null;
+}
+
+/** The rows the label fills (see labelCentre), or null. */
+export function labelBand(grey: Uint8Array, width: number, height: number): { start: number; length: number } | null {
   const x0 = Math.floor(width * 0.25);
   const x1 = Math.max(x0 + 1, Math.ceil(width * 0.75));
   const row = (y: number) => {
@@ -196,7 +205,7 @@ export function labelCentre(grey: Uint8Array, width: number, height: number): nu
     start = -1;
     gap = 0;
   }
-  return best.length >= height * 0.08 ? best.start + best.length / 2 : null;
+  return best.length >= height * 0.08 ? best : null;
 }
 
 /**

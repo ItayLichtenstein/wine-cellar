@@ -66,7 +66,13 @@ describe("labelCentre", () => {
     expect(labelCentre(new Uint8Array(40 * 200).fill(30), 40, 200)).toBeNull();
   });
   it("the window follows the label it found", () => {
-    expect(labelWindow(40, 200, bottle(140, 190))).toEqual({ left: 0, top: 139, width: 40, height: 53 });
+    expect(labelWindow(40, 200, bottle(140, 190))).toEqual({ left: 0, top: 138, width: 40, height: 55 });
+  });
+  it("a label taller than 3:4 stays whole, with its name at the top", () => {
+    // Tignanello: the label is 1.4 times as tall as the bottle is wide.
+    const w = labelWindow(40, 200, bottle(100, 156))!;
+    expect(w.top).toBeLessThanOrEqual(100);
+    expect(w.top + w.height).toBeGreaterThanOrEqual(156);
   });
 });
 
