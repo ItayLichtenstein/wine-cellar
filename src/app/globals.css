@@ -181,12 +181,20 @@ p, li {
   from { transform: translateY(100%); }
 }
 .sheet-up { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-/* "More" rises slower and evenly, so the eye can follow it (row 111):
-   at 220ms with a curve that does most of the move at once, it seemed to
-   just appear. Only the timing changes, so reduced motion still turns it off. */
-.sheet-up.sheet-gentle { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+/* "More" rises gradually, so the eye can follow it (rows 111, 114). The
+   curve starts soft and spreads the move over half a second: the old one
+   (0.32,0.72,0,1) covered three quarters of the way in the first 100ms and
+   looked like a jump. The dark backdrop fades in with it instead of
+   appearing at once. Only the timing changes, so reduced motion still
+   turns both off. */
+.sheet-up.sheet-gentle { animation-duration: 500ms; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
+dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 500ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .sheet-up { animation: none; }
+  dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
 }
 
 /* On a computer, everything clickable shows the hand cursor (Tailwind v4

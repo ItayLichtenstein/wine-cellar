@@ -71,7 +71,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
       // the dialog, and Safari scrolled the dialog to show it: the sheet was
       // drawn above its place for a moment and then jumped down. Clipped, the
       // dialog cannot scroll at all (overflow-hidden still can, by script).
-      className="m-0 mt-auto w-full max-w-none overflow-clip bg-transparent p-0 backdrop:bg-black/50 open:flex sm:mx-auto sm:max-w-xl"
+      className="sheet-gentle-dialog m-0 mt-auto w-full max-w-none overflow-clip bg-transparent p-0 backdrop:bg-black/50 open:flex sm:mx-auto sm:max-w-xl"
     >
       <div ref={panel} tabIndex={-1} className="sheet-up sheet-gentle outline-none flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground shadow-xl">
         <DragHandle />

@@ -57,9 +57,14 @@ for (const lang of ["he", "en"] as const) {
         expect(f.scroll, "the dialog never scrolls").toBe(0);
         expect(f.top, "the sheet is never drawn above where it ends").toBeGreaterThanOrEqual(final - 1);
       }
-      // It rises slowly enough to be seen: still on its way after 250ms (row 111).
+      // It rises gradually, so it can be seen (rows 111, 114): after 100ms it
+      // has covered less than half the way (the old curve: three quarters,
+      // which looked like a jump), and it is still on its way after 300ms.
+      const start = tops[0].top;
+      const at100 = tops.filter((f) => f.t <= 100).at(-1)!;
+      expect((start - at100.top) / (start - final), "less than half the way after 100ms").toBeLessThan(0.5);
       const moving = tops.filter((f) => f.top > final + 2);
-      expect(moving.at(-1)!.t, "the sheet is still rising after 250ms").toBeGreaterThan(250);
+      expect(moving.at(-1)!.t, "the sheet is still rising after 300ms").toBeGreaterThan(300);
     });
 
     test("a bottle's card opens on tap, fits the screen and closes", async ({ page }) => {
