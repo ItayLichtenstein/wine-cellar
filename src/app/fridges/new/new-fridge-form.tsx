@@ -394,7 +394,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
       )}
 
       {/* Always in view, just above the tab bar (as in adding bottles). */}
-      <div className="sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
+      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
       <button
         type="submit"
         disabled={saving}

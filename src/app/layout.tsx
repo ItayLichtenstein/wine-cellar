@@ -69,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         ))}
       </head>
       {/* The bottom padding keeps the last content above the fixed bottom navigation (and its safe area). */}
-      <body className="min-h-full flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom))]">
+      <body className="min-h-full flex flex-col pb-[calc(5rem+var(--nav-safe))]">
         <Suspense fallback={null}>
           <WithLocale>
             {children}

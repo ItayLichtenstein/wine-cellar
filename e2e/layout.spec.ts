@@ -29,10 +29,13 @@ test("the page asks for the iPhone's safe areas, and the bottom bar keeps out of
   await signIn(page, "he");
   const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
   expect(viewport).toContain("viewport-fit=cover");
-  // The bar pads its bottom by the safe area (0 here, 34px on an iPhone without a home button).
+  // The bar pads its bottom by part of the safe area (--nav-safe, globals.css).
   const rule = await page.evaluate(() => {
     const nav = document.querySelector("nav[aria-label]")!;
     return [...nav.classList].join(" ");
   });
-  expect(rule).toContain("pb-[env(safe-area-inset-bottom)]");
+  expect(rule).toContain("pb-[var(--nav-safe)]");
+  // The shared offset: the safe area less 18px (0 here; 16px on an iPhone without a home button).
+  const css = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--nav-safe"));
+  expect(css).toContain("1.125rem");
 });
