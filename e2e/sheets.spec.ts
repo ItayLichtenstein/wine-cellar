@@ -237,23 +237,24 @@ test("a bottle's card rises solid, and the screen is dim before it arrives", asy
   expect(arrived.dim, "the screen is fully dim by the time the card arrives").toBeGreaterThan(0.49);
 });
 
-// Safari on iOS 26 paints the status bar in the background colour of a fixed
-// layer at the top of the screen: the bar turned solid burgundy once a card
-// was up (user's video). The backdrop has no background colour of its own.
-test("no layer behind an open card has a background colour at the top of the screen", async ({ page }) => {
+// Safari on iOS 26 paints the status bar in the colour of a fixed layer that
+// touches the top of the screen: the bar turned solid burgundy, then solid
+// dark, once a card was up (user's videos). No fixed layer of the card may
+// reach the top (Safari ignores one 12px or more below it).
+test("no fixed layer of an open card reaches the top of the screen", async ({ page }) => {
   await signIn(page, "en", "friend");
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
   const card = page.getByRole("dialog");
   await expect(card).toBeVisible();
   await page.waitForTimeout(800);
-  const coloured = await card.evaluate((el) => {
+  const atTop = await card.evaluate((el) => {
     const out: string[] = [];
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p);
       const top = p.getBoundingClientRect().top;
-      if (s.position === "fixed" && top <= 0 && s.backgroundColor !== "rgba(0, 0, 0, 0)") out.push(`${p.className}: ${s.backgroundColor}`);
+      if (s.position === "fixed" && top < 12) out.push(`${p.className}: top ${top}`);
     }
     return out;
   });
-  expect(coloured).toEqual([]);
+  expect(atTop).toEqual([]);
 });
