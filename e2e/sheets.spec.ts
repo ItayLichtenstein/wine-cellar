@@ -182,3 +182,21 @@ for (const which of ["card", "more"] as const) {
     }
   });
 }
+
+test("the screen dims only when the card starts rising, not while it loads", async ({ page }) => {
+  await signIn(page, "he", "friend");
+  // A slow network: the card waits for its data.
+  await page.route("**/rest/v1/rpc/bottle_card*", async (route) => {
+    await new Promise((r) => setTimeout(r, 500));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  await page.waitForTimeout(250);
+  // Still loading: no card yet, and the page under it is not dimmed.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const dim = await page.evaluate(() =>
+    [...document.querySelectorAll("div.fixed.inset-0")].map((d) => getComputedStyle(d).backgroundColor).filter((c) => c !== "rgba(0, 0, 0, 0)" && c !== "transparent"),
+  );
+  expect(dim, "nothing dims the screen before the card rises").toEqual([]);
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
