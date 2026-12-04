@@ -205,9 +205,15 @@ p, li {
 @keyframes backdrop-in {
   from { opacity: 0; }
 }
-dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 500ms ease-out; }
-/* The bottle card's backdrop is a plain element, not a dialog's ::backdrop. */
-.backdrop-fade { animation: backdrop-in 500ms ease-out; }
+dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-out; }
+/* The bottle card's backdrop is a plain element, not a dialog's ::backdrop.
+   Only its colour fades: fading its opacity faded the card inside it too, so
+   the card rose half see-through (user's video, 4 Dec 2026). The dimming is
+   done well before the card arrives, so the top does not darken after it. */
+@keyframes backdrop-color-in {
+  from { background-color: transparent; }
+}
+.backdrop-fade { animation: backdrop-color-in 250ms ease-out; }
 /* Closing (use-drag-to-close.ts, dismiss): the panel slides down by script and
    the dark backdrop fades with it, so a tap above a sheet does not make it
    vanish at once. Only the background fades: the panel is inside it. */
