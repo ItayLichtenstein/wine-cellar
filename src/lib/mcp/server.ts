@@ -146,8 +146,14 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         .map((l) => `${l.label} (${l.average}/5 over ${l.wines} wines)`);
       return text(
         [
-          "Most urgent to drink:",
-          formatRows(urgent, 40, bottlePlaces(fridges)),
+          ...(urgent.length
+            ? ["Most urgent to drink:", formatRows(urgent, 40, bottlePlaces(fridges))]
+            : [
+                // Not "no bottles": the cellar may be full of wines whose drinking window is still empty.
+                bottles.length
+                  ? "Nothing is urgent to drink (no bottle's drinking window says so; many may have none yet). Call search_cellar to see every bottle, and choose from those."
+                  : "The cellar is empty.",
+              ]),
           "",
           likes.length ? `They rate highest: ${likes.join(", ")}.` : "Not enough ratings yet for a taste profile.",
           "For a specific occasion, also call search_cellar (e.g. by type) to see everything that fits.",
