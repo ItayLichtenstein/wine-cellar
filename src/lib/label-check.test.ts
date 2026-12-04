@@ -64,3 +64,16 @@ describe("tolerant label tool input", () => {
     expect(refusedAsSmall("the photo is not a wine label")).toBe(false);
   });
 });
+
+describe("several links per wine", () => {
+  it("tries each link once, in order, at most 8", async () => {
+    const { linksToTry } = await import("./mcp/label-photos");
+    expect(linksToTry(" https://a/1.jpg ", ["https://b/2.jpg", "https://a/1.jpg", " "])).toEqual(["https://a/1.jpg", "https://b/2.jpg"]);
+    expect(linksToTry("", ["https://b/2.jpg"])).toEqual(["https://b/2.jpg"]);
+    expect(linksToTry("https://x/0", Array.from({ length: 12 }, (_, i) => `https://s${i}/p.jpg`))).toHaveLength(8);
+  });
+  it("says why each site failed, by site", async () => {
+    const { whyNone } = await import("./mcp/label-photos");
+    expect(whyNone([{ link: "https://shop.example/p/1", reason: "blocked" }, { link: "not a link", reason: "bad" }])).toBe("shop.example: blocked; not a link: bad");
+  });
+});
