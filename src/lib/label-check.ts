@@ -5,9 +5,11 @@
 // same for every AI the user connects. Without a key there is no check.
 
 import sharp from "sharp";
+import type { LabelBox } from "./label-image";
 
 export type WineName = { winery: string; name: string };
-export type Verdict = { ok: true } | { ok: false; reason: string };
+/** On a pass, where the front label is in the photo (thousandths), when the model gave a usable box. */
+export type Verdict = { ok: true; box?: LabelBox } | { ok: false; reason: string };
 
 const MODEL = process.env.LABEL_CHECK_MODEL || "gemini-flash-lite-latest";
 const KINDS = ["front_label", "other_wine", "back_label", "not_a_label"] as const;
@@ -20,25 +22,48 @@ export function checkPrompt(wine: WineName): string {
     "Answer with kind: front_label if the front label of this wine is clearly visible and readable (any vintage is fine; a whole bottle is fine if its label is readable); " +
     "other_wine if it is a front label but of another wine or another winery; back_label if it is the back label (mostly small text); " +
     "not_a_label for anything else (a logo or emblem alone, a capsule, bare glass, a box, a person, a phone, a screenshot, a banner, several different wines). " +
-    "In shows, say in a few English words what the photo shows."
+    "In shows, say in a few English words what the photo shows. " +
+    "In box_2d, give the front label's box as [ymin, xmin, ymax, xmax] in thousandths of the image (0–1000): the whole label from its top edge to its bottom edge, without the bottle's glass, shoulder, capsule or the background."
   );
+}
+
+/**
+ * The model's [ymin, xmin, ymax, xmax] (0–1000) as a label box, a little
+ * wider so no edge of the label is lost; undefined when it is not a real box
+ * or covers nearly the whole photo (then there is nothing to cut).
+ */
+export function boxFrom2d(value: unknown): LabelBox | undefined {
+  if (!Array.isArray(value) || value.length !== 4 || !value.every((n) => typeof n === "number" && Number.isFinite(n))) return undefined;
+  const [ymin, xmin, ymax, xmax] = value as number[];
+  const pad = 15;
+  const box = {
+    left: Math.max(0, xmin - pad),
+    top: Math.max(0, ymin - pad),
+    right: Math.min(1000, xmax + pad),
+    bottom: Math.min(1000, ymax + pad),
+  };
+  if (box.right - box.left < 200 || box.bottom - box.top < 200) return undefined;
+  if (box.left <= 20 && box.top <= 20 && box.right >= 980 && box.bottom >= 980) return undefined;
+  return box;
 }
 
 /** The model's answer as a verdict; an answer that cannot be read is not a pass. */
 export function verdictFrom(raw: string): Verdict {
   let kind: Kind | undefined;
   let shows = "";
+  let box: LabelBox | undefined;
   try {
-    const parsed = JSON.parse(raw) as { kind?: string; shows?: string };
+    const parsed = JSON.parse(raw) as { kind?: string; shows?: string; box_2d?: unknown };
     kind = KINDS.find((k) => k === parsed.kind);
     shows = typeof parsed.shows === "string" ? parsed.shows.slice(0, 120) : "";
+    box = boxFrom2d(parsed.box_2d);
   } catch {
     kind = undefined;
   }
   const seen = shows ? ` (it shows: ${shows})` : "";
   switch (kind) {
     case "front_label":
-      return { ok: true };
+      return box ? { ok: true, box } : { ok: true };
     case "other_wine":
       return { ok: false, reason: `the photo is of another wine${seen}: find a photo of this wine` };
     case "back_label":
@@ -66,7 +91,11 @@ export async function checkLabel(webp: Buffer, wine: WineName): Promise<Verdict>
       responseMimeType: "application/json",
       responseSchema: {
         type: "OBJECT",
-        properties: { kind: { type: "STRING", enum: [...KINDS] }, shows: { type: "STRING" } },
+        properties: {
+          kind: { type: "STRING", enum: [...KINDS] },
+          shows: { type: "STRING" },
+          box_2d: { type: "ARRAY", items: { type: "INTEGER" } },
+        },
         required: ["kind", "shows"],
       },
     },
