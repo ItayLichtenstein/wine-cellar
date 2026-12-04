@@ -16,7 +16,7 @@ import { criticSummary } from "@/lib/wine-extra";
  */
 export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: SharedBottle; showPrice: boolean; onClose: () => void }) {
   const t = useT();
-  const panel = useDragToClose<HTMLDivElement>(onClose);
+  const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -38,14 +38,14 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={onClose}>
+    <div className="backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={dismiss}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={t.bottle.sheet}
         onClick={(e) => e.stopPropagation()}
-        className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
+        className="sheet-up sheet-gentle flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-8 shadow-2xl"
       >
         <DragHandle />
         <header className="flex items-start gap-3">

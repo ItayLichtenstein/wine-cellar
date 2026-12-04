@@ -39,7 +39,7 @@ const GROUPS = [
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const t = useT();
-  const panel = useDragToClose<HTMLDivElement>(onClose, open);
+  const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose, open);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -64,8 +64,8 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
     <dialog
       ref={ref}
       onClose={onClose}
-      // A tap on the backdrop (the dialog element itself, outside the panel) closes it.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      // A tap on the backdrop (the dialog element itself, outside the panel) closes it, sliding down.
+      onClick={(e) => e.target === e.currentTarget && dismiss()}
       aria-label={t.more.title}
       // overflow-clip: while the sheet slides up from below, it sticks out of
       // the dialog, and Safari scrolled the dialog to show it: the sheet was

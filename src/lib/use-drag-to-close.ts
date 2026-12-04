@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { DRAG_START_PX, sheetOffset, shouldClose } from "./drag-to-close";
 
 /**
  * Lets a bottom sheet be pulled down to close, like in any phone app.
  * The drag starts only when the sheet is scrolled to the top, so scrolling
  * the card's content still works. A short pull springs back.
- * Returns a ref for the sheet's panel (the element that scrolls).
+ * Returns a ref for the sheet's panel (the element that scrolls), and
+ * dismiss(): the sheet slides down and its dark backdrop (the panel's parent)
+ * fades out, then onClose runs. For a tap on the backdrop, so closing is as
+ * gradual as opening.
  */
 export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabled = true) {
   const ref = useRef<T>(null);
@@ -15,6 +18,18 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
+
+  const dismiss = useCallback(() => {
+    const panel = ref.current;
+    const backdrop = panel?.parentElement;
+    if (backdrop?.classList.contains("sheet-closing")) return; // already on its way down
+    if (!panel || !backdrop || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      close.current();
+      return;
+    }
+    slideDown(panel);
+    setTimeout(() => close.current(), CLOSE_MS);
+  }, []);
 
   useEffect(() => {
     const panel = ref.current;
@@ -66,7 +81,7 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
       if (!dragging) return;
       tracking = dragging = false;
       if (shouldClose(distance, e.timeStamp - startTime)) {
-        setOffset(panel.offsetHeight, true);
+        slideDown(panel, 180);
         setTimeout(() => close.current(), 180);
       } else {
         setOffset(0, true);
@@ -82,6 +97,7 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
       // A sheet that stays mounted (the "More" dialog) must open in place next time.
       panel.style.transform = "";
       panel.style.transition = "";
+      panel.parentElement?.classList.remove("sheet-closing");
       panel.removeEventListener("touchstart", onStart);
       panel.removeEventListener("touchmove", onMove);
       panel.removeEventListener("touchend", onEnd);
@@ -89,5 +105,15 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
     };
   }, [enabled]);
 
-  return ref;
+  return { ref, dismiss };
+}
+
+/** How long closing takes: shorter than opening (500ms), as in phone apps, but still seen. */
+const CLOSE_MS = 300;
+
+/** Slides the panel below the screen and fades its backdrop (CSS: .sheet-closing). */
+function slideDown(panel: HTMLElement, ms = CLOSE_MS) {
+  panel.style.transition = `transform ${ms}ms cubic-bezier(0.4, 0, 1, 1)`;
+  panel.style.transform = `translateY(${panel.offsetHeight}px)`;
+  panel.parentElement?.classList.add("sheet-closing");
 }

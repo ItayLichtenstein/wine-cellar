@@ -119,3 +119,66 @@ test("pulling the card down claims the gesture from the first move, and a long p
   expect(result.firstMoveClaimed, "the first small move must be claimed, or iPhone turns the pull into a scroll").toBe(true);
   await expect(card).toBeHidden();
 });
+
+// Where a sheet's panel is drawn, frame by frame, from the next touch on:
+// the panel is the open dialog's first child (More) or the dialog itself (a bottle's card).
+async function watchPanel(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { frames: { top: number; t: number; seen: boolean }[] };
+    w.frames = [];
+    document.addEventListener("touchstart", () => {
+      const t0 = performance.now();
+      const tick = () => {
+        const d = [...document.querySelectorAll("dialog")].find((x) => x.open)?.firstElementChild ?? document.querySelector('[role="dialog"]');
+        w.frames.push({ top: d ? d.getBoundingClientRect().top : NaN, t: performance.now() - t0, seen: !!d });
+        if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, { capture: true, once: true });
+  });
+}
+const framesOf = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => (window as unknown as { frames: { top: number; t: number; seen: boolean }[] }).frames);
+
+test("a bottle's card rises gradually, like More", async ({ page }) => {
+  await signIn(page, "he", "friend");
+  await watchPanel(page);
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  await page.waitForTimeout(1700);
+  const frames = (await framesOf(page)).filter((f) => f.seen);
+  expect(frames.length).toBeGreaterThan(3);
+  const final = frames.at(-1)!.top;
+  // From its first frame on screen (the card waits for its data first).
+  const t0 = frames[0].t;
+  const arrived = frames.find((f) => f.top <= final + 2)!;
+  expect(arrived.t - t0, "the card is still rising 300ms after it appears").toBeGreaterThan(300);
+});
+
+for (const which of ["card", "more"] as const) {
+  test(`a tap above the ${which === "card" ? "bottle's card" : "More sheet"} slides it down, not away at once`, async ({ page }) => {
+    await signIn(page, "en", "friend");
+    if (which === "card") await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+    else await page.locator('nav button[aria-haspopup="dialog"]').tap();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(800);
+    await watchPanel(page);
+    await page.touchscreen.tap(page.viewportSize()!.width / 2, 15);
+    await expect(sheet).toBeHidden();
+    const frames = await framesOf(page);
+    const start = frames[0].top;
+    // Still on screen a little after the tap, lower than it was: on its way down.
+    const moving = frames.filter((f) => f.seen && f.t > 60 && f.top > start + 5);
+    expect(moving.length, "the sheet is seen sliding down").toBeGreaterThan(0);
+    expect(frames.filter((f) => f.seen).at(-1)!.t, "it takes a moment to go").toBeGreaterThan(150);
+    // "More" stays on the page: opened again, it comes back up to its place, backdrop and all.
+    if (which === "more") {
+      await page.locator('nav button[aria-haspopup="dialog"]').tap();
+      await expect(sheet).toBeVisible();
+      await page.waitForTimeout(800);
+      const box = (await sheet.locator("> div").first().boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+      expect(await sheet.evaluate((d) => d.classList.contains("sheet-closing"))).toBe(false);
+    }
+  });
+}
