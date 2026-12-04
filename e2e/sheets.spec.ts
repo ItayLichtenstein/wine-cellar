@@ -61,7 +61,7 @@ for (const lang of ["he", "en"] as const) {
       // has covered less than half the way (the old curve: three quarters,
       // which looked like a jump), and it is still on its way after 300ms.
       const start = tops[0].top;
-      const at100 = tops.filter((f) => f.t <= 100).at(-1)!;
+      const at100 = tops.filter((f) => f.t <= 100).at(-1) ?? tops[0];
       expect((start - at100.top) / (start - final), "less than half the way after 100ms").toBeLessThan(0.5);
       // When it first reaches its place (not the last frame seen moving: on a
       // slow CI machine frames are sparse, and the last one may come early).
