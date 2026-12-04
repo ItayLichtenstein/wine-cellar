@@ -1007,7 +1007,7 @@ export function registerMoreTools(
         "Gives wines already in the cellar a label photo from a direct image link or a web page (a shop or the winery), or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
         "Send several links per wine (image_url and more_links, each from a different site): the server tries them in order and saves the first one that works and is this wine's front label, so most wines are done in one call. compare_label_photos lets you look first when you are unsure. " +
         "image_match says how well the photo matches the wine. " +
-        "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
+        "A shop's normal product photo is big enough, even to replace a photo (the label 320px wide or more is always enough), and a shop thumbnail link is fine (the server tries its full-size version first). " +
         IMAGE_LINKS + " Otherwise the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
         `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
         ONE_CALL,

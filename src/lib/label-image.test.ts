@@ -107,7 +107,8 @@ describe("tooSmall", () => {
   });
   it("accepts a replacement only when it is clearly sharper than the current photo", () => {
     expect(tooSmall(240, 180)).toBeNull();
-    expect(tooSmall(200, 180)).toContain("sharper than the current 180px");
+    expect(tooSmall(200, 180)).toContain("at least 225px");
+    expect(tooSmall(200, 180)).not.toContain("current");
     expect(tooSmall(300, 300)).toContain("at least 320px");
   });
 });

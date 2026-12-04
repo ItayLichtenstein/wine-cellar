@@ -7,7 +7,8 @@ import { signIn } from "./helpers";
 test("the label photo can be cut again by hand, and the card stays open", async ({ page }) => {
   await signIn(page, "en", "friend");
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
-  const card = page.getByRole("dialog");
+  // By name: while the editor is open there are two dialogs.
+  const card = page.getByRole("dialog", { name: "Bottle details" });
   await expect(card).toBeVisible();
 
   // A photo for the bottle: dark above (the shoulder), light below (the label).
@@ -15,13 +16,15 @@ test("the label photo can be cut again by hand, and the card stays open", async 
     .composite([{ input: await sharp({ create: { width: 600, height: 300, channels: 3, background: "#201010" } }).png().toBuffer(), top: 0, left: 0 }])
     .png()
     .toBuffer();
+  const label = card.getByRole("img", { name: "Wine label" });
+  const old = (await label.count()) ? await label.getAttribute("src") : null;
   await card.locator('input[type="file"]').setInputFiles({ name: "label.png", mimeType: "image/png", buffer: photo });
-  await expect(card.getByRole("button", { name: "Edit the photo" })).toBeVisible({ timeout: 15_000 });
-  const before = await card.getByRole("img", { name: "Wine label" }).getAttribute("src");
-
-  await card.getByRole("button", { name: "Edit the photo" }).click();
+  // A new photo opens in the editor at once, before it is saved: the user picks the label first.
   const editor = page.getByRole("dialog", { name: "Edit the photo" });
-  await expect(editor).toBeVisible();
+  await expect(editor).toBeVisible({ timeout: 15_000 });
+  // Nothing is saved yet: the card still shows what it had.
+  if (old) await expect(label).toHaveAttribute("src", old);
+  else await expect(label).toHaveCount(0);
 
   // Drag the top-left corner down past the dark part.
   const grip = editor.locator('[data-grip="tl"]');
@@ -37,8 +40,10 @@ test("the label photo can be cut again by hand, and the card stays open", async 
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(editor).toBeHidden({ timeout: 15_000 });
   await expect(card).toBeVisible();
-  // The card shows the new, cut photo.
-  await expect.poll(async () => card.getByRole("img", { name: "Wine label" }).getAttribute("src"), { timeout: 15_000 }).not.toBe(before);
+  // The card shows the photo, saved with the chosen frame.
+  await expect(card.getByRole("img", { name: "Wine label" })).toBeVisible({ timeout: 15_000 });
+  const before = await card.getByRole("img", { name: "Wine label" }).getAttribute("src");
+  expect(before).toMatch(/-f\d+-\d+-\d+-\d+\.(webp|jpg)/);
 
   // Editing again opens the whole original with the frame on the cut, so the cut can grow back.
   await card.getByRole("button", { name: "Edit the photo" }).click();
@@ -54,17 +59,35 @@ test("the label photo can be cut again by hand, and the card stays open", async 
   expect((await editor.locator("[data-frame]").boundingBox())!.y).toBeLessThan(again.y + again.height * 0.1);
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(editor).toBeHidden({ timeout: 15_000 });
+  await expect.poll(async () => card.getByRole("img", { name: "Wine label" }).getAttribute("src"), { timeout: 15_000 }).not.toBe(before);
+});
+
+test("cancelling the editor of a new photo saves nothing", async ({ page }) => {
+  await signIn(page, "he", "friend");
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).nth(1).tap();
+  const card = page.getByRole("dialog", { name: "פרטי בקבוק" });
+  await expect(card).toBeVisible();
+  const had = await card.getByRole("img", { name: "תווית היין" }).count();
+  const photo = await sharp({ create: { width: 400, height: 600, channels: 3, background: "#e8e0d0" } }).png().toBuffer();
+  await card.locator('input[type="file"]').setInputFiles({ name: "label.png", mimeType: "image/png", buffer: photo });
+  const editor = page.getByRole("dialog", { name: "עריכת התמונה" });
+  await expect(editor).toBeVisible({ timeout: 15_000 });
+  await editor.getByRole("button", { name: "ביטול" }).click();
+  await expect(editor).toBeHidden();
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("img", { name: "תווית היין" })).toHaveCount(had);
 });
 
 test("Escape closes the photo editor but not the card", async ({ page }) => {
   await signIn(page, "he", "friend");
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
-  const card = page.getByRole("dialog");
+  const card = page.getByRole("dialog", { name: "פרטי בקבוק" });
   const edit = card.getByRole("button", { name: "עריכת התמונה" });
   // The bottle has a photo from the test above only when it ran first: add one if needed.
   if (!(await edit.isVisible())) {
     const photo = await sharp({ create: { width: 400, height: 600, channels: 3, background: "#e8e0d0" } }).png().toBuffer();
     await card.locator('input[type="file"]').setInputFiles({ name: "label.png", mimeType: "image/png", buffer: photo });
+    await page.getByRole("dialog", { name: "עריכת התמונה" }).getByRole("button", { name: "שמירה" }).click();
   }
   await edit.click({ timeout: 15_000 });
   const editor = page.getByRole("dialog", { name: "עריכת התמונה" });
