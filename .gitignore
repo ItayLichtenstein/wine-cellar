@@ -46,3 +46,4 @@ CLAUDE.local.md
 /test-results/
 /playwright-report/
 ai-eval-*.json
+label-eval-out/

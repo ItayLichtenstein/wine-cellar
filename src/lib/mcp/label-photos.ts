@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
-import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, serverThumb, type WebImage } from "../web-image";
+import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
@@ -236,4 +236,44 @@ export async function findSmallLabels(
     small.push(...batch.filter((b) => b !== null));
   }
   return small;
+}
+
+/** What the AI looks for when it picks among the options of compare_label_photos. */
+export const PICK_OPTION =
+  "Each working option is shown as the app will save it: the photo on the bottle card, and on its right how it looks in the fridge. " +
+  "Pick, for each wine, the option that shows this wine's front label (read the name; read the vintage if you can), upright, not cut off, and readable in the fridge view. " +
+  "Save your pick with set_label_photo and that option's link: it saves exactly what you see here. Set image_match honestly (another vintage on the label = other_vintage). " +
+  "If no option fits a wine, find other links and compare again (when shops block downloads, the winery's own site or another shop often works); never save an option you would not show the user.";
+
+export type LabelOption = { link: string; ok: true; width: number; jpeg: string } | { link: string; ok: false; reason: string };
+
+/** Fetches each link as set_label_photo would save it, without saving anything, for the AI to compare. */
+export async function labelOptions(links: string[], currentWidth: number | null): Promise<LabelOption[]> {
+  return Promise.all(
+    links.map(async (raw): Promise<LabelOption> => {
+      const link = raw.trim();
+      const img = await fetchLabelImage(link, currentWidth);
+      if (!img.ok) return { link, ok: false, reason: img.reason };
+      const jpeg = await optionPreview(img.webp);
+      return jpeg ? { link, ok: true, width: img.width, jpeg } : { link, ok: false, reason: "the photo could not be drawn" };
+    }),
+  );
+}
+
+/** The reply of compare_label_photos: a line per option, and the working ones as images after the text. */
+export function formatOptions(wines: { who: string; options: LabelOption[] }[]) {
+  const lines: string[] = [];
+  const shown: ShownLabel[] = [];
+  for (const w of wines) {
+    const working = w.options.filter((o) => o.ok).length;
+    lines.push(`${w.who}: ${working} of ${w.options.length} option(s) work.`);
+    w.options.forEach((o, i) => {
+      const n = `option ${i + 1} (${o.link})`;
+      if (o.ok) {
+        lines.push(`- ${n}: works, label ${o.width}px wide – see "${w.who} – option ${i + 1}" below.`);
+        shown.push({ who: `${w.who} – option ${i + 1}`, jpeg: o.jpeg });
+      } else lines.push(`- ${n}: does not work – ${o.reason}.`);
+    });
+  }
+  return { lines, shown };
 }

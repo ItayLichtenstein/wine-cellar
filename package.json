@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
+    "label-eval": "node node_modules/jiti/lib/jiti-cli.mjs scripts/label-eval/run.ts",
     "ai-eval": "JITI_ALIAS=\"{\\\"@/\\\":\\\"$PWD/src/\\\"}\" node --env-file=.env.local node_modules/jiti/lib/jiti-cli.mjs scripts/ai-eval/run.ts"
   },
   "dependencies": {

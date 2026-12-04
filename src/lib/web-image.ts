@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, boxRect, labelWindow, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, tooSmall, type LabelBox } from "./label-image";
+import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, tooSmall, type LabelBox } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -159,38 +159,53 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
       fallback = null;
       continue;
     }
-    try {
-      // Decoding proves it is really an image of an allowed kind; re-encoding
-      // drops all metadata (EXIF), like photos taken in the app.
-      const meta = await sharp(got.body, { limitInputPixels: 40_000_000 }).metadata();
-      if (!["jpeg", "png", "webp"].includes(meta.format ?? "")) return { ok: false, reason: "not a JPEG/PNG/WebP image" };
-      const graphic = notAPhoto(meta.width ?? 0, meta.height ?? 0, await colorCount(got.body));
-      if (graphic) return { ok: false, reason: graphic };
-      // A shop photo of the whole bottle: trim the plain background, then
-      // keep only the label (see labelWindow).
-      const upright = await sharp(got.body, { limitInputPixels: 40_000_000 }).rotate().flatten({ background: "#ffffff" }).toBuffer({ resolveWithObject: true });
-      const trimmed = (await sharp(upright.data).trim({ threshold: 20 }).toBuffer({ resolveWithObject: true }).catch(() => null)) ?? upright;
-      // A shadow beside the bottle survives the trim: keep only the bottle's own columns.
-      const grey = await sharp(trimmed.data).greyscale().raw().toBuffer({ resolveWithObject: true });
-      const cols = bottleColumns(grey.data, grey.info.width, grey.info.height);
-      const base = cols
-        ? await sharp(trimmed.data).extract({ left: cols.left, top: 0, width: cols.width, height: trimmed.info.height }).toBuffer({ resolveWithObject: true })
-        : trimmed;
-      const baseGrey = await sharp(base.data).greyscale().raw().toBuffer({ resolveWithObject: true });
-      const window = labelWindow(base.info.width, base.info.height, baseGrey.data);
-      const width = window ? window.width : base.info.width;
-      const small = tooSmall(width, currentWidth);
-      if (small) return { ok: false, reason: small };
-      const webp = await (window ? sharp(base.data).extract(window) : sharp(base.data))
-        .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
-        .webp({ quality: 82 })
-        .toBuffer();
-      return { ok: true, webp, width };
-    } catch {
-      return { ok: false, reason: "the file is not a readable image" };
-    }
+    return processImage(got.body, currentWidth);
   }
   return { ok: false, reason: "too many redirects" };
+}
+
+/**
+ * Turns a downloaded image into the label photo the app stores: proves it is
+ * an image, stands a lying bottle up, trims the background, cuts the label
+ * out of a whole-bottle photo, and re-encodes it without metadata.
+ */
+export async function processImage(body: Buffer, currentWidth: number | null = null): Promise<WebImage> {
+  try {
+    // Decoding proves it is really an image of an allowed kind; re-encoding
+    // drops all metadata (EXIF), like photos taken in the app.
+    const meta = await sharp(body, { limitInputPixels: 40_000_000 }).metadata();
+    if (!["jpeg", "png", "webp"].includes(meta.format ?? "")) return { ok: false, reason: "not a JPEG/PNG/WebP image" };
+    const graphic = notAPhoto(meta.width ?? 0, meta.height ?? 0, await colorCount(body));
+    if (graphic) return { ok: false, reason: graphic };
+    // A shop photo of the whole bottle: trim the plain background, then
+    // keep only the label (see labelWindow).
+    const upright = await sharp(body, { limitInputPixels: 40_000_000 }).rotate().flatten({ background: "#ffffff" }).toBuffer({ resolveWithObject: true });
+    const cut = (await sharp(upright.data).trim({ threshold: 20 }).toBuffer({ resolveWithObject: true }).catch(() => null)) ?? upright;
+    // A bottle lying on its side (some shops show it so): stand it up, neck on top.
+    const cutGrey = await sharp(cut.data).greyscale().raw().toBuffer({ resolveWithObject: true });
+    // The trim took its background from the top-left pixel: the same one tells the bottle from the background.
+    const bg = (await sharp(upright.data).extract({ left: 0, top: 0, width: 1, height: 1 }).greyscale().raw().toBuffer())[0];
+    const turn = lyingTurn(cutGrey.data, cutGrey.info.width, cutGrey.info.height, bg);
+    const trimmed = turn ? await sharp(cut.data).rotate(turn).toBuffer({ resolveWithObject: true }) : cut;
+    // A shadow beside the bottle survives the trim: keep only the bottle's own columns.
+    const grey = await sharp(trimmed.data).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const cols = bottleColumns(grey.data, grey.info.width, grey.info.height);
+    const base = cols
+      ? await sharp(trimmed.data).extract({ left: cols.left, top: 0, width: cols.width, height: trimmed.info.height }).toBuffer({ resolveWithObject: true })
+      : trimmed;
+    const baseGrey = await sharp(base.data).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const window = labelWindow(base.info.width, base.info.height, baseGrey.data);
+    const width = window ? window.width : base.info.width;
+    const small = tooSmall(width, currentWidth);
+    if (small) return { ok: false, reason: small };
+    const webp = await (window ? sharp(base.data).extract(window) : sharp(base.data))
+      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+    return { ok: true, webp, width };
+  } catch {
+    return { ok: false, reason: "the file is not a readable image" };
+  }
 }
 
 /** Sites whose terms forbid automatic downloads: their links are refused. */
@@ -298,3 +313,28 @@ async function fridgeBox(image: Buffer): Promise<Sharp | null> {
     return null;
   }
 }
+
+/**
+ * One option of a label photo for the AI to look at (compare_label_photos):
+ * the photo as the bottle card shows it, and beside it the fridge thumbnail,
+ * as one small JPEG (base64). Null if it cannot be drawn.
+ */
+export async function optionPreview(image: Buffer): Promise<string | null> {
+  try {
+    const H = 240;
+    const card = await sharp(image).resize({ height: H, width: 360, fit: "inside" }).png().toBuffer({ resolveWithObject: true });
+    const fridge = await sharp(image).rotate().resize(THUMB.width, THUMB.height, { fit: "cover" }).resize({ height: H }).png().toBuffer({ resolveWithObject: true });
+    const gap = 12;
+    const jpeg = await sharp({ create: { width: card.info.width + gap + fridge.info.width, height: H, channels: 3, background: "#ffffff" } })
+      .composite([
+        { input: card.data, left: 0, top: Math.round((H - card.info.height) / 2) },
+        { input: fridge.data, left: card.info.width + gap, top: 0 },
+      ])
+      .jpeg({ quality: 70 })
+      .toBuffer();
+    return jpeg.toString("base64");
+  } catch {
+    return null;
+  }
+}
+

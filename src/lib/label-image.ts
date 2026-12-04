@@ -16,15 +16,24 @@ export const MIN_LABEL_WIDTH = 320;
 export const BETTER_BY = 1.25;
 
 /**
+ * The narrowest label accepted for a wine with no photo yet. Most shops show
+ * the whole bottle, so its label is only 200–300px wide: measured on real
+ * shop links (scripts/label-eval), a 230px label cut from such a photo reads
+ * well on the card and in the fridge, and refusing it left most wines with
+ * no photo at all while the AI kept looking.
+ */
+export const MIN_FIRST_LABEL_WIDTH = 200;
+
+/**
  * Why a label of this width is refused, or null when it is good enough.
- * `current` is the width of the photo it replaces: a web photo that is
- * clearly sharper than that one is better than giving up (most imported
- * photos are only ~180px, and many shops have nothing at 320px).
+ * `current` is the width of the photo it replaces: a replacement must be
+ * clearly sharper than that one (or MIN_LABEL_WIDTH wide).
  */
 export function tooSmall(width: number, current: number | null = null): string | null {
   if (width >= MIN_LABEL_WIDTH) return null;
+  if (current === null && width >= MIN_FIRST_LABEL_WIDTH) return null;
   if (current !== null && width >= current * BETTER_BY) return null;
-  const need = current === null ? MIN_LABEL_WIDTH : Math.min(MIN_LABEL_WIDTH, Math.ceil(current * BETTER_BY));
+  const need = current === null ? MIN_FIRST_LABEL_WIDTH : Math.min(MIN_LABEL_WIDTH, Math.ceil(current * BETTER_BY));
   return `the photo is too small: the label in it is only ${width}px wide, at least ${need}px is needed${current === null ? " to look sharp" : ` to be sharper than the current ${current}px photo`}. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, or the winery's own site)`;
 }
 
@@ -206,6 +215,41 @@ export function labelBand(grey: Uint8Array, width: number, height: number): { st
     gap = 0;
   }
   return best.length >= height * 0.08 ? best : null;
+}
+
+/**
+ * How to turn a photo of a bottle lying on its side so it stands, neck up
+ * (degrees clockwise, for sharp's rotate), or null when it is not one.
+ * `grey`: the photo trimmed of its plain background, one byte per pixel. A
+ * lying bottle is much wider than tall, and the neck end is far thinner than
+ * the body; a wide label photo has no thin end, so it is left as it is.
+ * `bg`: the background's grey before the trim (the trimmed photo's corners
+ * may be the bottle itself).
+ */
+export function lyingTurn(grey: Uint8Array, width: number, height: number, bg = 255): 90 | 270 | null {
+  if (width < 20 || height < 10 || width < height * 1.8) return null;
+  // How much of each column's height the bottle spans: from its first to its
+  // last pixel unlike the background (a white label inside still counts).
+  const fill = Array.from({ length: width }, (_, x) => {
+    let first = -1, last = -1;
+    for (let y = 0; y < height; y++) {
+      if (Math.abs(grey[y * width + x] - bg) <= 40) continue;
+      if (first < 0) first = y;
+      last = y;
+    }
+    return first < 0 ? 0 : (last - first + 1) / height;
+  });
+  const mean = (a: number, b: number) => {
+    const part = fill.slice(Math.floor(a * width), Math.max(Math.floor(a * width) + 1, Math.floor(b * width)));
+    return part.reduce((s, v) => s + v, 0) / part.length;
+  };
+  const left = mean(0.02, 0.15);
+  const right = mean(0.85, 0.98);
+  const body = mean(0.3, 0.7);
+  if (body < 0.5) return null;
+  if (right < body * 0.6 && left > body * 0.8) return 270; // neck on the right: turn it up
+  if (left < body * 0.6 && right > body * 0.8) return 90; // neck on the left
+  return null;
 }
 
 /**
