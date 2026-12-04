@@ -39,7 +39,8 @@ describe("what the AI tells the user", () => {
     expect(t).toContain("searching again later may help");
     expect(t).toContain("searching again will not help");
     expect(t).toContain("https://app.example/labels");
-    expect(t).toContain("Never the technical side");
+    expect(t).toContain("never the technical side");
+    expect(t).toContain("which wines got a photo and which did not");
   });
 });
 
@@ -104,9 +105,13 @@ describe("the AI keeps searching", () => {
     const { keepGoing } = await import("./mcp/label-photos");
     expect(keepGoing(0)).toBe("");
     expect(keepGoing(3)).toContain("3 wine(s) are not saved yet");
-    expect(keepGoing(3)).toContain("do not ask them yet");
+    expect(keepGoing(3)).toContain("Do not answer or ask the user yet");
   });
   it("says to search again before answering", async () => {
-    expect(tellUser("https://x")).toContain("up to 3 rounds, before you answer the user");
+    expect(tellUser("https://x")).toContain("only after searching");
+    const { SEARCH_RULES } = await import("./mcp/label-photos");
+    expect(SEARCH_RULES).toContain("up to 3 rounds, before you answer or ask the user");
+    expect(SEARCH_RULES).toContain("several different sites in one call");
+    expect(SEARCH_RULES).toContain("do not send that site again");
   });
 });

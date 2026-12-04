@@ -3,7 +3,7 @@
 // AI the user lets make changes; a label photo too; one that only suggests is told so, and the
 // user makes the change on the site. Every change can be undone on /ai.
 
-import { DRINK_WINDOW_SOURCES, IMAGE_LINKS, LABEL_SOURCES } from "../drink-window-sources";
+import { DRINK_WINDOW_SOURCES, IMAGE_LINKS } from "../drink-window-sources";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
@@ -31,6 +31,7 @@ import {
   matchFrom,
   refusedAsSmall,
   SEARCH_RULES,
+  notSavedLine,
   linksToTry,
   whyNone,
   keepGoing,
@@ -941,7 +942,6 @@ export function registerMoreTools(
           "If they want the web photos: a photo only has to be clearly sharper than the current one (about 25% wider), not perfect, so a shop's normal product photo is usually enough. " +
             "Shop thumbnails are fine to send: the server tries the full-size version of the same photo first. " +
             "If the user allowed another vintage, use it (image_match: other_vintage) rather than skipping the wine. " +
-            "When a site blocks downloads of its page, send the photo's own link (the image file) instead, or move to another site. " +
             SEARCH_RULES + " " +
             "Work through the whole list in batches of about 6 wines (one compare_label_photos call, then one set_label_photo call), and keep going batch after batch without asking, until every wine is done or you truly found nothing for it. " +
             "If you must stop (a limit on your side), say how many are left and that the user can just write \"continue\"; this tool lists only the ones still small.",
@@ -1006,13 +1006,14 @@ export function registerMoreTools(
     {
       title: "Add or replace label photos",
       description:
-        "Gives wines already in the cellar a label photo from a direct image link or a web page (a shop or the winery), or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
-        "Send several links per wine (image_url and more_links, each from a different site): the server tries them in order and saves the first one that works and is this wine's front label, so most wines are done in one call. compare_label_photos lets you look first when you are unsure. " +
+        "Gives wines already in the cellar a label photo, or replaces the one they have. It shows at once, and the user can undo it on the site. " +
+        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works and shows this wine's front label. " +
         SEARCH_RULES + " " +
-        "image_match says how well the photo matches the wine. " +
-        "A shop's normal product photo is big enough, even to replace a photo (the label 320px wide or more is always enough), and a shop thumbnail link is fine (the server tries its full-size version first). " +
-        IMAGE_LINKS + " Otherwise the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
-        `Photos the user sends in the chat cannot be passed on: those are taken on ${labelsPage(siteUrl)}. Available when the user lets the AI make changes; otherwise the reply says so. ` +
+        "Good links: the image file itself (sites rarely block their photos), else the wine's page at a shop or the winery – Israeli shops first, then the winery and foreign shops. " +
+        "Not Vivino (refused), and never a home page, an article or a social post (their image is a logo or a marketing photo). A shop's normal product photo is big enough, a thumbnail link too. " +
+        "When the user asks to replace a photo, they found it bad even if it is sharp (a home snapshot, an angle, a busy background): look for a clean shop or winery photo, do not argue. " +
+        "compare_label_photos lets you look first when unsure. " +
+        `Photos sent in the chat cannot be passed on: the user takes those at ${labelsPage(siteUrl)}. Needs the user's OK for changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -1029,7 +1030,7 @@ export function registerMoreTools(
                 .array(z.string())
                 .optional()
                 .describe(
-                  `More links to the same wine's photo, each from a different site (up to ${MAX_LINKS} in all with image_url): many sites block downloads, so the server tries them in order and saves the first that works and shows this wine's front label. Always send several.`,
+                  `More links to the same wine's photo, each from a different site (up to ${MAX_LINKS} in all with image_url). Always send several.`,
                 ),
               image_match: imageMatchSchema,
               label_box: z
@@ -1148,9 +1149,7 @@ export function registerMoreTools(
         console.log(`label photo: ${saved?.ok ? "saved" : "none"} after ${failed.length + (saved?.ok ? 1 : 0)} of ${links.length} link(s)${failed.length ? ` – ${whyNone(failed).slice(0, 400)}` : ""}`);
         if (!saved || !saved.ok) {
           unsaved++;
-          lines.push(
-            `${name}: label image NOT saved – none of the ${links.length} link(s) worked (${whyNone(failed)}). Find other links from other sites (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
-          );
+          lines.push(notSavedLine(name, failed));
           continue;
         }
         if (!(await put(saved))) {

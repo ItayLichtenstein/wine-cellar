@@ -55,12 +55,11 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         // Label photos: what is possible and what to tell the user.
         "When adding bottles, ask once whether they also want label photos from the web (you find them, which takes a little longer) or prefer to take the photos themselves in the app later; do as they say.",
         "Label photos: photos the user sends you in the chat cannot be saved to the app (the chat does not pass files to tools), so never promise that.",
-        LABEL_SOURCES,
-        "Instead, for each wine find its page at a shop or the winery (or a direct image link) and pass it as image_url, with image_match saying honestly",
-        "whether it is this exact wine and vintage, another vintage, or only similar. When it is not exact, tell the user plainly what you used",
-        "(e.g. \"I only found the 2022 label, not the 2021\") and that they can keep it or replace it with their own photo on the bottle's card in the app",
-        `or at ${siteUrl}/labels (every wine without a photo, and the web photos, in one place). Wines already in the cellar get a photo with set_label_photo.`,
-        "Never say a photo was added unless the tool reply says \"label image saved\" for it; if it says NOT saved, tell the user why.",
+        `Wines get a photo from the web with set_label_photo (its description says how to search); the user can also take photos at ${siteUrl}/labels.`,
+        "When a photo is not this exact wine and vintage, say so plainly (e.g. \"I only found the 2022 label\").",
+        // Honesty about what the tools did (Gemini said "both photos updated" when one was, and "I searched again" without a call, 4 Dec 2026).
+        "Report only what the tool replies show: something was saved, added or changed only if the reply says so, and you tried again only if you called again.",
+        "If the user asks you to try again, call the tool again; never answer from memory instead.",
         // Reading.
         "Bottles vs wines: a wine (winery + name) can have several vintages and several bottles of each. \"How many bottles\" means bottles (count the ×N), not wines or lines; when it helps, say both (e.g. 13 bottles of 9 wines).",
         "Use search_cellar to see what they have, wine_details for everything about one wine (including its label photo), what_to_drink for a recommendation, history for what they drank.",
@@ -291,7 +290,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
           const saved = await saveWebLabel(db, cellarId, draft, link, matchFrom(bottles[i].image_match));
           if (!saved.ok) {
-            imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${IMAGE_LINKS} ${LABEL_SOURCES}`);
+            imageNotes.push(`${label}: label image NOT saved – ${saved.reason}.`);
             return draft;
           }
           imageNotes.push(savedNote(label, matchFrom(bottles[i].image_match), siteUrl));
