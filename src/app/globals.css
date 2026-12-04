@@ -206,6 +206,13 @@ p, li {
   from { opacity: 0; }
 }
 dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-out; }
+/* The layer that holds a bottle card starts 1rem below the top of the
+   screen. Safari on iOS 26 paints the status bar in the colour of a fixed
+   layer that touches the top (solid burgundy, then solid dark: user's
+   videos, 4-5 Dec 2026); a layer that starts lower is not counted, so the
+   bar stays see-through and blurred as for the page. Those 16px sit under
+   the status bar, where nothing is tapped anyway. */
+.sheet-layer { position: fixed; inset: 1rem 0 0 0; }
 /* The bottle card's backdrop is a plain element, not a dialog's ::backdrop.
    The dimming is a layer of its own (::before), behind the card: fading the
    element itself faded the card inside it too (row 134). It is a gradient,

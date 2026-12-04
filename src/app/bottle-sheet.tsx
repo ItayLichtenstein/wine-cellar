@@ -67,7 +67,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
   return (
     // The screen dims only when the card starts rising, not while it waits for
     // its data: dimming first and the card a moment later felt slow (user, 4 Dec 2026).
-    <div className={`fixed inset-0 z-50 flex items-end justify-center ${open ? "sheet-backdrop" : ""}`} onClick={dismiss}>
+    <div className={`sheet-layer z-50 flex items-end justify-center ${open ? "sheet-backdrop" : ""}`} onClick={dismiss}>
       {open && (
         <div
           ref={panel}
