@@ -6,8 +6,8 @@
 
 import { z } from "zod";
 import type { Db } from "../fridges";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH, composeFrame, frameTag, originalOf } from "../label-image";
-import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, composeFrame, frameOf, frameTag } from "../label-image";
+import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
 import { checkLabel, type WineName } from "../label-check";
 
@@ -45,9 +45,9 @@ export async function saveWebLabel(db: Db, cellarId: string, wine: WineName, lin
  */
 export async function cropWebLabel(db: Db, cellarId: string, wine: WineName, current: string | null, link: string, match: ImageMatch, box: LabelBox): Promise<SavedLabel> {
   if (labelKind(current) !== "web") return { ok: false, reason: "only a photo an AI found on the web can be cropped (save one with set_label_photo first)" };
-  const { data } = await db.storage.from(LABEL_BUCKET).download(current!);
-  if (!data) return { ok: false, reason: "storage error" };
-  return storeLabel(db, cellarId, await checked(await cropToBox(Buffer.from(await data.arrayBuffer()), box), wine), link, match);
+  const shown = await storedLabel(db, current!);
+  if (!shown) return { ok: false, reason: "storage error" };
+  return storeLabel(db, cellarId, await checked(await cropToBox(shown, box), wine), link, match);
 }
 
 /** The photo only if the server's own look (checkLabel) finds this wine's front label in it. */
@@ -70,25 +70,35 @@ async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string,
   if (!img.ok) return { ok: false, reason: img.reason };
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
   const id = crypto.randomUUID();
-  let path = `${cellarId}/web-${id}.webp`;
-  // The uncut original beside it, so the user can widen the cut by hand; the
-  // photo's name then says where the cut sits. Without it, a plain name.
+  // The whole photo, once, named with the frame the app shows (the label):
+  // "Edit the photo" then only moves the frame, and a cut can grow back.
+  // Where storage does not take that name yet, the cut photo as before.
   if (img.original && img.frame) {
-    const tagged = `${cellarId}/web-${id}${frameTag(img.frame)}.webp`;
-    const { error: kept } = await db.storage.from(LABEL_BUCKET).upload(originalOf(tagged), img.original, { contentType: "image/webp" });
-    if (!kept) path = tagged;
+    const framed = `${cellarId}/web-${id}${frameTag(img.frame)}.webp`;
+    const { error: wholeError } = await db.storage.from(LABEL_BUCKET).upload(framed, img.original, { contentType: "image/webp", metadata: { source: link, match } });
+    if (!wholeError) {
+      const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
+      return { ok: true, path: framed, width: img.width, thumb, preview, fridge };
+    }
   }
+  const path = `${cellarId}/web-${id}.webp`;
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
   if (error) return { ok: false, reason: "storage error" };
   const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
   return { ok: true, path, width: img.width, thumb, preview, fridge };
 }
 
+/** A stored label photo as the app shows it: only the part its frame shows. */
+async function storedLabel(db: Db, path: string): Promise<Buffer | null> {
+  const { data } = await db.storage.from(LABEL_BUCKET).download(path);
+  return data ? framedPart(Buffer.from(await data.arrayBuffer()), frameOf(path)) : null;
+}
+
 /** The width of a stored label photo, or null if there is none or it cannot be read. */
 export async function storedLabelWidth(db: Db, path: string | null): Promise<number | null> {
   if (!path) return null;
-  const { data } = await db.storage.from(LABEL_BUCKET).download(path);
-  return data ? imageWidth(Buffer.from(await data.arrayBuffer())) : null;
+  const shown = await storedLabel(db, path);
+  return shown ? imageWidth(shown) : null;
 }
 
 /**
@@ -98,9 +108,9 @@ export async function storedLabelWidth(db: Db, path: string | null): Promise<num
  */
 export async function currentIsWrong(db: Db, path: string | null, wine: WineName): Promise<boolean> {
   if (!path) return false;
-  const { data } = await db.storage.from(LABEL_BUCKET).download(path);
-  if (!data) return false;
-  const verdict = await checkLabel(Buffer.from(await data.arrayBuffer()), wine);
+  const shown = await storedLabel(db, path);
+  if (!shown) return false;
+  const verdict = await checkLabel(shown, wine);
   return !verdict.ok && !verdict.reason.startsWith("the photo could not be checked");
 }
 
@@ -132,8 +142,8 @@ export async function loadLabels(db: Db, wines: { winery: string; name: string; 
   const withPhoto = wines.filter((w) => w.label_image_path).slice(0, max);
   const shown = await Promise.all(
     withPhoto.map(async (w) => {
-      const { data } = await db.storage.from(LABEL_BUCKET).download(w.label_image_path!);
-      const preview = data ? await labelPreview(Buffer.from(await data.arrayBuffer())) : null;
+      const shownPhoto = await storedLabel(db, w.label_image_path!);
+      const preview = shownPhoto ? await labelPreview(shownPhoto) : null;
       if (!preview) return null;
       // The user's own photos are full size; a small one is a web photo saved before MIN_LABEL_WIDTH.
       const small = preview.width < MIN_LABEL_WIDTH ? ` – only ${preview.width}px wide, blurry on the card: replace it with a larger photo` : "";
@@ -307,8 +317,8 @@ export async function findSmallLabels(
   for (let i = 0; i < withPhoto.length; i += 8) {
     const batch = await Promise.all(
       withPhoto.slice(i, i + 8).map(async (w) => {
-        const { data } = await db.storage.from(LABEL_BUCKET).download(w.label_image_path!);
-        const width = data ? await imageWidth(Buffer.from(await data.arrayBuffer())) : null;
+        const shownPhoto = await storedLabel(db, w.label_image_path!);
+        const width = shownPhoto ? await imageWidth(shownPhoto) : null;
         return width !== null && isSmallLabel(width) ? { winery: w.winery, name: w.name, width } : null;
       }),
     );

@@ -176,16 +176,12 @@ describe("moveFrame", () => {
   });
 });
 
-describe("the original beside a cut photo", () => {
-  it("names the original by the photo's stem, whatever the cut", async () => {
-    const { originalOf, cutPath } = await import("./label-image");
-    expect(originalOf("c/web-ab.webp")).toBe("c/web-ab-orig.webp");
-    expect(originalOf("c/web-ab-f10-20-900-950.webp")).toBe("c/web-ab-orig.webp");
-    expect(originalOf("c/w1-1733.jpg")).toBe("c/w1-1733-orig.webp");
-    const cut = cutPath("c/w1-1733.jpg", { left: 1, top: 2, right: 999, bottom: 998 }, 55);
-    expect(cut).toBe("c/w1-1733-cut55-f1-2-999-998.webp");
-    expect(originalOf(cut)).toBe("c/w1-1733-orig.webp");
-    expect(originalOf(cutPath(cut, { left: 0, top: 0, right: 500, bottom: 500 }, 66))).toBe("c/w1-1733-orig.webp");
+describe("the frame in a photo's name", () => {
+  it("renames a photo with a new frame, keeping its stem and type", async () => {
+    const { framedPath } = await import("./label-image");
+    expect(framedPath("c/web-ab.webp", { left: 1, top: 2, right: 999, bottom: 998 })).toBe("c/web-ab-f1-2-999-998.webp");
+    expect(framedPath("c/web-ab-f1-2-999-998.webp", { left: 0, top: 0, right: 500, bottom: 500 })).toBe("c/web-ab-f0-0-500-500.webp");
+    expect(framedPath("c/w1-1733.jpg", { left: 10, top: 20, right: 900, bottom: 950 })).toBe("c/w1-1733-f10-20-900-950.jpg");
   });
   it("reads the frame back from the name", async () => {
     const { frameOf, frameTag } = await import("./label-image");

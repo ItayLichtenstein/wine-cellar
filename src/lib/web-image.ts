@@ -384,3 +384,15 @@ export async function optionPreview(image: Buffer): Promise<string | null> {
   }
 }
 
+
+/** The part of a stored photo its frame shows (the whole photo without one). */
+export async function framedPart(image: Buffer, box: LabelBox | null): Promise<Buffer> {
+  if (!box) return image;
+  try {
+    const { width = 0, height = 0 } = await sharp(image).metadata();
+    const rect = boxRect(width, height, box, 0);
+    return rect ? await sharp(image).extract(rect).webp({ quality: 85 }).toBuffer() : image;
+  } catch {
+    return image;
+  }
+}

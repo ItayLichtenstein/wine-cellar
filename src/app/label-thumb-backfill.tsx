@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { LABEL_BUCKET, makeThumb } from "@/lib/label-image";
+import { LABEL_BUCKET, cropBlob, frameOf, makeThumb } from "@/lib/label-image";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -32,7 +32,9 @@ export function LabelThumbBackfill({ cellarId }: { cellarId: string }) {
         try {
           const { data: file } = await supabase.storage.from(LABEL_BUCKET).download(w.label_image_path!);
           if (!file) continue;
-          const thumb = await makeThumb(file);
+          // Only the part the app shows (a whole photo with a frame in its name).
+          const frame = frameOf(w.label_image_path);
+          const thumb = await makeThumb(frame ? await cropBlob(file, frame) : file);
           const { error } = await supabase.from("wines").update({ label_thumb: thumb }).eq("id", w.id);
           if (!error) done++;
         } catch {

@@ -316,40 +316,32 @@ export async function cropBlob(image: Blob, box: LabelBox): Promise<Blob> {
 }
 
 /**
- * A cut label photo keeps its uncut original beside it, so the user can widen
- * a cut that took too much away ("Edit the photo"). Names, no extra table:
- *   <stem>[-cut<time>][-f<l>-<t>-<r>-<b>].<ext>   the photo the wine shows
- *   <stem>-orig.webp                             the original it was cut from
- * The -f tag is where the cut sits in the original, in thousandths.
+ * A label photo is stored whole, once; the frame says which part of it to
+ * show (the label), so "Edit the photo" only moves the frame and a cut that
+ * took too much away can grow back. The frame lives in the photo's name:
+ *   <stem>-f<l>-<t>-<r>-<b>.<ext>   (thousandths; no tag = show it all)
  */
 const FRAME_TAG = /-f(\d{1,4})-(\d{1,4})-(\d{1,4})-(\d{1,4})$/;
 
-function stemOf(path: string): string {
-  return path.replace(/\.[a-z0-9]+$/i, "").replace(FRAME_TAG, "").replace(/-cut\d+$/, "");
-}
-
-/** The tag that records where a cut sits in its original. */
+/** The tag that records the frame in a photo's name. */
 export function frameTag(box: LabelBox): string {
   const n = (v: number) => Math.min(1000, Math.max(0, Math.round(v)));
   return `-f${n(box.left)}-${n(box.top)}-${n(box.right)}-${n(box.bottom)}`;
 }
 
-/** Where the uncut original of a label photo is (or would be) kept. */
-export function originalOf(path: string): string {
-  return `${stemOf(path)}-orig.webp`;
-}
-
-/** Where the cut sits in the original, from the photo's name; null when the name does not say. */
-export function frameOf(path: string): LabelBox | null {
+/** The frame to show, from the photo's name; null shows the whole photo. */
+export function frameOf(path: string | null | undefined): LabelBox | null {
+  if (!path) return null;
   const m = FRAME_TAG.exec(path.replace(/\.[a-z0-9]+$/i, ""));
   if (!m) return null;
   const [left, top, right, bottom] = m.slice(1).map(Number);
   return right > left && bottom > top && right <= 1000 && bottom <= 1000 ? { left, top, right, bottom } : null;
 }
 
-/** The name of a new hand cut of a photo: same stem (so the same original), a new time and its frame. */
-export function cutPath(path: string, box: LabelBox, time: number): string {
-  return `${stemOf(path)}-cut${time}${frameTag(box)}.webp`;
+/** The same photo under a name with another frame (the file is copied, not cut). */
+export function framedPath(path: string, box: LabelBox): string {
+  const ext = /\.[a-z0-9]+$/i.exec(path)?.[0] ?? "";
+  return `${path.slice(0, path.length - ext.length).replace(FRAME_TAG, "")}${frameTag(box)}${ext}`;
 }
 
 /** A box inside a cut (thousandths of the cut) as a box in the original the cut came from. */

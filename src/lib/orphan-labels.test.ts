@@ -29,14 +29,3 @@ describe("looksSafe", () => {
   });
 });
 
-describe("originals of cut photos", () => {
-  it("keeps the original of a photo in use or in an undoable change, and drops a lost one", () => {
-    const old = "2020-01-01T00:00:00Z";
-    const files = [
-      { path: "c/web-a-orig.webp", createdAt: old },
-      { path: "c/web-b-orig.webp", createdAt: old },
-      { path: "c/web-z-orig.webp", createdAt: old },
-    ];
-    expect(orphanLabels(files, new Set(["c/web-a-f1-2-900-950.webp"]), '{"path":"c/web-b-f0-0-500-500.webp"}', new Date())).toEqual(["c/web-z-orig.webp"]);
-  });
-});

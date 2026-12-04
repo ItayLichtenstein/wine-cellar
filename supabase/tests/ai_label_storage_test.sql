@@ -22,10 +22,10 @@ select lives_ok(format($$ insert into storage.objects (bucket_id, name) values (
   'an AI client adds a fetched web photo');
 select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/anything.webp'),
   '42501', null, 'an AI client cannot add other files');
-select lives_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-orig.webp'),
-  'an AI client keeps the uncut original beside the photo');
+select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-orig.webp'),
+  '42501', null, 'an AI client cannot add a second copy');
 select lives_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-f10-20-900-950.webp'),
-  'an AI client names the cut by where it sits in the original');
+  'an AI client names the photo with the frame the app shows');
 select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-x.webp'),
   '42501', null, 'an AI client cannot add another suffix');
 -- Storage forbids SQL deletes (the API does them), so the delete and update rules are checked as written.

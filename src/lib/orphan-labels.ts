@@ -3,19 +3,12 @@
 // change that can still be undone, or one waiting for approval), or when it
 // is newer than `minAgeDays` (an upload whose wine row is not saved yet).
 
-import { originalOf } from "./label-image.ts";
-
 export type StoredFile = { path: string; createdAt: string };
 
 export function orphanLabels(files: StoredFile[], used: Set<string>, draftsText: string, now: Date, minAgeDays = 2): string[] {
   const cutoff = now.getTime() - minAgeDays * 24 * 60 * 60 * 1000;
-  // The uncut original of a photo in use (or in an undoable change) is kept with it.
-  const originals = new Set([...used].map(originalOf));
-  const ORIG = "-orig.webp";
   return files
     .filter((f) => !used.has(f.path))
-    .filter((f) => !originals.has(f.path))
-    .filter((f) => !(f.path.endsWith(ORIG) && draftsText.includes(f.path.slice(0, -ORIG.length))))
     .filter((f) => !draftsText.includes(f.path))
     .filter((f) => new Date(f.createdAt).getTime() < cutoff)
     .map((f) => f.path);

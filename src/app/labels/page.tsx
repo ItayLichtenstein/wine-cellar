@@ -62,7 +62,7 @@ async function Lists() {
                 <span className="font-medium" dir="auto">
                   {p.winery} – {p.name}
                 </span>
-                <Suggestion id={p.id} url={p.url} thumb={p.thumb} />
+                <Suggestion id={p.id} url={p.url} path={p.path} thumb={p.thumb} />
               </li>
             ))}
           </ul>
@@ -99,7 +99,7 @@ function Section({ title, hint, wines, cellarId, canEdit }: { title: string; hin
   );
 }
 
-type Pending = { id: string; winery: string; name: string; url: string | null; thumb: string | null };
+type Pending = { id: string; winery: string; name: string; url: string | null; path: string | null; thumb: string | null };
 
 /** The photos an AI suggested (migration 58), each with a signed link to the full photo. */
 async function loadPending(supabase: Awaited<ReturnType<typeof createClient>>, cellarId: string): Promise<Pending[]> {
@@ -118,6 +118,7 @@ async function loadPending(supabase: Awaited<ReturnType<typeof createClient>>, c
     winery: r.wines?.winery ?? "",
     name: r.wines?.name ?? "",
     url: (r.path && urls.get(r.path)) || null,
+    path: r.path,
     thumb: r.thumb,
   }));
 }
