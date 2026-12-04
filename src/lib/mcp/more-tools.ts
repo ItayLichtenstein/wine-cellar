@@ -32,6 +32,7 @@ import {
   refusedAsSmall,
   linksToTry,
   whyNone,
+  keepGoing,
   MAX_LINKS,
   labelsPage,
   savedNote,
@@ -1055,6 +1056,7 @@ export function registerMoreTools(
       const shown: ShownLabel[] = [];
       const suggestions = await loadSuggestions(db, (all ?? []).map((x) => x.id));
       const started = Date.now();
+      let unsaved = 0;
       for (const [i, w] of wines.entries()) {
         const name = label(w);
         // One wine with a bad value never fails the others: it is told apart here.
@@ -1140,7 +1142,9 @@ export function registerMoreTools(
           failed.push({ link, reason: tried.reason });
           if (Date.now() - started > TIME_BUDGET_MS) break;
         }
+        console.log(`label photo: ${saved?.ok ? "saved" : "none"} after ${failed.length + (saved?.ok ? 1 : 0)} of ${links.length} link(s)${failed.length ? ` – ${whyNone(failed).slice(0, 400)}` : ""}`);
         if (!saved || !saved.ok) {
+          unsaved++;
           lines.push(
             `${name}: label image NOT saved – none of the ${links.length} link(s) worked (${whyNone(failed)}). Find other links from other sites (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
           );
@@ -1153,7 +1157,7 @@ export function registerMoreTools(
         lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`);
         shown.push(...savedLabels(name, saved));
       }
-      return withLabels(done([...lines, tellUser(siteUrl)]), shown, CHECK_SAVED);
+      return withLabels(done([keepGoing(unsaved), ...lines, tellUser(siteUrl)].filter(Boolean)), shown, CHECK_SAVED);
     },
   );
 }

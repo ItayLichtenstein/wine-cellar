@@ -214,13 +214,21 @@ export function savedNote(who: string, match: ImageMatch, siteUrl: string): stri
  */
 export function tellUser(siteUrl: string): string {
   return (
-    "What to tell the user about label photos: per wine, only the outcome in plain words – it has a photo now (say so if it is another vintage), or it has none. " +
+    "What to tell the user about label photos (only once you are done searching): per wine, only the outcome in plain words – it has a photo now (say so if it is another vintage), or it has none. " +
     "Never the technical side (links, sites, errors, blocked downloads, sizes, pixels, the photo check). " +
-    "For a wine still without a photo, say which of two it is: (1) not found yet – searching again may help (e.g. other sites), so offer to search again; " +
-    "or (2) there is no photo of this wine on the web – only after you really searched (an image search, and at least 3 different sites) and none showed this wine's label; " +
+    "Do not stop after one try: for a wine still without a photo, search again yourself (an image search, other shops, the winery's own site) and call again with new links, up to 3 rounds, before you answer the user. " +
+    "Then, for a wine still without a photo, say which of two it is: (1) not found yet – searching again later may help; " +
+    "or (2) there is no photo of this wine on the web – no image search or site showed this wine's label; " +
     `then say clearly that searching again will not help. Either way, add that they can take the photo themselves at ${labelsPage(siteUrl)}. ` +
     "Never make up a link: send only addresses you saw in search results or on a page."
   );
+}
+
+/** The first line of a reply where some wines got no photo: the AI goes on by itself instead of asking the user. */
+export function keepGoing(count: number): string {
+  return count
+    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer the user and do not ask them yet: search again now for each (an image search, other shops, the winery's own site) and call again with up to ${MAX_LINKS} new links each, from sites not tried yet. Up to 3 rounds in all, then answer.`
+    : "";
 }
 
 /** The closing line when some wines are left without a photo. */

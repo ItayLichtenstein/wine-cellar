@@ -36,7 +36,7 @@ describe("the server's label check", () => {
 describe("what the AI tells the user", () => {
   it("says whether searching again may help, without the technical side", () => {
     const t = tellUser("https://app.example");
-    expect(t).toContain("searching again may help");
+    expect(t).toContain("searching again later may help");
     expect(t).toContain("searching again will not help");
     expect(t).toContain("https://app.example/labels");
     expect(t).toContain("Never the technical side");
@@ -96,5 +96,17 @@ describe("the label's box from the check", () => {
   it("a pass without a box is still a pass", async () => {
     const { verdictFrom } = await import("./label-check");
     expect(verdictFrom(JSON.stringify({ kind: "front_label", shows: "label" }))).toEqual({ ok: true });
+  });
+});
+
+describe("the AI keeps searching", () => {
+  it("tells it to go on by itself when wines are left", async () => {
+    const { keepGoing } = await import("./mcp/label-photos");
+    expect(keepGoing(0)).toBe("");
+    expect(keepGoing(3)).toContain("3 wine(s) are not saved yet");
+    expect(keepGoing(3)).toContain("do not ask them yet");
+  });
+  it("says to search again before answering", async () => {
+    expect(tellUser("https://x")).toContain("up to 3 rounds, before you answer the user");
   });
 });

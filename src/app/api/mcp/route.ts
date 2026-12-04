@@ -57,5 +57,7 @@ async function handle(request: Request): Promise<Response> {
 // Label photos: each wine's links are tried in turn, which can take a few minutes for a long list.
 export const maxDuration = 300;
 export const POST = handle;
-export const GET = handle;
+// No stream of server messages: a client's GET would otherwise hang until the
+// time limit (5 minutes of function time each). The MCP spec allows 405 here.
+export const GET = () => new Response(null, { status: 405, headers: { Allow: "POST, DELETE" } });
 export const DELETE = handle;
