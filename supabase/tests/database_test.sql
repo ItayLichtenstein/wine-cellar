@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(107);
+select plan(108);
 
 -- ---------- Helpers: act as a given user ----------
 -- Supabase reads the user id from the JWT claims; we fake them here.
@@ -33,6 +33,17 @@ select is(
    where n.nspname = 'public' and p.prosecdef
      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')),
   0, 'every SECURITY DEFINER function pins its search_path');
+
+-- Postgres lets PUBLIC execute every new function, so a migration that only
+-- grants to authenticated still leaves it open to anon. Only the view link
+-- (no account) may call a SECURITY DEFINER function without signing in.
+select is(
+  (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef
+     and has_function_privilege('anon', p.oid, 'EXECUTE')
+     and p.proname not in ('shared_cellar', 'shared_cellar_name')),
+  '{}'::text[], 'no SECURITY DEFINER function is open to anon, except the view link');
 
 -- A view runs with its creator's rights and skips RLS unless it is
 -- declared security_invoker. Any future view must be.
