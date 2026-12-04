@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import type { Db } from "../fridges";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH, composeFrame, frameTag, originalOf } from "../label-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, composeFrame } from "../label-image";
 import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
 import { checkLabel, type WineName } from "../label-check";
@@ -69,16 +69,11 @@ async function checked(img: WebImage, wine: WineName): Promise<WebImage> {
 async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string, match: ImageMatch): Promise<SavedLabel> {
   if (!img.ok) return { ok: false, reason: img.reason };
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
-  const id = crypto.randomUUID();
-  let path = `${cellarId}/web-${id}.webp`;
-  // The uncut original beside it, so the user can widen the cut by hand; the
-  // photo's name then says where the cut sits. Without it, a plain name.
-  if (img.original && img.frame) {
-    const tagged = `${cellarId}/web-${id}${frameTag(img.frame)}.webp`;
-    const { error: kept } = await db.storage.from(LABEL_BUCKET).upload(originalOf(tagged), img.original, { contentType: "image/webp" });
-    if (!kept) path = tagged;
-  }
-  const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
+  const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
+  // Where the cut sits in the whole photo: "Edit the photo" downloads the
+  // original again from the source link, so no second copy is stored.
+  const frame = img.frame ? [img.frame.left, img.frame.top, img.frame.right, img.frame.bottom].map((n) => Math.min(1000, Math.max(0, Math.round(n)))).join(",") : undefined;
+  const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match, ...(frame ? { frame } : {}) } });
   if (error) return { ok: false, reason: "storage error" };
   const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
   return { ok: true, path, width: img.width, thumb, preview, fridge };

@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(5);
 
 create function pg_temp.login_as(p_user uuid, p_client text default null) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -22,12 +22,6 @@ select lives_ok(format($$ insert into storage.objects (bucket_id, name) values (
   'an AI client adds a fetched web photo');
 select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/anything.webp'),
   '42501', null, 'an AI client cannot add other files');
-select lives_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-orig.webp'),
-  'an AI client keeps the uncut original beside the photo');
-select lives_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-f10-20-900-950.webp'),
-  'an AI client names the cut by where it sits in the original');
-select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('labels', %L) $$, current_setting('test.cellar') || '/web-11111111-2222-3333-4444-555555555555-x.webp'),
-  '42501', null, 'an AI client cannot add another suffix');
 -- Storage forbids SQL deletes (the API does them), so the delete and update rules are checked as written.
 select ok((select qual from pg_policies where policyname = 'labels: editors delete') like '%client_id%', 'an AI client cannot delete a photo');
 select pg_temp.login_as('a1000000-0000-0000-0000-000000000001');

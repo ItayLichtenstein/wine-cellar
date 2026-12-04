@@ -38,7 +38,8 @@ export function LabelPhoto({
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   // The current photo, downloaded for cutting it again by hand (LabelCrop).
-  const [editing, setEditing] = useState<{ image: Blob; frame: LabelBox | null; hasOriginal: boolean } | null>(null);
+  // kind: where the whole photo came from – a copy kept in storage, the web (downloaded again), or none (the photo itself).
+  const [editing, setEditing] = useState<{ image: Blob; frame: LabelBox | null; kind: "stored" | "web" | "none"; source?: string } | null>(null);
 
   useEffect(() => {
     if (!current || url) return;
@@ -57,36 +58,51 @@ export function LabelPhoto({
     setBusy(true);
     setError(null);
     const bucket = createClient().storage.from(LABEL_BUCKET);
-    // The uncut original, when one was kept: the frame then starts on the current cut and can grow.
-    const original = await bucket.download(originalOf(current));
-    if (original.data) setEditing({ image: original.data, frame: frameOf(current), hasOriginal: true });
-    else {
-      const photo = await bucket.download(current);
-      if (photo.data) setEditing({ image: photo.data, frame: null, hasOriginal: false });
-      else setError(t.bottle.photo.failed);
+    // 1. A photo the user took and cut before: its original was kept beside it.
+    const kept = await bucket.download(originalOf(current));
+    if (kept.data) {
+      setEditing({ image: kept.data, frame: frameOf(current), kind: "stored" });
+      setBusy(false);
+      return;
     }
+    // 2. A photo from the web: the server downloads the whole photo again from its source.
+    const res = await fetch(`/api/label-original/${wineId}`).catch(() => null);
+    if (res?.ok) {
+      const f = res.headers.get("X-Label-Frame")?.split(",").map(Number);
+      const frame = f?.length === 4 ? { left: f[0], top: f[1], right: f[2], bottom: f[3] } : null;
+      const source = decodeURIComponent(res.headers.get("X-Label-Source") ?? "");
+      setEditing({ image: await res.blob(), frame, kind: "web", source: source || undefined });
+      setBusy(false);
+      return;
+    }
+    // 3. Otherwise the photo itself (it is kept aside when the cut is saved).
+    const photo = await bucket.download(current);
+    if (photo.data) setEditing({ image: photo.data, frame: null, kind: "none" });
+    else setError(t.bottle.photo.failed);
     setBusy(false);
   }
 
   /**
-   * Saves a hand cut. The original stays (it is copied aside first if this
-   * photo had none), so the cut can be widened again later; the old cut goes.
+   * Saves a hand cut, so it can be widened again later: a web photo keeps its
+   * source link (nothing else stored); the user's own photo is copied aside
+   * once, the first time it is cut. The old cut goes.
    */
   async function saveEdit(cut: Blob, frame: LabelBox) {
     if (!current || !editing) return;
     const supabase = createClient();
     const bucket = supabase.storage.from(LABEL_BUCKET);
-    if (!editing.hasOriginal) {
+    if (editing.kind === "none") {
       const { error: copyError } = await bucket.copy(current, originalOf(current));
       if (copyError) throw copyError;
     }
     const newPath = cutPath(current, frame, Date.now());
-    const { error: upError } = await bucket.upload(newPath, cut, { contentType: cut.type });
+    const metadata = editing.kind === "web" && editing.source ? { source: editing.source, frame: [frame.left, frame.top, frame.right, frame.bottom].map(Math.round).join(",") } : undefined;
+    const { error: upError } = await bucket.upload(newPath, cut, { contentType: cut.type, ...(metadata ? { metadata } : {}) });
     if (upError) throw upError;
     const newThumb = await makeThumb(cut).catch(() => null);
     const { error: dbError } = await supabase.from("wines").update({ label_image_path: newPath, label_thumb: newThumb }).eq("id", wineId);
     if (dbError) throw dbError;
-    await bucket.remove([current]); // the old cut; the original stays
+    await bucket.remove([current]); // the old cut; a kept original stays
     setUrl(null);
     setThumb(null);
     setLoaded(false);
