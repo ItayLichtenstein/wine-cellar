@@ -15,10 +15,10 @@ export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
 
 export const imageMatchSchema = z
-  .enum(IMAGE_MATCHES)
+  .string()
   .optional()
   .describe(
-    "How well the photo at image_url matches: exact = this wine and vintage; other_vintage = the same wine, another vintage; similar = this winery's same wine, but not sure the label looks the same. A photo of a different wine would mislead the user, so it is better to leave that one without a photo. Be honest: the reply tells you what to say to the user.",
+    "How well the photo at image_url matches, one of exact, other_vintage, similar: exact = this wine and vintage; other_vintage = the same wine, another vintage; similar = this winery's same wine, but not sure the label looks the same. A photo of a different wine would mislead the user, so it is better to leave that one without a photo. Be honest: the reply tells you what to say to the user.",
   );
 
 /** Where the user can see every wine without a photo, and replace a web photo with their own. */
@@ -73,6 +73,36 @@ export async function storedLabelWidth(db: Db, path: string | null): Promise<num
   if (!path) return null;
   const { data } = await db.storage.from(LABEL_BUCKET).download(path);
   return data ? imageWidth(Buffer.from(await data.arrayBuffer())) : null;
+}
+
+/**
+ * True when the wine's current photo was checked and is not its front label
+ * (a logo, a back label, another wine): then a replacement need not be
+ * sharper than it. Unknown (no photo, the check is busy) is false.
+ */
+export async function currentIsWrong(db: Db, path: string | null, wine: WineName): Promise<boolean> {
+  if (!path) return false;
+  const { data } = await db.storage.from(LABEL_BUCKET).download(path);
+  if (!data) return false;
+  const verdict = await checkLabel(Buffer.from(await data.arrayBuffer()), wine);
+  return !verdict.ok && !verdict.reason.startsWith("the photo could not be checked");
+}
+
+/** True when a photo was refused only because it is not sharper than the current one. */
+export const refusedAsSmall = (reason: string) => reason.startsWith("the photo is too small");
+
+/** The match the AI gave, or "exact" when it gave none or a word we do not know. */
+export function matchFrom(value: string | undefined): ImageMatch {
+  return IMAGE_MATCHES.find((m) => m === value) ?? "exact";
+}
+
+/** A label box as the AI sent it, kept within 0–1000; null when a side is missing or it is empty. */
+export function boxFrom(box: Partial<Record<"left" | "top" | "right" | "bottom", number>> | undefined) {
+  if (!box) return null;
+  const sides = [box.left, box.top, box.right, box.bottom];
+  if (sides.some((n) => typeof n !== "number" || !Number.isFinite(n))) return null;
+  const [left, top, right, bottom] = sides.map((n) => Math.min(1000, Math.max(0, n as number)));
+  return right > left && bottom > top ? { left, top, right, bottom } : null;
 }
 
 /** What to add when a saved photo is sharper than before but still under MIN_LABEL_WIDTH. */

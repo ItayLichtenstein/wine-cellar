@@ -42,3 +42,25 @@ describe("what the AI tells the user", () => {
     expect(t).toContain("Never the technical side");
   });
 });
+
+describe("tolerant label tool input", () => {
+  it("reads an unknown or missing match as exact", async () => {
+    const { matchFrom } = await import("./mcp/label-photos");
+    expect(matchFrom("similar")).toBe("similar");
+    expect(matchFrom("Exact match")).toBe("exact");
+    expect(matchFrom(undefined)).toBe("exact");
+  });
+  it("keeps a label box within 0–1000 and refuses an empty one", async () => {
+    const { boxFrom } = await import("./mcp/label-photos");
+    expect(boxFrom({ left: -5, top: 100, right: 1200, bottom: 900 })).toEqual({ left: 0, top: 100, right: 1000, bottom: 900 });
+    expect(boxFrom({ left: 500, top: 100, right: 400, bottom: 900 })).toBeNull();
+    expect(boxFrom({ left: 0, top: 0, right: 10 })).toBeNull();
+    expect(boxFrom(undefined)).toBeNull();
+  });
+  it("tells a photo refused for size apart", async () => {
+    const { refusedAsSmall } = await import("./mcp/label-photos");
+    const { tooSmall } = await import("./label-image");
+    expect(refusedAsSmall(tooSmall(150, 300) ?? "")).toBe(true);
+    expect(refusedAsSmall("the photo is not a wine label")).toBe(false);
+  });
+});
