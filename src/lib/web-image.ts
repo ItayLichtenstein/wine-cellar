@@ -33,9 +33,17 @@ export function blockedReason(url: URL, status: number): string {
     : `the site blocks automatic downloads of its pages (${status}). Send the photo's own link instead (the address of the image file itself, usually ending in .jpg, .png or .webp, e.g. from an image search): sites rarely block their photos`;
 }
 const PAGE_TYPES = ["text/html", "application/xhtml+xml"];
+/** A link that does not exist (404, no such site) was almost always made up by the AI, not found. */
+export const GUESSED =
+  "this link does not exist (the page or site is not there): it was guessed, not found. Never build links yourself: run a real web or image search and send addresses exactly as the results show them";
 
 /** `width`: the label's width in the saved photo, before any resizing. */
-export type WebImage = { ok: true; webp: Buffer; width: number } | { ok: false; reason: string };
+/**
+ * A label photo ready to store. `original`: the whole photo it was cut from
+ * (upright, background trimmed), and `frame`: where the cut sits in it, in
+ * thousandths, so the user can widen the cut later ("Edit the photo").
+ */
+export type WebImage = { ok: true; webp: Buffer; width: number; original?: Buffer; frame?: LabelBox } | { ok: false; reason: string };
 
 /**
  * DNS lookup that refuses private addresses. It runs at connect time, so a
@@ -70,7 +78,7 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
         if (status !== 200) {
           res.resume();
           const blocked = status === 401 || status === 403 || status === 429;
-          return resolve({ ok: false, reason: blocked ? blockedReason(url, status) : `the site answered ${status} (broken link)` });
+          return resolve({ ok: false, reason: blocked ? blockedReason(url, status) : status === 404 || status === 410 ? GUESSED : `the site answered ${status} (broken link)` });
         }
         const type = (res.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
         if (pageAllowed && PAGE_TYPES.includes(type)) {
@@ -119,7 +127,9 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
             ? "only public websites are accepted"
             : e.code === "ECONNRESET"
               ? "the site cut the connection (it may block automatic downloads): send a photo of this wine from another site"
-              : "the site could not be reached",
+              : e.code === "ENOTFOUND"
+                ? GUESSED
+                : "the site could not be reached",
       }),
     );
     req.end();
@@ -221,7 +231,17 @@ export async function processImage(body: Buffer, currentWidth: number | null = n
       .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer();
-    return { ok: true, webp, width };
+    const original = await sharp(trimmed.data).resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    const x0 = (cols?.left ?? 0) + (window?.left ?? 0);
+    const y0 = window?.top ?? 0;
+    const tw = trimmed.info.width, th = trimmed.info.height;
+    const frame = {
+      left: Math.round((x0 / tw) * 1000),
+      top: Math.round((y0 / th) * 1000),
+      right: Math.round(((x0 + (window?.width ?? base.info.width)) / tw) * 1000),
+      bottom: Math.round(((y0 + (window?.height ?? base.info.height)) / th) * 1000),
+    };
+    return { ok: true, webp, width, original, frame };
   } catch {
     return { ok: false, reason: "the file is not a readable image" };
   }
@@ -265,7 +285,14 @@ export async function cropToBox(image: Buffer, box: LabelBox): Promise<WebImage>
     const small = tooSmall(rect.width);
     if (small) return { ok: false, reason: small };
     const webp = await sharp(image).extract(rect).webp({ quality: 82 }).toBuffer();
-    return { ok: true, webp, width: rect.width };
+    // Where the cut sits in this image, so a cut of a cut still points into the original.
+    const inner = {
+      left: Math.round((rect.left / width) * 1000),
+      top: Math.round((rect.top / height) * 1000),
+      right: Math.round(((rect.left + rect.width) / width) * 1000),
+      bottom: Math.round(((rect.top + rect.height) / height) * 1000),
+    };
+    return { ok: true, webp, width: rect.width, frame: inner };
   } catch {
     return { ok: false, reason: "the photo could not be read" };
   }

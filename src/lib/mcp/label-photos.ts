@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import type { Db } from "../fridges";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, composeFrame, frameTag, originalOf } from "../label-image";
 import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
 import { checkLabel, type WineName } from "../label-check";
@@ -59,7 +59,8 @@ async function checked(img: WebImage, wine: WineName): Promise<WebImage> {
   // shoulder above a dark label, and the fridge then shows the shoulder.
   if (verdict.box) {
     const cut = await cropToBox(img.webp, verdict.box);
-    if (cut.ok) return cut;
+    // The original stays the same; the frame moves to the new cut inside it.
+    if (cut.ok) return { ...cut, original: img.original, frame: img.frame && cut.frame ? composeFrame(img.frame, cut.frame) : undefined };
   }
   return img;
 }
@@ -68,7 +69,15 @@ async function checked(img: WebImage, wine: WineName): Promise<WebImage> {
 async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string, match: ImageMatch): Promise<SavedLabel> {
   if (!img.ok) return { ok: false, reason: img.reason };
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
-  const path = `${cellarId}/web-${crypto.randomUUID()}.webp`;
+  const id = crypto.randomUUID();
+  let path = `${cellarId}/web-${id}.webp`;
+  // The uncut original beside it, so the user can widen the cut by hand; the
+  // photo's name then says where the cut sits. Without it, a plain name.
+  if (img.original && img.frame) {
+    const tagged = `${cellarId}/web-${id}${frameTag(img.frame)}.webp`;
+    const { error: kept } = await db.storage.from(LABEL_BUCKET).upload(originalOf(tagged), img.original, { contentType: "image/webp" });
+    if (!kept) path = tagged;
+  }
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
   if (error) return { ok: false, reason: "storage error" };
   const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
@@ -220,14 +229,15 @@ export function tellUser(siteUrl: string): string {
     "Then, for a wine still without a photo, say which of two it is: (1) not found yet – searching again later may help; " +
     "or (2) there is no photo of this wine on the web – no image search or site showed this wine's label; " +
     `then say clearly that searching again will not help. Either way, add that they can take the photo themselves at ${labelsPage(siteUrl)}. ` +
-    "Never make up a link: send only addresses you saw in search results or on a page."
+    "Never make up a link: send only addresses you saw in search results or on a page. " +
+    "If a saved photo shows more than the label (the bottle's shoulder, background) or cuts the label off, and a better photo is not found, tell the user they can fix the cut themselves: \"עריכת התמונה\" (Edit the photo) on the bottle's card."
   );
 }
 
 /** The first line of a reply where some wines got no photo: the AI goes on by itself instead of asking the user. */
 export function keepGoing(count: number): string {
   return count
-    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer the user and do not ask them yet: search again now for each (an image search, other shops, the winery's own site) and call again with up to ${MAX_LINKS} new links each, from sites not tried yet. Up to 3 rounds in all, then answer.`
+    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer the user and do not ask them yet: search again now for each with a real web or image search (never build or guess links yourself: send addresses exactly as the results show them; other shops, the winery's own site) and call again with up to ${MAX_LINKS} new links each, from sites not tried yet. Up to 3 rounds in all, then answer.`
     : "";
 }
 
