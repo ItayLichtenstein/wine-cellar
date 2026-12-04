@@ -77,3 +77,24 @@ describe("several links per wine", () => {
     expect(whyNone([{ link: "https://shop.example/p/1", reason: "blocked" }, { link: "not a link", reason: "bad" }])).toBe("shop.example: blocked; not a link: bad");
   });
 });
+
+describe("the label's box from the check", () => {
+  it("passes the box on, a little wider", async () => {
+    const { verdictFrom } = await import("./label-check");
+    expect(verdictFrom(JSON.stringify({ kind: "front_label", shows: "label", box_2d: [100, 50, 800, 950] }))).toEqual({
+      ok: true,
+      box: { left: 35, top: 85, right: 965, bottom: 815 },
+    });
+  });
+  it("ignores a box that is the whole photo, tiny or not a box", async () => {
+    const { boxFrom2d } = await import("./label-check");
+    expect(boxFrom2d([0, 0, 1000, 1000])).toBeUndefined();
+    expect(boxFrom2d([100, 100, 150, 900])).toBeUndefined();
+    expect(boxFrom2d([1, 2, 3])).toBeUndefined();
+    expect(boxFrom2d("x")).toBeUndefined();
+  });
+  it("a pass without a box is still a pass", async () => {
+    const { verdictFrom } = await import("./label-check");
+    expect(verdictFrom(JSON.stringify({ kind: "front_label", shows: "label" }))).toEqual({ ok: true });
+  });
+});

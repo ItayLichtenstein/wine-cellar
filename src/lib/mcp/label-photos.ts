@@ -54,7 +54,14 @@ export async function cropWebLabel(db: Db, cellarId: string, wine: WineName, cur
 async function checked(img: WebImage, wine: WineName): Promise<WebImage> {
   if (!img.ok) return img;
   const verdict = await checkLabel(img.webp, wine);
-  return verdict.ok ? img : verdict;
+  if (!verdict.ok) return verdict;
+  // Cut to the label the check saw: the automatic cut keeps the bottle's
+  // shoulder above a dark label, and the fridge then shows the shoulder.
+  if (verdict.box) {
+    const cut = await cropToBox(img.webp, verdict.box);
+    if (cut.ok) return cut;
+  }
+  return img;
 }
 
 /** Stores a fetched or cropped photo in the cellar's folder, with its previews. */
