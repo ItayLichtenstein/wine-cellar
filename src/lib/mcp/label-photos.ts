@@ -240,6 +240,11 @@ export function tellUser(siteUrl: string): string {
     "or (2) there is no photo of this wine on the web – no image search or site showed this wine's label; " +
     `then say clearly that searching again will not help. Either way, add that they can take the photo themselves at ${labelsPage(siteUrl)}. ` +
     "Never make up a link: send only addresses you saw in search results or on a page. " +
+    // Gemini said "I searched again, there is no better photo on the web" without
+    // calling anything, and "both photos were updated" when one was not (4 Dec 2026).
+    "Say only what the replies show: a wine is updated only if the reply says its photo was saved, and you searched again only if you called again. " +
+    "Never tell the user a better photo does not exist on the web, or that every photo there is smaller than theirs: you saw only some of it. " +
+    "When the user asks to replace a photo, they judged it bad: a sharp photo can still be wrong (a home snapshot, a bottle at an angle, a busy background). Look for a clean shop or winery photo; do not argue that the current one is good enough. " +
     "If a saved photo shows more than the label (the bottle's shoulder, background) or cuts the label off, and a better photo is not found, tell the user they can fix the cut themselves: \"עריכת התמונה\" (Edit the photo) on the bottle's card."
   );
 }

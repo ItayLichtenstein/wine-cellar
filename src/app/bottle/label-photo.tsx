@@ -40,6 +40,8 @@ export function LabelPhoto({
   const [asking, setAsking] = useState(false);
   // The current photo, downloaded for cutting it again by hand (LabelCrop).
   const [editing, setEditing] = useState<Blob | null>(null);
+  // A photo just chosen or taken, framed before it is saved.
+  const [fresh, setFresh] = useState<Blob | null>(null);
 
   useEffect(() => {
     if (!current || url) return;
@@ -87,33 +89,41 @@ export function LabelPhoto({
     setEditing(null);
   }
 
-  async function upload(file: File | undefined) {
+  /**
+   * A new photo opens in the frame editor before anything is saved, so the
+   * user picks the label at once (their request, 4 Dec 2026). The whole photo
+   * is then uploaded once, with the frame in its name: no copy, no second file.
+   */
+  async function choose(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     setError(null);
     try {
-      const blob = await reencode(file);
-      const supabase = createClient();
-      const newPath = labelPath(cellarId, wineId, Date.now(), blob.type);
-      const { error: upError } = await supabase.storage
-        .from(LABEL_BUCKET)
-        .upload(newPath, blob, { contentType: blob.type });
-      if (upError) throw upError;
-      // The fridge shows this one. If it fails the photo still saves; the
-      // home page makes the thumbnail later (LabelThumbBackfill).
-      const thumb = await makeThumb(blob).catch(() => null);
-      const { error: dbError } = await supabase.from("wines").update({ label_image_path: newPath, label_thumb: thumb }).eq("id", wineId);
-      if (dbError) throw dbError;
-      if (current) await supabase.storage.from(LABEL_BUCKET).remove([current]); // the old photo is no longer used
-      setUrl(null);
-      setThumb(null);
-      setLoaded(false);
-      setCurrent(newPath);
+      setFresh(await reencode(file));
     } catch (e) {
       setError(e instanceof Error && e.message === "type" ? t.bottle.photo.badType : t.bottle.photo.failed);
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Saves the new photo with the chosen frame (LabelCrop's onSave: throws, and the editor shows the error). */
+  async function upload(blob: Blob, cut: Blob, frame: LabelBox) {
+    const supabase = createClient();
+    const newPath = framedPath(labelPath(cellarId, wineId, Date.now(), blob.type), frame);
+    const { error: upError } = await supabase.storage.from(LABEL_BUCKET).upload(newPath, blob, { contentType: blob.type });
+    if (upError) throw upError;
+    // The fridge shows this one. If it fails the photo still saves; the
+    // home page makes the thumbnail later (LabelThumbBackfill).
+    const thumb = await makeThumb(cut).catch(() => null);
+    const { error: dbError } = await supabase.from("wines").update({ label_image_path: newPath, label_thumb: thumb }).eq("id", wineId);
+    if (dbError) throw dbError;
+    if (current) await supabase.storage.from(LABEL_BUCKET).remove([current]); // the old photo is no longer used
+    setUrl(null);
+    setThumb(null);
+    setLoaded(false);
+    setCurrent(newPath);
+    setFresh(null);
   }
 
   async function remove() {
@@ -162,7 +172,10 @@ export function LabelPhoto({
               accept={ACCEPTED_TYPES.join(",")}
               capture="environment"
               disabled={busy}
-              onChange={(e) => upload(e.target.files?.[0])}
+              onChange={(e) => {
+                choose(e.target.files?.[0]);
+                e.target.value = ""; // the same file can be chosen again after a cancel
+              }}
               className="sr-only"
             />
           </label>
@@ -190,6 +203,7 @@ export function LabelPhoto({
           </button>
         </div>
       )}
+      {fresh && <LabelCrop image={fresh} initial={null} onCancel={() => setFresh(null)} onSave={(cut, frame) => upload(fresh, cut, frame)} />}
       {editing && current && <LabelCrop image={editing} initial={frameOf(current)} onCancel={() => setEditing(null)} onSave={saveEdit} />}
       {error && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">

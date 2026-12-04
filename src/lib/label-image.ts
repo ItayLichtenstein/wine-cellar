@@ -34,7 +34,9 @@ export function tooSmall(width: number, current: number | null = null): string |
   if (current === null && width >= MIN_FIRST_LABEL_WIDTH) return null;
   if (current !== null && width >= current * BETTER_BY) return null;
   const need = current === null ? MIN_FIRST_LABEL_WIDTH : Math.min(MIN_LABEL_WIDTH, Math.ceil(current * BETTER_BY));
-  return `the photo is too small: the label in it is only ${width}px wide, at least ${need}px is needed${current === null ? " to look sharp" : ` to be sharper than the current ${current}px photo`}. Look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, or the winery's own site)`;
+  // Not "smaller than the current photo": Gemini read that as "every photo on
+  // the web is smaller than yours" and told the user to stop (4 Dec 2026).
+  return `the photo is too small: this link is a small copy, the label in it is only ${width}px wide and at least ${need}px is needed. A small copy does not mean there is no larger one: look for a larger photo of the same bottle (the shop's full-size or zoom image, another shop, or the winery's own site)`;
 }
 
 /**
