@@ -227,50 +227,51 @@ export function savedNote(who: string, match: ImageMatch, siteUrl: string): stri
 }
 
 /**
- * What the AI tells the user about label photos: the outcome only, and for a
- * wine still without one, whether searching again may help (the user's rule,
- * 4 Dec 2026: "not found" alone does not say whether to ask again).
+ * What the AI tells the user about label photos, once it is done searching
+ * (the user's rules, 4 Dec 2026): what was saved and what was not, in plain
+ * words; for a wine without one, whether searching again may help.
  */
 export function tellUser(siteUrl: string): string {
   return (
-    "What to tell the user about label photos (only once you are done searching): per wine, only the outcome in plain words – it has a photo now (say so if it is another vintage), or it has none. " +
-    "Never the technical side (links, sites, errors, blocked downloads, sizes, pixels, the photo check). " +
-    "Do not stop after one try: for a wine still without a photo, search again yourself (an image search, other shops, the winery's own site) and call again with new links, up to 3 rounds, before you answer the user. " +
-    "Then, for a wine still without a photo, say which of two it is: (1) not found yet – searching again later may help; " +
-    "or (2) there is no photo of this wine on the web – no image search or site showed this wine's label; " +
-    `then say clearly that searching again will not help. Either way, add that they can take the photo themselves at ${labelsPage(siteUrl)}. ` +
-    "Never make up a link: send only addresses you saw in search results or on a page. " +
-    // Gemini said "I searched again, there is no better photo on the web" without
-    // calling anything, and "both photos were updated" when one was not (4 Dec 2026).
-    "Say only what the replies show: a wine is updated only if the reply says its photo was saved, and you searched again only if you called again. " +
-    "Never tell the user a better photo does not exist on the web, or that every photo there is smaller than theirs: you saw only some of it. " +
-    "When the user asks to replace a photo, they judged it bad: a sharp photo can still be wrong (a home snapshot, a bottle at an angle, a busy background). Look for a clean shop or winery photo; do not argue that the current one is good enough. " +
-    "If a saved photo shows more than the label (the bottle's shoulder, background) or cuts the label off, and a better photo is not found, tell the user they can fix the cut themselves: \"עריכת התמונה\" (Edit the photo) on the bottle's card."
+    "When you answer the user (only after searching): tell them which wines got a photo and which did not, in plain words – never the technical side (links, sites, errors, sizes). " +
+    "For a wine without one, say whether it is (1) not found yet – searching again later may help – or (2) there is no photo of this wine on the web at all, so searching again will not help; " +
+    `either way they can take it themselves at ${labelsPage(siteUrl)}. Never claim a better photo does not exist on the web: you saw only part of it. ` +
+    "If a saved photo shows more than the label or cuts it off, they can fix it with \"עריכת התמונה\" (Edit the photo) on the bottle's card."
   );
 }
 
 /**
- * How the AI must search for label photos: actively, site after site. Many
- * shops block our server's downloads, so a failed link says nothing about
- * whether a photo exists (the user's rule, 4 Dec 2026).
+ * How the AI searches for label photos: from several sites at once, and on
+ * by itself. Many shops block our server, so a failed link says nothing about
+ * whether a photo exists (the user's rule, 4 Dec 2026). In every photo tool.
  */
 export const SEARCH_RULES =
-  "Searching for label photos is your job, and you are expected to be persistent and active: keep going until every wine has a photo or you truly tried many sites. " +
-  "Many sites block downloads by our server (it is not your mistake, and it does not mean there is no photo): a link that fails says only that this one site did not work. " +
-  "So when a link fails or no photo is found at first, move on at once to other sites – other shops, the winery's own site, other image search results, the photo file itself instead of its page – and call again with the new links. " +
-  "A first try that fails is normal: never stop, give up or ask the user after it.";
+  "How to search: run a real web or image search per wine and send links from several different sites in one call; never build or guess a link. " +
+  "Many sites block our server's downloads, so a failed link says nothing about whether a photo exists: do not send that site again, move on to others. " +
+  "A failed first try is normal: keep going by yourself, up to 3 rounds, before you answer or ask the user.";
 
 /** The first line of a reply where some wines got no photo: the AI goes on by itself instead of asking the user. */
 export function keepGoing(count: number): string {
   return count
-    ? `KEEP GOING: ${count} wine(s) are not saved yet. ${SEARCH_RULES} Do not answer the user and do not ask them yet: search again now for each with a real web or image search (never build or guess links yourself: send addresses exactly as the results show them; other shops, the winery's own site) and call again with up to ${MAX_LINKS} new links each, from sites not tried yet. Up to 3 rounds in all, then answer.`
+    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer or ask the user yet: search again now and call again with links from sites not tried yet (up to ${MAX_LINKS} per wine). Up to 3 rounds in all, then answer.`
     : "";
+}
+
+/**
+ * The line for a wine none of whose links worked: which sites failed and why,
+ * and a nudge when they were all one site (Gemini sent two links from the same
+ * shop and gave up, 4 Dec 2026).
+ */
+export function notSavedLine(name: string, failed: { link: string; reason: string }[]): string {
+  const sites = new Set(failed.map((f) => siteOf(f.link)));
+  const oneSite = failed.length > 1 && sites.size === 1 ? ` All of these were from one site (${[...sites][0]}): try other sites now.` : "";
+  return `${name}: label image NOT saved – ${whyNone(failed)}.${oneSite}`;
 }
 
 /** The closing line when some wines are left without a photo. */
 export function missingNote(count: number, siteUrl: string): string {
   return count
-    ? `${count} wine(s) have no label photo now. Before telling the user, try once more for each with another source. ${tellUser(siteUrl)}`
+    ? `${count} wine(s) have no label photo now: give them one with set_label_photo before telling the user. ${tellUser(siteUrl)}`
     : "";
 }
 
@@ -377,14 +378,26 @@ export function linksToTry(first: string | undefined, more: string[] | undefined
 
 /** Why none of a wine's links worked, short: each site once with its reason. */
 export function whyNone(failed: { link: string; reason: string }[]): string {
-  const host = (l: string) => {
-    try {
-      return new URL(l).host;
-    } catch {
-      return l.slice(0, 40);
-    }
-  };
-  return failed.map((f) => `${host(f.link)}: ${f.reason}`).join("; ");
+  // One reason per kind of failure, with every site it hit: the same long reason twice only buries the next one.
+  const byReason = new Map<string, string[]>();
+  for (const f of failed) byReason.set(f.reason, [...new Set([...(byReason.get(f.reason) ?? []), hostOf(f.link)])]);
+  return [...byReason].map(([reason, hosts]) => `${hosts.join(", ")}: ${reason}`).join("; ");
+}
+
+function hostOf(link: string): string {
+  try {
+    return new URL(link).host.replace(/^www\./, "");
+  } catch {
+    return link.slice(0, 40);
+  }
+}
+
+/** The site behind a host, for telling sites apart: static.millesima.com and millesima.fr are one shop, shop.co.il is "shop". */
+export function siteOf(link: string): string {
+  const parts = hostOf(link).split(".");
+  parts.pop();
+  if (parts.length > 1 && ["co", "com", "org", "net", "ac", "gov"].includes(parts[parts.length - 1])) parts.pop();
+  return parts[parts.length - 1] ?? link;
 }
 
 /** The reply of compare_label_photos: a line per option, and the working ones as images after the text. */

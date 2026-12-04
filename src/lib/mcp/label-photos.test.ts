@@ -270,14 +270,34 @@ describe("image links", () => {
   });
 });
 
+describe("notSavedLine", () => {
+  it("says which sites failed, and when they were all one site", async () => {
+    const { notSavedLine } = await import("./label-photos");
+    const one = notSavedLine("W – N", [
+      { link: "https://static.millesima.com/a.jpg", reason: "too small" },
+      { link: "https://www.millesima.fr/b.html", reason: "too small" },
+    ]);
+    expect(one).toContain("NOT saved – static.millesima.com, millesima.fr: too small.");
+    expect(one).toContain("from one site (millesima): try other sites now");
+    const two = notSavedLine("W – N", [
+      { link: "https://a.example/x", reason: "blocked" },
+      { link: "https://b.example/y", reason: "blocked" },
+    ]);
+    expect(two).not.toContain("one site");
+    expect(notSavedLine("W – N", [{ link: "https://a.example/x", reason: "blocked" }])).not.toContain("one site");
+    const { siteOf } = await import("./label-photos");
+    expect(siteOf("https://www.haturki.co.il/p/1")).toBe("haturki");
+    expect(siteOf("https://shop.example.com.au/x")).toBe("example");
+  });
+});
+
 describe("keepGoing", () => {
-  it("tells the AI to keep searching other sites, and that sites block downloads", async () => {
+  it("tells the AI to go on by itself, on sites not tried yet", async () => {
     const { keepGoing } = await import("./label-photos");
     const line = keepGoing(2);
     expect(line).toMatch(/^KEEP GOING: 2 wine/);
-    expect(line).toContain("block downloads");
-    expect(line).toContain("other sites");
-    expect(line).toContain("never stop, give up or ask the user");
+    expect(line).toContain("sites not tried yet");
+    expect(line).toContain("Do not answer or ask the user yet");
     expect(keepGoing(0)).toBe("");
   });
 });
