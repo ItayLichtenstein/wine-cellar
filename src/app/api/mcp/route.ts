@@ -54,6 +54,8 @@ async function handle(request: Request): Promise<Response> {
   return transport.handleRequest(request);
 }
 
+// Label photos: each wine's links are tried in turn, which can take a few minutes for a long list.
+export const maxDuration = 300;
 export const POST = handle;
 export const GET = handle;
 export const DELETE = handle;

@@ -303,15 +303,37 @@ export type LabelOption = { link: string; ok: true; width: number; jpeg: string 
 
 /** Fetches each link as set_label_photo would save it, without saving anything, for the AI to compare. */
 export async function labelOptions(wine: WineName, links: string[], currentWidth: number | null): Promise<LabelOption[]> {
-  return Promise.all(
-    links.map(async (raw): Promise<LabelOption> => {
-      const link = raw.trim();
-      const img = await checked(await fetchLabelImage(link, currentWidth), wine);
-      if (!img.ok) return { link, ok: false, reason: img.reason };
-      const jpeg = await optionPreview(img.webp);
-      return jpeg ? { link, ok: true, width: img.width, jpeg } : { link, ok: false, reason: "the photo could not be drawn" };
-    }),
-  );
+  const one = async (raw: string): Promise<LabelOption> => {
+    const link = raw.trim();
+    const img = await checked(await fetchLabelImage(link, currentWidth), wine);
+    if (!img.ok) return { link, ok: false, reason: img.reason };
+    const jpeg = await optionPreview(img.webp);
+    return jpeg ? { link, ok: true, width: img.width, jpeg } : { link, ok: false, reason: "the photo could not be drawn" };
+  };
+  // At most 4 downloads at once, so a call stays within the function's memory.
+  const options: LabelOption[] = [];
+  for (let i = 0; i < links.length; i += 4) options.push(...(await Promise.all(links.slice(i, i + 4).map(one))));
+  return options;
+}
+
+/** Most links per wine: each is tried until one works, so one blocked site never leaves a wine without a photo. */
+export const MAX_LINKS = 8;
+
+/** The links to try for a wine, in order: trimmed, each once, at most MAX_LINKS. */
+export function linksToTry(first: string | undefined, more: string[] | undefined): string[] {
+  return [...new Set([first ?? "", ...(more ?? [])].map((l) => l.trim()).filter(Boolean))].slice(0, MAX_LINKS);
+}
+
+/** Why none of a wine's links worked, short: each site once with its reason. */
+export function whyNone(failed: { link: string; reason: string }[]): string {
+  const host = (l: string) => {
+    try {
+      return new URL(l).host;
+    } catch {
+      return l.slice(0, 40);
+    }
+  };
+  return failed.map((f) => `${host(f.link)}: ${f.reason}`).join("; ");
 }
 
 /** The reply of compare_label_photos: a line per option, and the working ones as images after the text. */

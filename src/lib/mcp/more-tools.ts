@@ -30,6 +30,9 @@ import {
   currentIsWrong,
   matchFrom,
   refusedAsSmall,
+  linksToTry,
+  whyNone,
+  MAX_LINKS,
   labelsPage,
   savedNote,
   cropWebLabel,
@@ -78,6 +81,8 @@ const write = {
   openWorldHint: false,
 } as const;
 const ONE_CALL = "Takes a list: several wines go in one call.";
+/** A call stops starting new wines after this long, well before the server's own time limit. */
+const TIME_BUDGET_MS = 200_000;
 const label = (o: { winery: string; name: string; year?: number | null }) =>
   `${o.winery} – ${o.name}${o.year === undefined ? "" : ` ${o.year ?? "NV"}`}`;
 
@@ -946,7 +951,7 @@ export function registerMoreTools(
     {
       title: "Compare label photo options",
       description:
-        "Look before you save a label photo: give 1–4 links per wine (the photo's own link, or its page at a shop or the winery). " + IMAGE_LINKS + " The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
+        "Look before you save a label photo: give up to 8 links per wine (the photo's own link, or its page at a shop or the winery). " + IMAGE_LINKS + " The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
         "Then save the right one with set_label_photo. Nothing is saved here, so it works in every mode. Several wines in ONE call.",
       inputSchema: {
         wines: z
@@ -954,7 +959,7 @@ export function registerMoreTools(
             z.object({
               winery: z.string().describe("Exactly as in search_cellar"),
               name: z.string().describe("Exactly as in search_cellar"),
-              links: z.array(z.string()).describe("1–4 links to photos of this wine (image files) from different sites, or pages: several, so one blocked site does not cost another round"),
+              links: z.array(z.string()).describe(`Up to ${MAX_LINKS} links to photos of this wine (image files) or its pages, each from a different site: many sites block downloads, so send many and one will work`),
             }),
           )
           .min(1)
@@ -967,13 +972,14 @@ export function registerMoreTools(
       // One wine at a time (its links together): at most 4 downloads at once, so a call stays within the function's memory.
       const compared = [];
       const later: string[] = [];
+      const started = Date.now();
       // A long list or a wine without links never fails the whole call: the rest are told apart.
       for (const [i, w] of wines.entries()) {
-        if (i >= 8) {
+        if (i >= 8 || Date.now() - started > TIME_BUDGET_MS) {
           later.push(label(w));
           continue;
         }
-        w.links = w.links.filter((l) => l.trim()).slice(0, 4);
+        w.links = linksToTry(undefined, w.links);
         if (!w.links.length) {
           later.push(label(w));
           continue;
@@ -988,7 +994,7 @@ export function registerMoreTools(
         compared.push({ who: label(w), options });
       }
       const { lines, shown } = formatOptions(compared);
-      if (later.length) lines.push(`Not looked at in this call (send them in the next one, with 1–4 links each): ${later.join("; ")}.`);
+      if (later.length) lines.push(`Not looked at in this call (send them in the next one, with up to ${MAX_LINKS} links each): ${later.join("; ")}.`);
       return withLabels(text([...lines, tellUser(siteUrl)].join("\n")), shown, PICK_OPTION);
     },
   );
@@ -998,7 +1004,7 @@ export function registerMoreTools(
       title: "Add or replace label photos",
       description:
         "Gives wines already in the cellar a label photo from a direct image link or a web page (a shop or the winery), or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
-        "Look at the options with compare_label_photos first, and save the one you picked. " +
+        "Send several links per wine (image_url and more_links, each from a different site): the server tries them in order and saves the first one that works and is this wine's front label, so most wines are done in one call. compare_label_photos lets you look first when you are unsure. " +
         "image_match says how well the photo matches the wine. " +
         "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
         IMAGE_LINKS + " Otherwise the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
@@ -1014,6 +1020,12 @@ export function registerMoreTools(
                 .string()
                 .describe(
                   "The photo's own link (the image file: JPEG, PNG or WebP), or the wine's page at a shop or the winery (the server takes its main photo). Not a search results page.",
+                ),
+              more_links: z
+                .array(z.string())
+                .optional()
+                .describe(
+                  `More links to the same wine's photo, each from a different site (up to ${MAX_LINKS} in all with image_url): many sites block downloads, so the server tries them in order and saves the first that works and shows this wine's front label. Always send several.`,
                 ),
               image_match: imageMatchSchema,
               label_box: z
@@ -1042,6 +1054,7 @@ export function registerMoreTools(
       const lines: string[] = [];
       const shown: ShownLabel[] = [];
       const suggestions = await loadSuggestions(db, (all ?? []).map((x) => x.id));
+      const started = Date.now();
       for (const [i, w] of wines.entries()) {
         const name = label(w);
         // One wine with a bad value never fails the others: it is told apart here.
@@ -1049,7 +1062,7 @@ export function registerMoreTools(
           lines.push(`${name}: NOT saved – at most 30 wines in one call; send it in the next one.`);
           continue;
         }
-        if (!w.image_url.trim()) {
+        if (!w.image_url.trim() && !w.more_links?.some((l) => l.trim())) {
           lines.push(`${name}: NOT saved – no link was given.`);
           continue;
         }
@@ -1096,18 +1109,40 @@ export function registerMoreTools(
           shown.push(...savedLabels(name, cut));
           continue;
         }
-        if (wasRejected(suggestions.get(wine.id), w.image_url)) {
-          lines.push(`${name}: NOT saved – the user already rejected the photo from this link. Look for another one.`);
+        const links = linksToTry(w.image_url, w.more_links).filter((l) => !wasRejected(suggestions.get(wine.id), l));
+        if (!links.length) {
+          lines.push(`${name}: NOT saved – the user already rejected the photo from these links. Look for others.`);
           continue;
         }
-        const before = await storedLabelWidth(db, wine.label_image_path);
-        let saved = await saveWebLabel(db, cellarId, wine, w.image_url.trim(), match, before);
-        // A wrong photo (a logo, a back label) never blocks its own replacement for being sharp.
-        if (!saved.ok && refusedAsSmall(saved.reason) && (await currentIsWrong(db, wine.label_image_path, wine)))
-          saved = await saveWebLabel(db, cellarId, wine, w.image_url.trim(), match, null);
-        if (!saved.ok) {
+        if (Date.now() - started > TIME_BUDGET_MS) {
+          lines.push(`${name}: not tried yet (this call ran out of time) – send it again in the next call.`);
+          continue;
+        }
+        let before = await storedLabelWidth(db, wine.label_image_path);
+        let wrongChecked = false;
+        const failed: { link: string; reason: string }[] = [];
+        let saved: Awaited<ReturnType<typeof saveWebLabel>> | null = null;
+        // Each link in turn until one works: one blocked site never leaves the wine without a photo.
+        for (const link of links) {
+          let tried = await saveWebLabel(db, cellarId, wine, link, match, before);
+          // A wrong photo (a logo, a back label) never blocks its own replacement for being sharp.
+          if (!tried.ok && refusedAsSmall(tried.reason) && before !== null && !wrongChecked) {
+            wrongChecked = true;
+            if (await currentIsWrong(db, wine.label_image_path, wine)) {
+              before = null;
+              tried = await saveWebLabel(db, cellarId, wine, link, match, null);
+            }
+          }
+          if (tried.ok) {
+            saved = tried;
+            break;
+          }
+          failed.push({ link, reason: tried.reason });
+          if (Date.now() - started > TIME_BUDGET_MS) break;
+        }
+        if (!saved || !saved.ok) {
           lines.push(
-            `${name}: label image NOT saved – ${saved.reason}. Try another link (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
+            `${name}: label image NOT saved – none of the ${links.length} link(s) worked (${whyNone(failed)}). Find other links from other sites (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
           );
           continue;
         }
