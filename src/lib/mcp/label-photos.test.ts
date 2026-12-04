@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { savedLabels, suggestedNote, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { cropWebLabel, savedLabels, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
 import { imageWidth, fridgePreview, labelPreview, serverThumb } from "../web-image";
 import { THUMB, THUMB_MAX_CHARS } from "../label-image";
 import type { Db } from "../fridges";
@@ -164,13 +164,7 @@ describe("the AI sees the fridge view too", () => {
   });
 });
 
-describe("suggested photos", () => {
-  it("tells the AI the photo waits for the user's approval", () => {
-    const n = suggestedNote("Yatir – Forest", "exact", site);
-    expect(n).toContain("waiting for the user's approval");
-    expect(n).toContain(`${site}/labels`);
-    expect(suggestedNote("X", "other_vintage", site)).toContain("another vintage");
-  });
+describe("photos the user rejected earlier", () => {
   it("knows a link the user rejected, ignoring case and a trailing slash", () => {
     const s = { pending: null, rejected: ["https://shop.example/Wine/"] };
     expect(wasRejected(s, "https://shop.example/wine")).toBe(true);
@@ -182,5 +176,14 @@ describe("suggested photos", () => {
     const out = formatLabelPhotos(wines, "yatir", site, new Map([["w1", { pending: "https://a.example/1", rejected: ["https://b.example/2"] }]]));
     expect(out).toContain("waits for the user's approval");
     expect(out).toContain("https://b.example/2");
+  });
+});
+
+describe("cropping a saved photo", () => {
+  it("never cuts the user's own photo, or a wine with none", async () => {
+    const db = {} as Db; // not reached: refused before any download
+    const box = { left: 0, top: 0, right: 1000, bottom: 600 };
+    expect(await cropWebLabel(db, "c", "c/own-photo.webp", "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
+    expect(await cropWebLabel(db, "c", null, "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
   });
 });

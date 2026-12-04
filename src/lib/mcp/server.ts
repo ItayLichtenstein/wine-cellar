@@ -1,7 +1,6 @@
 import { DRINK_WINDOW_SOURCES, LABEL_SOURCES } from "../drink-window-sources";
-import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, loadSuggestions, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, suggestedNote, suggestLabel, withLabels, type ImageMatch, type ShownLabel } from "./label-photos";
+import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, loadSuggestions, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
-import { wineOfBottle } from "../draft-image";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
@@ -285,8 +284,6 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       const shown: ShownLabel[] = [];
       // Each saved photo's fridge thumbnail, by its path, saved with the bottle.
       const thumbs = new Map<string, string | null>();
-      // Each saved photo's link and match, for the suggestion (edit mode).
-      const sources = new Map<string, { link: string; match: ImageMatch }>();
       const good = await Promise.all(
         parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft }) => {
           const link = bottles[i].image_url?.trim();
@@ -297,11 +294,10 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
             imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${LABEL_SOURCES}`);
             return draft;
           }
-          imageNotes.push((canEdit ? suggestedNote : savedNote)(label, bottles[i].image_match ?? "exact", siteUrl));
+          imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
           shown.push(...savedLabels(label, saved));
           const path = saved.path;
           thumbs.set(path, saved.thumb);
-          sources.set(path, { link, match: bottles[i].image_match ?? "exact" });
           return { ...draft, image: path };
         }),
       );
@@ -310,16 +306,12 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         const taken = new Set<string>();
         const lines: string[] = [];
         for (const d of good) {
-          // The photo waits for the user's approval (/labels), like set_label_photo's.
-          const r = await applyAdd(db, cellarId, fridges, { ...d, image: "" }, taken);
+          const r = await applyAdd(db, cellarId, fridges, d, taken, (d.image && thumbs.get(d.image)) || null);
           if (!r.ok) {
             if (d.image) await db.storage.from(LABEL_BUCKET).remove([d.image]);
             lines.push(`${d.winery} – ${d.name}: NOT added (the database refused it).`);
             continue;
           }
-          const src = d.image ? sources.get(d.image) : undefined;
-          const wineId = src ? await wineOfBottle(db, r.bottleIds[0]) : null;
-          if (src && wineId) await suggestLabel(db, cellarId, wineId, { path: d.image!, thumb: thumbs.get(d.image!) ?? null }, src.link, src.match);
           await logChange("add_bottles", d, { bottles: r.bottleIds });
           if (d.onTheWay) {
             lines.push(`${d.winery} – ${d.name}: added ${r.bottleIds.length} bottle(s) as on the way (not in the fridge yet).`);
