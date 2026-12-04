@@ -200,3 +200,36 @@ test("the screen dims only when the card starts rising, not while it loads", asy
   expect(dim, "nothing dims the screen before the card rises").toEqual([]);
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("a bottle's card rises solid, and the screen is dim before it arrives", async ({ page }) => {
+  await signIn(page, "he", "friend");
+  // Every frame: how see-through the card is (its own opacity times its
+  // parents'), how dark the backdrop is, and where the card is. The backdrop
+  // faded its whole layer, so the card rose half see-through (user's video).
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: { opacity: number; dim: number; top: number; t: number }[] };
+    w.seen = [];
+    document.addEventListener("touchstart", () => {
+      const t0 = performance.now();
+      const tick = () => {
+        const card = document.querySelector<HTMLElement>('[role="dialog"]');
+        if (card) {
+          let opacity = 1;
+          for (let el: HTMLElement | null = card; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
+          const bg = getComputedStyle(card.parentElement!).backgroundColor.match(/[\d.]+/g)!.map(Number);
+          w.seen.push({ opacity, dim: bg[3] ?? 1, top: card.getBoundingClientRect().top, t: performance.now() - t0 });
+        }
+        if (performance.now() - t0 < 1700) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, { capture: true, once: true });
+  });
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  await page.waitForTimeout(1900);
+  const seen = await page.evaluate(() => (window as unknown as { seen: { opacity: number; dim: number; top: number; t: number }[] }).seen);
+  expect(seen.length).toBeGreaterThan(3);
+  for (const f of seen) expect(f.opacity, "the card is never see-through").toBe(1);
+  const final = seen.at(-1)!.top;
+  const arrived = seen.find((f) => f.top <= final + 2)!;
+  expect(arrived.dim, "the screen is fully dim by the time the card arrives").toBeGreaterThan(0.49);
+});
