@@ -269,3 +269,15 @@ describe("image links", () => {
     expect(IMAGE_LINKS).toContain("almost never");
   });
 });
+
+describe("keepGoing", () => {
+  it("tells the AI to keep searching other sites, and that sites block downloads", async () => {
+    const { keepGoing } = await import("./label-photos");
+    const line = keepGoing(2);
+    expect(line).toMatch(/^KEEP GOING: 2 wine/);
+    expect(line).toContain("block downloads");
+    expect(line).toContain("other sites");
+    expect(line).toContain("never stop, give up or ask the user");
+    expect(keepGoing(0)).toBe("");
+  });
+});

@@ -249,10 +249,21 @@ export function tellUser(siteUrl: string): string {
   );
 }
 
+/**
+ * How the AI must search for label photos: actively, site after site. Many
+ * shops block our server's downloads, so a failed link says nothing about
+ * whether a photo exists (the user's rule, 4 Dec 2026).
+ */
+export const SEARCH_RULES =
+  "Searching for label photos is your job, and you are expected to be persistent and active: keep going until every wine has a photo or you truly tried many sites. " +
+  "Many sites block downloads by our server (it is not your mistake, and it does not mean there is no photo): a link that fails says only that this one site did not work. " +
+  "So when a link fails or no photo is found at first, move on at once to other sites – other shops, the winery's own site, other image search results, the photo file itself instead of its page – and call again with the new links. " +
+  "A first try that fails is normal: never stop, give up or ask the user after it.";
+
 /** The first line of a reply where some wines got no photo: the AI goes on by itself instead of asking the user. */
 export function keepGoing(count: number): string {
   return count
-    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer the user and do not ask them yet: search again now for each with a real web or image search (never build or guess links yourself: send addresses exactly as the results show them; other shops, the winery's own site) and call again with up to ${MAX_LINKS} new links each, from sites not tried yet. Up to 3 rounds in all, then answer.`
+    ? `KEEP GOING: ${count} wine(s) are not saved yet. ${SEARCH_RULES} Do not answer the user and do not ask them yet: search again now for each with a real web or image search (never build or guess links yourself: send addresses exactly as the results show them; other shops, the winery's own site) and call again with up to ${MAX_LINKS} new links each, from sites not tried yet. Up to 3 rounds in all, then answer.`
     : "";
 }
 

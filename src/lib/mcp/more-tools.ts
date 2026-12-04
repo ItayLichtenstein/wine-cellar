@@ -30,6 +30,7 @@ import {
   currentIsWrong,
   matchFrom,
   refusedAsSmall,
+  SEARCH_RULES,
   linksToTry,
   whyNone,
   keepGoing,
@@ -941,6 +942,7 @@ export function registerMoreTools(
             "Shop thumbnails are fine to send: the server tries the full-size version of the same photo first. " +
             "If the user allowed another vintage, use it (image_match: other_vintage) rather than skipping the wine. " +
             "When a site blocks downloads of its page, send the photo's own link (the image file) instead, or move to another site. " +
+            SEARCH_RULES + " " +
             "Work through the whole list in batches of about 6 wines (one compare_label_photos call, then one set_label_photo call), and keep going batch after batch without asking, until every wine is done or you truly found nothing for it. " +
             "If you must stop (a limit on your side), say how many are left and that the user can just write \"continue\"; this tool lists only the ones still small.",
         ].join("\n"),
@@ -953,7 +955,7 @@ export function registerMoreTools(
       title: "Compare label photo options",
       description:
         "Look before you save a label photo: give up to 8 links per wine (the photo's own link, or its page at a shop or the winery). " + IMAGE_LINKS + " The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
-        "Then save the right one with set_label_photo. Nothing is saved here, so it works in every mode. Several wines in ONE call.",
+        "Then save the right one with set_label_photo. Nothing is saved here, so it works in every mode. Several wines in ONE call. " + SEARCH_RULES,
       inputSchema: {
         wines: z
           .array(
@@ -1006,6 +1008,7 @@ export function registerMoreTools(
       description:
         "Gives wines already in the cellar a label photo from a direct image link or a web page (a shop or the winery), or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
         "Send several links per wine (image_url and more_links, each from a different site): the server tries them in order and saves the first one that works and is this wine's front label, so most wines are done in one call. compare_label_photos lets you look first when you are unsure. " +
+        SEARCH_RULES + " " +
         "image_match says how well the photo matches the wine. " +
         "A shop's normal product photo is big enough, even to replace a photo (the label 320px wide or more is always enough), and a shop thumbnail link is fine (the server tries its full-size version first). " +
         IMAGE_LINKS + " Otherwise the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +
