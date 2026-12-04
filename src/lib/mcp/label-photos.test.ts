@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { cropWebLabel, savedLabels, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
-import { imageWidth, fridgePreview, labelPreview, serverThumb } from "../web-image";
+import { cropWebLabel, savedLabels, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, formatOptions, PICK_OPTION, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { imageWidth, fridgePreview, labelPreview, optionPreview, processImage, serverThumb } from "../web-image";
 import { THUMB, THUMB_MAX_CHARS } from "../label-image";
 import type { Db } from "../fridges";
 
@@ -185,5 +185,61 @@ describe("cropping a saved photo", () => {
     const box = { left: 0, top: 0, right: 1000, bottom: 600 };
     expect(await cropWebLabel(db, "c", "c/own-photo.webp", "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
     expect(await cropWebLabel(db, "c", null, "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
+  });
+});
+
+describe("formatOptions", () => {
+  it("lists every option, shows only the working ones, and names each image", () => {
+    const { lines, shown } = formatOptions([
+      {
+        who: "CVNE – Viña Real",
+        options: [
+          { link: "https://a.example/w", ok: false, reason: "the site blocks automatic downloads (403)" },
+          { link: "https://b.example/w", ok: true, width: 281, jpeg: "AAA" },
+        ],
+      },
+    ]);
+    expect(lines[0]).toBe("CVNE – Viña Real: 1 of 2 option(s) work.");
+    expect(lines[1]).toContain("option 1 (https://a.example/w): does not work – the site blocks");
+    expect(lines[2]).toContain("option 2 (https://b.example/w): works, label 281px wide");
+    expect(shown).toEqual([{ who: "CVNE – Viña Real – option 2", jpeg: "AAA" }]);
+  });
+  it("tells the AI to read the label and save its pick with set_label_photo", () => {
+    expect(PICK_OPTION).toContain("set_label_photo");
+    expect(PICK_OPTION).toContain("vintage");
+  });
+});
+
+describe("processImage", () => {
+  // A shop photo: a dark bottle lying on its side on white, neck on the right, a light label near its base.
+  const lyingBottle = async () => {
+    const w = 900, h = 900, top = 350, bh = 200;
+    const px = Buffer.alloc(w * h * 3, 255);
+    for (let x = 60; x < 840; x++) {
+      const neck = x > 600;
+      const y0 = neck ? top + 70 : top, y1 = neck ? top + bh - 70 : top + bh;
+      for (let y = y0; y < y1; y++) {
+        const label = x > 120 && x < 360 && y > top + 15 && y < top + bh - 15;
+        // Some noise on the bottle, so it reads as a photo and not a flat graphic.
+        for (let c = 0; c < 3; c++) px[(y * w + x) * 3 + c] = (label ? 205 : 25) + ((((y * w + x) * 3 + c) * 2654435761) >>> 0) % 41;
+      }
+    }
+    return sharp(px, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer();
+  };
+  it("stands a lying bottle up and keeps its label, upright", async () => {
+    const img = await processImage(await lyingBottle());
+    expect(img.ok).toBe(true);
+    if (!img.ok) return;
+    const meta = await sharp(img.webp).metadata();
+    // Upright: the saved label is taller than wide or near it, not a wide strip of bottle.
+    expect(meta.height!).toBeGreaterThan(meta.width! * 0.9);
+  });
+  it("draws an option as the card photo beside the fridge view", async () => {
+    const img = await processImage(await lyingBottle());
+    if (!img.ok) throw new Error(img.reason);
+    const jpeg = await optionPreview(img.webp);
+    const meta = await sharp(Buffer.from(jpeg!, "base64")).metadata();
+    expect(meta.height).toBe(240);
+    expect(meta.format).toBe("jpeg");
   });
 });

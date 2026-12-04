@@ -22,6 +22,9 @@ import {
 import {
   CHECK_SAVED,
   findSmallLabels,
+  formatOptions,
+  labelOptions,
+  PICK_OPTION,
   imageMatchSchema,
   labelsPage,
   savedNote,
@@ -922,15 +925,50 @@ export function registerMoreTools(
         [
           `${small.length} label photos are too small to look sharp (width in pixels):`,
           ...small.map((w) => `- ${w.winery} – ${w.name} (${w.width}px)`),
-          `Offer the user two ways, and let them choose: you find a larger photo of each on the web and save it with set_label_photo (only a photo of this very wine; leave a wine as it is if you are not sure), or they take a new photo of the bottle at ${labelsPage(siteUrl)}.`,
+          `Offer the user two ways, and let them choose: you find a larger photo of each on the web (compare_label_photos with a few links per wine, then set_label_photo with the one you picked) (only a photo of this very wine; leave a wine as it is if you are not sure), or they take a new photo of the bottle at ${labelsPage(siteUrl)}.`,
           "If they want the web photos: a photo only has to be clearly sharper than the current one (about 25% wider), not perfect, so a shop's normal product photo is usually enough. " +
             "Shop thumbnails are fine to send: the server tries the full-size version of the same photo first. " +
             "If the user allowed another vintage, use it (image_match: other_vintage) rather than skipping the wine. " +
             "When a site blocks downloads, move to another site for that wine. " +
-            "Work through the whole list in batches of about 10 wines per set_label_photo call, and keep going batch after batch without asking, until every wine is done or you truly found nothing for it. " +
+            "Work through the whole list in batches of about 6 wines (one compare_label_photos call, then one set_label_photo call), and keep going batch after batch without asking, until every wine is done or you truly found nothing for it. " +
             "If you must stop (a limit on your side), say how many are left and that the user can just write \"continue\"; this tool lists only the ones still small.",
         ].join("\n"),
       );
+    },
+  );
+  server.registerTool(
+    "compare_label_photos",
+    {
+      title: "Compare label photo options",
+      description:
+        "Look before you save a label photo: give 1–4 links per wine (its page at a shop or the winery, or an image file). The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
+        "Then save the right one with set_label_photo. Nothing is saved here, so it works in every mode. Several wines in ONE call.",
+      inputSchema: {
+        wines: z
+          .array(
+            z.object({
+              winery: z.string().describe("Exactly as in search_cellar"),
+              name: z.string().describe("Exactly as in search_cellar"),
+              links: z.array(z.string()).min(1).max(4).describe("Pages at different shops or the winery, or image files: several, so one blocked site does not cost another round"),
+            }),
+          )
+          .min(1)
+          .max(8),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ wines }) => {
+      const { data: all } = await db.from("wines").select("winery, name, label_image_path").eq("cellar_id", cellarId);
+      // One wine at a time (its links together): at most 4 downloads at once, so a call stays within the function's memory.
+      const compared = [];
+      for (const w of wines) {
+        const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
+        // A replacement must be sharper than the photo the wine has now, as set_label_photo checks.
+        const current = await storedLabelWidth(db, wine?.label_image_path ?? null);
+        compared.push({ who: label(w), options: await labelOptions(w.links, current) });
+      }
+      const { lines, shown } = formatOptions(compared);
+      return withLabels(text(lines.join("\n")), shown, PICK_OPTION);
     },
   );
   server.registerTool(
@@ -939,6 +977,7 @@ export function registerMoreTools(
       title: "Add or replace label photos",
       description:
         "Gives wines already in the cellar a label photo from a web page (a shop or the winery) or a direct image link, or replaces the photo they have. It goes on the label at once, and the user can undo it on the site. " +
+        "Look at the options with compare_label_photos first, and save the one you picked. " +
         "image_match says how well the photo matches the wine. " +
         "A replacement only has to be clearly sharper than the current photo, and a shop thumbnail link is fine (the server tries its full-size version first). " +
         "Best: a direct link to a close photo of the bottle's front label, or the wine's product page at a shop (not Vivino: it forbids automatic downloads, so its links are refused). Never a winery's home page, an article or a social post: their preview image is a logo, a person or a marketing photo. " +

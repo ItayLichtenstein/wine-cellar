@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, notAPhoto, tooSmall, boxRect } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, lyingTurn, notAPhoto, tooSmall, boxRect } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -93,17 +93,49 @@ describe("bottleColumns", () => {
 });
 
 describe("tooSmall", () => {
-  it("refuses a label narrower than 320px and tells the AI what to look for", () => {
-    expect(tooSmall(210)).toContain("only 210px wide");
-    expect(tooSmall(210)).toContain("larger photo");
+  it("refuses a first label narrower than 200px and tells the AI what to look for", () => {
+    expect(tooSmall(150)).toContain("only 150px wide");
+    expect(tooSmall(150)).toContain("larger photo");
+  });
+  it("accepts a first label of 200px, a usual shop photo of the whole bottle", () => {
+    expect(tooSmall(200)).toBeNull();
+    expect(tooSmall(230)).toBeNull();
   });
   it("accepts 320px and up", () => {
     expect(tooSmall(320)).toBeNull();
+    expect(tooSmall(320, 400)).toBeNull();
   });
-  it("accepts a smaller photo that is clearly sharper than the one it replaces", () => {
+  it("accepts a replacement only when it is clearly sharper than the current photo", () => {
     expect(tooSmall(240, 180)).toBeNull();
     expect(tooSmall(200, 180)).toContain("sharper than the current 180px");
     expect(tooSmall(300, 300)).toContain("at least 320px");
+  });
+});
+
+describe("lyingTurn", () => {
+  // A dark bottle on white, lying: body (full height) on one side, a thin neck on the other.
+  const lying = (neck: "left" | "right") => {
+    const w = 300, h = 80;
+    const g = new Uint8Array(w * h).fill(255);
+    for (let x = 0; x < w; x++) {
+      const isNeck = neck === "right" ? x > 210 : x < 90;
+      const half = isNeck ? 12 : 38;
+      for (let y = 40 - half; y < 40 + half; y++) g[y * w + x] = 30;
+    }
+    return { g, w, h };
+  };
+  it("turns a bottle with its neck on the right so the neck is on top", () => {
+    const { g, w, h } = lying("right");
+    expect(lyingTurn(g, w, h)).toBe(270);
+  });
+  it("turns a bottle with its neck on the left the other way", () => {
+    const { g, w, h } = lying("left");
+    expect(lyingTurn(g, w, h)).toBe(90);
+  });
+  it("leaves a standing bottle and a wide label photo as they are", () => {
+    expect(lyingTurn(new Uint8Array(80 * 300).fill(30), 80, 300)).toBeNull();
+    const label = new Uint8Array(300 * 120).fill(200);
+    expect(lyingTurn(label, 300, 120)).toBeNull();
   });
 });
 
