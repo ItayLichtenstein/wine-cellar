@@ -15,13 +15,16 @@ from email.message import EmailMessage
 
 due_file, sent_file = sys.argv[1], sys.argv[2]
 due = json.load(open(due_file, encoding="utf-8"))
-sender = os.environ["ALERT_FROM"]
+sender = os.environ["ALERT_FROM"].strip()
+# Google shows an app password in groups of four ("abcd efgh ..."); a copy
+# often keeps the spaces or a trailing newline. Gmail wants the 16 letters.
+password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
 to = [a.strip() for a in os.environ["ALERT_EMAILS"].split(",") if a.strip()]
 sent = []
 if due:
     with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
         smtp.starttls()
-        smtp.login(sender, os.environ["GMAIL_APP_PASSWORD"])
+        smtp.login(sender, password)
         for alert in due:
             msg = EmailMessage()
             msg["From"] = sender
