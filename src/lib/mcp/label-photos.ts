@@ -9,6 +9,7 @@ import type { Db } from "../fridges";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH } from "../label-image";
 import { cropToBox, fetchLabelImage, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
+import { checkLabel, type WineName } from "../label-check";
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -33,8 +34,8 @@ export type SavedLabel = { ok: true; path: string; width: number; thumb: string 
  * `web-<uuid>.webp`. `currentWidth`: the photo it replaces, so a smaller
  * photo that is still sharper than that one is accepted (see tooSmall).
  */
-export async function saveWebLabel(db: Db, cellarId: string, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
-  return storeLabel(db, cellarId, await fetchLabelImage(link, currentWidth), link, match);
+export async function saveWebLabel(db: Db, cellarId: string, wine: WineName, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
+  return storeLabel(db, cellarId, await checked(await fetchLabelImage(link, currentWidth), wine), link, match);
 }
 
 /**
@@ -42,11 +43,18 @@ export async function saveWebLabel(db: Db, cellarId: string, link: string, match
  * marked on it, and stores the cut as a new file. The user's own photos are
  * never cut. The caller puts it on the wine (and logs it for undo).
  */
-export async function cropWebLabel(db: Db, cellarId: string, current: string | null, link: string, match: ImageMatch, box: LabelBox): Promise<SavedLabel> {
+export async function cropWebLabel(db: Db, cellarId: string, wine: WineName, current: string | null, link: string, match: ImageMatch, box: LabelBox): Promise<SavedLabel> {
   if (labelKind(current) !== "web") return { ok: false, reason: "only a photo an AI found on the web can be cropped (save one with set_label_photo first)" };
   const { data } = await db.storage.from(LABEL_BUCKET).download(current!);
   if (!data) return { ok: false, reason: "storage error" };
-  return storeLabel(db, cellarId, await cropToBox(Buffer.from(await data.arrayBuffer()), box), link, match);
+  return storeLabel(db, cellarId, await checked(await cropToBox(Buffer.from(await data.arrayBuffer()), box), wine), link, match);
+}
+
+/** The photo only if the server's own look (checkLabel) finds this wine's front label in it. */
+async function checked(img: WebImage, wine: WineName): Promise<WebImage> {
+  if (!img.ok) return img;
+  const verdict = await checkLabel(img.webp, wine);
+  return verdict.ok ? img : verdict;
 }
 
 /** Stores a fetched or cropped photo in the cellar's folder, with its previews. */
@@ -162,10 +170,26 @@ export function savedNote(who: string, match: ImageMatch, siteUrl: string): stri
   return `${who}: label image saved, but it is ${what}. Tell the user plainly (e.g. "I only found the 2022 label, not the 2021, so I used it"), and that they can keep it or replace it with their own photo on the bottle's card or at ${labelsPage(siteUrl)}.`;
 }
 
+/**
+ * What the AI tells the user about label photos: the outcome only, and for a
+ * wine still without one, whether searching again may help (the user's rule,
+ * 4 Dec 2026: "not found" alone does not say whether to ask again).
+ */
+export function tellUser(siteUrl: string): string {
+  return (
+    "What to tell the user about label photos: per wine, only the outcome in plain words – it has a photo now (say so if it is another vintage), or it has none. " +
+    "Never the technical side (links, sites, errors, blocked downloads, sizes, pixels, the photo check). " +
+    "For a wine still without a photo, say which of two it is: (1) not found yet – searching again may help (e.g. other sites), so offer to search again; " +
+    "or (2) there is no photo of this wine on the web – only after you really searched (an image search, and at least 3 different sites) and none showed this wine's label; " +
+    `then say clearly that searching again will not help. Either way, add that they can take the photo themselves at ${labelsPage(siteUrl)}. ` +
+    "Never make up a link: send only addresses you saw in search results or on a page."
+  );
+}
+
 /** The closing line when some wines are left without a photo. */
 export function missingNote(count: number, siteUrl: string): string {
   return count
-    ? `${count} wine(s) have no label photo now. Before telling the user, try once more for each with set_label_photo and another source (the winery's own site or another shop; some shops block downloads). Then tell the user which are still missing and that they can take the photos themselves at ${labelsPage(siteUrl)} (every wine without a photo, one tap each).`
+    ? `${count} wine(s) have no label photo now. Before telling the user, try once more for each with another source. ${tellUser(siteUrl)}`
     : "";
 }
 
@@ -248,11 +272,11 @@ export const PICK_OPTION =
 export type LabelOption = { link: string; ok: true; width: number; jpeg: string } | { link: string; ok: false; reason: string };
 
 /** Fetches each link as set_label_photo would save it, without saving anything, for the AI to compare. */
-export async function labelOptions(links: string[], currentWidth: number | null): Promise<LabelOption[]> {
+export async function labelOptions(wine: WineName, links: string[], currentWidth: number | null): Promise<LabelOption[]> {
   return Promise.all(
     links.map(async (raw): Promise<LabelOption> => {
       const link = raw.trim();
-      const img = await fetchLabelImage(link, currentWidth);
+      const img = await checked(await fetchLabelImage(link, currentWidth), wine);
       if (!img.ok) return { link, ok: false, reason: img.reason };
       const jpeg = await optionPreview(img.webp);
       return jpeg ? { link, ok: true, width: img.width, jpeg } : { link, ok: false, reason: "the photo could not be drawn" };

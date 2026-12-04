@@ -185,8 +185,8 @@ describe("cropping a saved photo", () => {
   it("never cuts the user's own photo, or a wine with none", async () => {
     const db = {} as Db; // not reached: refused before any download
     const box = { left: 0, top: 0, right: 1000, bottom: 600 };
-    expect(await cropWebLabel(db, "c", "c/own-photo.webp", "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
-    expect(await cropWebLabel(db, "c", null, "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
+    expect(await cropWebLabel(db, "c", { winery: "W", name: "N" }, "c/own-photo.webp", "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
+    expect(await cropWebLabel(db, "c", { winery: "W", name: "N" }, null, "https://shop.example/w", "exact", box)).toMatchObject({ ok: false });
   });
 });
 
