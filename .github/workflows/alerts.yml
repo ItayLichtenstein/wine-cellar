@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "17 */3 * * *"
   workflow_dispatch:
+    inputs:
+      test_email:
+        description: "Send one test email instead of the real alerts (checks the Gmail login)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,12 +54,25 @@ jobs:
       - name: Decide what is due
         if: steps.gate.outputs.run == 'true'
         run: node --experimental-strip-types scripts/alerts.ts snapshot.json due.json
+      - name: Test email instead
+        if: steps.gate.outputs.run == 'true' && inputs.test_email
+        run: |
+          # Replaces the real alerts with one test message. Nothing is
+          # remembered, so real alerts still go out on the next run.
+          python3 - <<'PY'
+          import json
+          body = ("זה מייל בדיקה מההתראות של מרתף יין.\n"
+                  "אם הוא הגיע, השליחה מהג'ימייל עובדת ואין צורך לעשות כלום.\n\n"
+                  "This is a test email from the Wine Cellar alerts. Nothing to do.")
+          json.dump([{"key": "test", "subject": "מרתף יין: מייל בדיקה", "body": body}],
+                    open("due.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
       - name: Send
         if: steps.gate.outputs.run == 'true'
         run: python3 scripts/send-alerts.py due.json sent.json
       - name: Remember what was sent
         # Also after a partial failure, so what did go out is not sent twice.
-        if: always() && steps.gate.outputs.run == 'true' && hashFiles('sent.json') != ''
+        if: always() && steps.gate.outputs.run == 'true' && !inputs.test_email && hashFiles('sent.json') != ''
         run: |
           # The keys go in as a psql variable (quoted by psql), never pasted into the SQL.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -v keys="$(cat sent.json)" <<'SQL'

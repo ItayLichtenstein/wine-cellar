@@ -15,13 +15,23 @@ from email.message import EmailMessage
 
 due_file, sent_file = sys.argv[1], sys.argv[2]
 due = json.load(open(due_file, encoding="utf-8"))
-sender = os.environ["ALERT_FROM"]
+sender = os.environ["ALERT_FROM"].strip()
+# Google shows an app password in groups of four ("abcd efgh ..."); a copy
+# often keeps the spaces or a trailing newline. Gmail wants the 16 letters.
+password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
 to = [a.strip() for a in os.environ["ALERT_EMAILS"].split(",") if a.strip()]
 sent = []
 if due:
     with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
         smtp.starttls()
-        smtp.login(sender, os.environ["GMAIL_APP_PASSWORD"])
+        try:
+            smtp.login(sender, password)
+        except (smtplib.SMTPAuthenticationError, smtplib.SMTPServerDisconnected) as e:
+            # smtplib tries the next method after a refusal, and Gmail then
+            # hangs up, so a wrong password can surface as a disconnect.
+            print(f"Gmail refused the login ({type(e).__name__}): make a new app "
+                  "password for the ALERT_FROM account and update GMAIL_APP_PASSWORD")
+            sys.exit(1)
         for alert in due:
             msg = EmailMessage()
             msg["From"] = sender
