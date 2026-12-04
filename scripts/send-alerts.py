@@ -22,8 +22,9 @@ password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())
 to = [a.strip() for a in os.environ["ALERT_EMAILS"].split(",") if a.strip()]
 sent = []
 if due:
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
-        smtp.starttls()
+    # Implicit TLS on 465: STARTTLS on 587 had Gmail drop the connection at
+    # AUTH from GitHub's runners (2026-12-04).
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
         smtp.login(sender, password)
         for alert in due:
             msg = EmailMessage()
