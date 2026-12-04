@@ -32,6 +32,7 @@ import {
   loadSuggestions,
   wasRejected,
   stillSmallNote,
+  tellUser,
   storedLabelWidth,
   saveWebLabel,
   savedLabels,
@@ -965,10 +966,10 @@ export function registerMoreTools(
         const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
         // A replacement must be sharper than the photo the wine has now, as set_label_photo checks.
         const current = await storedLabelWidth(db, wine?.label_image_path ?? null);
-        compared.push({ who: label(w), options: await labelOptions(w.links, current) });
+        compared.push({ who: label(w), options: await labelOptions(w, w.links, current) });
       }
       const { lines, shown } = formatOptions(compared);
-      return withLabels(text(lines.join("\n")), shown, PICK_OPTION);
+      return withLabels(text([...lines, tellUser(siteUrl)].join("\n")), shown, PICK_OPTION);
     },
   );
   server.registerTool(
@@ -1052,7 +1053,7 @@ export function registerMoreTools(
           return true;
         };
         if (w.label_box) {
-          const cut = await cropWebLabel(db, cellarId, wine.label_image_path, w.image_url.trim(), match, w.label_box);
+          const cut = await cropWebLabel(db, cellarId, wine, wine.label_image_path, w.image_url.trim(), match, w.label_box);
           if (!cut.ok) {
             lines.push(`${name}: NOT cropped – ${cut.reason}.`);
             continue;
@@ -1070,7 +1071,7 @@ export function registerMoreTools(
           continue;
         }
         const before = await storedLabelWidth(db, wine.label_image_path);
-        const saved = await saveWebLabel(db, cellarId, w.image_url.trim(), match, before);
+        const saved = await saveWebLabel(db, cellarId, wine, w.image_url.trim(), match, before);
         if (!saved.ok) {
           lines.push(
             `${name}: label image NOT saved – ${saved.reason}. Try another link (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,
@@ -1084,7 +1085,7 @@ export function registerMoreTools(
         lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`);
         shown.push(...savedLabels(name, saved));
       }
-      return withLabels(done(lines), shown, CHECK_SAVED);
+      return withLabels(done([...lines, tellUser(siteUrl)]), shown, CHECK_SAVED);
     },
   );
 }

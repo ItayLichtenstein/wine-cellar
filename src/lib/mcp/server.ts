@@ -289,7 +289,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           const link = bottles[i].image_url?.trim();
           if (!link) return draft;
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
-          const saved = await saveWebLabel(db, cellarId, link, bottles[i].image_match ?? "exact");
+          const saved = await saveWebLabel(db, cellarId, draft, link, bottles[i].image_match ?? "exact");
           if (!saved.ok) {
             imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${IMAGE_LINKS} ${LABEL_SOURCES}`);
             return draft;
