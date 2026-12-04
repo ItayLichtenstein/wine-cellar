@@ -47,7 +47,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
         aria-modal="true"
         aria-label={t.bottle.sheet}
         onClick={(e) => e.stopPropagation()}
-        className="sheet-up sheet-gentle flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-2xl"
+        className="sheet-up sheet-gentle flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] shadow-2xl"
       >
         <DragHandle />
         <header className="flex items-start gap-3">
