@@ -195,9 +195,11 @@ test("the screen dims only when the card starts rising, not while it loads", asy
   // Still loading: no card yet, and the page under it is not dimmed.
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const dim = await page.evaluate(() =>
-    [...document.querySelectorAll("div.fixed.inset-0")].map((d) => getComputedStyle(d).backgroundColor).filter((c) => c !== "rgba(0, 0, 0, 0)" && c !== "transparent"),
+    [...document.querySelectorAll("div.fixed.inset-0")].filter(
+      (d) => (getComputedStyle(d).backgroundColor !== "rgba(0, 0, 0, 0)" && getComputedStyle(d).backgroundColor !== "transparent") || getComputedStyle(d, "::before").content !== "none",
+    ).length,
   );
-  expect(dim, "nothing dims the screen before the card rises").toEqual([]);
+  expect(dim, "nothing dims the screen before the card rises").toBe(0);
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
@@ -216,8 +218,9 @@ test("a bottle's card rises solid, and the screen is dim before it arrives", asy
         if (card) {
           let opacity = 1;
           for (let el: HTMLElement | null = card; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
-          const bg = getComputedStyle(card.parentElement!).backgroundColor.match(/[\d.]+/g)!.map(Number);
-          w.seen.push({ opacity, dim: bg[3] ?? 1, top: card.getBoundingClientRect().top, t: performance.now() - t0 });
+          // The dimming layer (::before of the backdrop): a gradient at half black, faded in by opacity.
+          const layer = getComputedStyle(card.parentElement!, "::before");
+          w.seen.push({ opacity, dim: layer.content === "none" ? 0 : Number(layer.opacity) / 2, top: card.getBoundingClientRect().top, t: performance.now() - t0 });
         }
         if (performance.now() - t0 < 1700) requestAnimationFrame(tick);
       };
@@ -232,4 +235,25 @@ test("a bottle's card rises solid, and the screen is dim before it arrives", asy
   const final = seen.at(-1)!.top;
   const arrived = seen.find((f) => f.top <= final + 2)!;
   expect(arrived.dim, "the screen is fully dim by the time the card arrives").toBeGreaterThan(0.49);
+});
+
+// Safari on iOS 26 paints the status bar in the background colour of a fixed
+// layer at the top of the screen: the bar turned solid burgundy once a card
+// was up (user's video). The backdrop has no background colour of its own.
+test("no layer behind an open card has a background colour at the top of the screen", async ({ page }) => {
+  await signIn(page, "en", "friend");
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  const card = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  await page.waitForTimeout(800);
+  const coloured = await card.evaluate((el) => {
+    const out: string[] = [];
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      const top = p.getBoundingClientRect().top;
+      if (s.position === "fixed" && top <= 0 && s.backgroundColor !== "rgba(0, 0, 0, 0)") out.push(`${p.className}: ${s.backgroundColor}`);
+    }
+    return out;
+  });
+  expect(coloured).toEqual([]);
 });

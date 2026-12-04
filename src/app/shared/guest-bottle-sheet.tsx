@@ -40,7 +40,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
   ];
 
   return (
-    <div className="backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={dismiss}>
+    <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center" onClick={dismiss}>
       <div
         ref={panel}
         role="dialog"
