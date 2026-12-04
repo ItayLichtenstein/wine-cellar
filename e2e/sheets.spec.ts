@@ -35,14 +35,14 @@ for (const lang of ["he", "en"] as const) {
       // dialog around it is scrolled. Safari scrolled the dialog while the
       // sheet slid up, so it showed above its place, then jumped (row 108).
       await page.evaluate(() => {
-        const w = window as unknown as { tops: { top: number; scroll: number }[] };
+        const w = window as unknown as { tops: { top: number; scroll: number; t: number }[] };
         w.tops = [];
         document.addEventListener("touchstart", () => {
           const t0 = performance.now();
           const tick = () => {
             const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
             const panel = d?.firstElementChild;
-            if (d && panel) w.tops.push({ top: panel.getBoundingClientRect().top, scroll: d.scrollTop });
+            if (d && panel) w.tops.push({ top: panel.getBoundingClientRect().top, scroll: d.scrollTop, t: performance.now() - t0 });
             if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
           };
           requestAnimationFrame(tick);
@@ -50,13 +50,16 @@ for (const lang of ["he", "en"] as const) {
       });
       await page.locator('nav button[aria-haspopup="dialog"]').tap();
       await page.waitForTimeout(1700);
-      const tops = await page.evaluate(() => (window as unknown as { tops: { top: number; scroll: number }[] }).tops);
+      const tops = await page.evaluate(() => (window as unknown as { tops: { top: number; scroll: number; t: number }[] }).tops);
       expect(tops.length).toBeGreaterThan(3);
       const final = tops[tops.length - 1].top;
       for (const f of tops) {
         expect(f.scroll, "the dialog never scrolls").toBe(0);
         expect(f.top, "the sheet is never drawn above where it ends").toBeGreaterThanOrEqual(final - 1);
       }
+      // It rises slowly enough to be seen: still on its way after 250ms (row 111).
+      const moving = tops.filter((f) => f.top > final + 2);
+      expect(moving.at(-1)!.t, "the sheet is still rising after 250ms").toBeGreaterThan(250);
     });
 
     test("a bottle's card opens on tap, fits the screen and closes", async ({ page }) => {

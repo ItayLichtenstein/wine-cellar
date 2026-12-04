@@ -181,6 +181,10 @@ p, li {
   from { transform: translateY(100%); }
 }
 .sheet-up { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* "More" rises slower and evenly, so the eye can follow it (row 111):
+   at 220ms with a curve that does most of the move at once, it seemed to
+   just appear. Only the timing changes, so reduced motion still turns it off. */
+.sheet-up.sheet-gentle { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 @media (prefers-reduced-motion: reduce) {
   .sheet-up { animation: none; }
 }
