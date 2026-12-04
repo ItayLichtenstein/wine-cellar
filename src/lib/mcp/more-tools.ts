@@ -26,6 +26,10 @@ import {
   labelOptions,
   PICK_OPTION,
   imageMatchSchema,
+  boxFrom,
+  currentIsWrong,
+  matchFrom,
+  refusedAsSmall,
   labelsPage,
   savedNote,
   cropWebLabel,
@@ -950,11 +954,11 @@ export function registerMoreTools(
             z.object({
               winery: z.string().describe("Exactly as in search_cellar"),
               name: z.string().describe("Exactly as in search_cellar"),
-              links: z.array(z.string()).min(1).max(4).describe("Links to photos of this wine (image files) from different sites, or pages: several, so one blocked site does not cost another round"),
+              links: z.array(z.string()).describe("1–4 links to photos of this wine (image files) from different sites, or pages: several, so one blocked site does not cost another round"),
             }),
           )
           .min(1)
-          .max(8),
+          .describe("Up to 8 wines"),
       },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -962,13 +966,29 @@ export function registerMoreTools(
       const { data: all } = await db.from("wines").select("winery, name, label_image_path").eq("cellar_id", cellarId);
       // One wine at a time (its links together): at most 4 downloads at once, so a call stays within the function's memory.
       const compared = [];
-      for (const w of wines) {
+      const later: string[] = [];
+      // A long list or a wine without links never fails the whole call: the rest are told apart.
+      for (const [i, w] of wines.entries()) {
+        if (i >= 8) {
+          later.push(label(w));
+          continue;
+        }
+        w.links = w.links.filter((l) => l.trim()).slice(0, 4);
+        if (!w.links.length) {
+          later.push(label(w));
+          continue;
+        }
         const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
         // A replacement must be sharper than the photo the wine has now, as set_label_photo checks.
         const current = await storedLabelWidth(db, wine?.label_image_path ?? null);
-        compared.push({ who: label(w), options: await labelOptions(w, w.links, current) });
+        let options = await labelOptions(w, w.links, current);
+        // A wrong photo (a logo, a back label) never blocks its own replacement for being sharp.
+        if (options.some((o) => !o.ok && refusedAsSmall(o.reason)) && wine && (await currentIsWrong(db, wine.label_image_path, w)))
+          options = await labelOptions(w, w.links, null);
+        compared.push({ who: label(w), options });
       }
       const { lines, shown } = formatOptions(compared);
+      if (later.length) lines.push(`Not looked at in this call (send them in the next one, with 1–4 links each): ${later.join("; ")}.`);
       return withLabels(text([...lines, tellUser(siteUrl)].join("\n")), shown, PICK_OPTION);
     },
   );
@@ -997,12 +1017,8 @@ export function registerMoreTools(
                 ),
               image_match: imageMatchSchema,
               label_box: z
-                .object({
-                  left: z.number().min(0).max(1000),
-                  top: z.number().min(0).max(1000),
-                  right: z.number().min(0).max(1000),
-                  bottom: z.number().min(0).max(1000),
-                })
+                .object({ left: z.number(), top: z.number(), right: z.number(), bottom: z.number() })
+                .partial()
                 .optional()
                 .describe(
                   "To crop the photo you just saved for this wine to its front label: a box around the label on that photo (the \"photo (bottle card)\" image in the last reply), in thousandths of its width and height (0–1000, top-left is 0,0). Send the same image_url; nothing is downloaded again.",
@@ -1010,7 +1026,7 @@ export function registerMoreTools(
             }),
           )
           .min(1)
-          .max(30),
+          .describe("Up to 30 wines"),
       },
       annotations: { ...write, openWorldHint: true },
     },
@@ -1026,8 +1042,17 @@ export function registerMoreTools(
       const lines: string[] = [];
       const shown: ShownLabel[] = [];
       const suggestions = await loadSuggestions(db, (all ?? []).map((x) => x.id));
-      for (const w of wines) {
+      for (const [i, w] of wines.entries()) {
         const name = label(w);
+        // One wine with a bad value never fails the others: it is told apart here.
+        if (i >= 30) {
+          lines.push(`${name}: NOT saved – at most 30 wines in one call; send it in the next one.`);
+          continue;
+        }
+        if (!w.image_url.trim()) {
+          lines.push(`${name}: NOT saved – no link was given.`);
+          continue;
+        }
         const wine = (all ?? []).find(
           (x) =>
             x.winery.toLowerCase() === w.winery.toLowerCase() &&
@@ -1039,7 +1064,7 @@ export function registerMoreTools(
           );
           continue;
         }
-        const match = w.image_match ?? "exact";
+        const match = matchFrom(w.image_match);
         // The new photo goes on the label at once; the old one stays in
         // storage, so the undo can bring it back. The thumbnail goes in with
         // it, so the fridge never loses the label.
@@ -1053,7 +1078,12 @@ export function registerMoreTools(
           return true;
         };
         if (w.label_box) {
-          const cut = await cropWebLabel(db, cellarId, wine, wine.label_image_path, w.image_url.trim(), match, w.label_box);
+          const box = boxFrom(w.label_box);
+          if (!box) {
+            lines.push(`${name}: NOT cropped – label_box needs left < right and top < bottom, each 0–1000.`);
+            continue;
+          }
+          const cut = await cropWebLabel(db, cellarId, wine, wine.label_image_path, w.image_url.trim(), match, box);
           if (!cut.ok) {
             lines.push(`${name}: NOT cropped – ${cut.reason}.`);
             continue;
@@ -1071,7 +1101,10 @@ export function registerMoreTools(
           continue;
         }
         const before = await storedLabelWidth(db, wine.label_image_path);
-        const saved = await saveWebLabel(db, cellarId, wine, w.image_url.trim(), match, before);
+        let saved = await saveWebLabel(db, cellarId, wine, w.image_url.trim(), match, before);
+        // A wrong photo (a logo, a back label) never blocks its own replacement for being sharp.
+        if (!saved.ok && refusedAsSmall(saved.reason) && (await currentIsWrong(db, wine.label_image_path, wine)))
+          saved = await saveWebLabel(db, cellarId, wine, w.image_url.trim(), match, null);
         if (!saved.ok) {
           lines.push(
             `${name}: label image NOT saved – ${saved.reason}. Try another link (${IMAGE_LINKS} ${LABEL_SOURCES}), or the user can take it at ${labelsPage(siteUrl)}.`,

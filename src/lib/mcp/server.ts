@@ -1,5 +1,5 @@
 import { DRINK_WINDOW_SOURCES, IMAGE_LINKS, LABEL_SOURCES } from "../drink-window-sources";
-import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, loadSuggestions, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
+import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, loadSuggestions, matchFrom, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -289,12 +289,12 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           const link = bottles[i].image_url?.trim();
           if (!link) return draft;
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
-          const saved = await saveWebLabel(db, cellarId, draft, link, bottles[i].image_match ?? "exact");
+          const saved = await saveWebLabel(db, cellarId, draft, link, matchFrom(bottles[i].image_match));
           if (!saved.ok) {
             imageNotes.push(`${label}: label image NOT saved – ${saved.reason}. ${IMAGE_LINKS} ${LABEL_SOURCES}`);
             return draft;
           }
-          imageNotes.push(savedNote(label, bottles[i].image_match ?? "exact", siteUrl));
+          imageNotes.push(savedNote(label, matchFrom(bottles[i].image_match), siteUrl));
           shown.push(...savedLabels(label, saved));
           const path = saved.path;
           thumbs.set(path, saved.thumb);
