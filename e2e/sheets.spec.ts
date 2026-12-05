@@ -258,3 +258,39 @@ test("no fixed layer of an open card reaches the top of the screen", async ({ pa
   });
   expect(atTop).toEqual([]);
 });
+
+// With no fixed layer at the top, the status bar stayed see-through but not
+// dimmed with the rest of the screen (user). A strip that is part of the page
+// dims it: Safari shows page content through the bar, and only fixed layers
+// make it paint the bar solid.
+test("the strip under the status bar dims with the card, and is not a fixed layer", async ({ page }) => {
+  await signIn(page, "en", "friend");
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForTimeout(800);
+  const strip = () =>
+    page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>(".top-dim");
+      if (!el) return null;
+      let fixed = false;
+      for (let p: HTMLElement | null = el; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") fixed = true;
+      const r = el.getBoundingClientRect();
+      return { top: Math.round(r.top), height: r.height, width: r.width, fixed, opacity: getComputedStyle(el).opacity, bg: getComputedStyle(el).backgroundImage };
+    });
+  const open = await strip();
+  expect(open).not.toBeNull();
+  expect(open!.fixed).toBe(false);
+  expect(open!.top).toBe(0);
+  expect(open!.height).toBeGreaterThanOrEqual(16);
+  expect(open!.width).toBe(page.viewportSize()!.width);
+  expect(open!.opacity).toBe("1");
+  expect(open!.bg).toContain("0.5");
+  // It stays at the top of the screen when the page under the card scrolls.
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await page.waitForTimeout(100);
+  expect((await strip())!.top).toBe(0);
+  // And it goes with the card.
+  await page.mouse.click(page.viewportSize()!.width / 2, 60);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await strip()).toBeNull();
+});

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useLocale, useT } from "@/i18n/provider";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { DragHandle } from "@/components/drag-handle";
+import { TopDim } from "@/components/top-dim";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { SharedBottle } from "@/lib/shared-cellar";
@@ -41,6 +42,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
 
   return (
     <div className="sheet-backdrop sheet-layer z-50 flex items-end justify-center" onClick={dismiss}>
+      <TopDim />
       <div
         ref={panel}
         role="dialog"

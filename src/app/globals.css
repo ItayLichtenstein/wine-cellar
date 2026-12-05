@@ -237,8 +237,21 @@ dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-o
 }
 dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards; }
 .sheet-closing.sheet-backdrop::before { opacity: 0; }
+/* The strip under the status bar, dimmed with the card (components/top-dim.tsx):
+   part of the page, not fixed, so Safari keeps the bar see-through. */
+.top-dim {
+  position: absolute;
+  inset-inline: 0;
+  height: max(1rem, env(safe-area-inset-top));
+  z-index: 50;
+  pointer-events: none;
+  background-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5));
+  animation: backdrop-in 250ms ease-out;
+  transition: opacity 300ms ease-in;
+}
+body:has(.sheet-closing.sheet-backdrop) .top-dim { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet-up, .sheet-backdrop::before { animation: none; }
+  .sheet-up, .sheet-backdrop::before, .top-dim { animation: none; }
   dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
 }
 
