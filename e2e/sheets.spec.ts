@@ -194,11 +194,7 @@ test("the screen dims only when the card starts rising, not while it loads", asy
   await page.waitForTimeout(250);
   // Still loading: no card yet, and the page under it is not dimmed.
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const dim = await page.evaluate(() =>
-    [...document.querySelectorAll("div.fixed.inset-0")].filter(
-      (d) => (getComputedStyle(d).backgroundColor !== "rgba(0, 0, 0, 0)" && getComputedStyle(d).backgroundColor !== "transparent") || getComputedStyle(d, "::before").content !== "none",
-    ).length,
-  );
+  const dim = await page.locator(".page-dim").count();
   expect(dim, "nothing dims the screen before the card rises").toBe(0);
   await expect(page.getByRole("dialog")).toBeVisible();
 });
@@ -218,9 +214,9 @@ test("a bottle's card rises solid, and the screen is dim before it arrives", asy
         if (card) {
           let opacity = 1;
           for (let el: HTMLElement | null = card; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
-          // The dimming layer (::before of the backdrop): a gradient at half black, faded in by opacity.
-          const layer = getComputedStyle(card.parentElement!, "::before");
-          w.seen.push({ opacity, dim: layer.content === "none" ? 0 : Number(layer.opacity) / 2, top: card.getBoundingClientRect().top, t: performance.now() - t0 });
+          // The dimming (.page-dim): half black, faded in by opacity.
+          const layer = document.querySelector<HTMLElement>(".page-dim");
+          w.seen.push({ opacity, dim: layer ? Number(getComputedStyle(layer).opacity) / 2 : 0, top: card.getBoundingClientRect().top, t: performance.now() - t0 });
         }
         if (performance.now() - t0 < 1700) requestAnimationFrame(tick);
       };
@@ -259,42 +255,51 @@ test("no fixed layer of an open card reaches the top of the screen", async ({ pa
   expect(atTop).toEqual([]);
 });
 
-// iPhone fills the status bar with one solid colour: a fixed layer's at the
-// top, else the page's. It kept the page's burgundy above the dimmed screen,
-// ending in a line (user's video). While a card is open, one solid layer at
-// the very top has the colour the page has under the dimming (black at 50%
-// over its background), and covers exactly the gap above the card's layer.
-test("while a card is open, the top of the screen has the dimmed page colour, solid", async ({ page }) => {
+// iPhone Safari shows the page, blurred, under its status bar, but paints the
+// bar one solid colour when a fixed layer reaches the top (user's screenshots
+// and video). So the dimming is part of the page: not fixed, covering the
+// screen wherever it is scrolled, half black; nothing fixed is at the top.
+test("the dimming behind a card is part of the page and covers the screen", async ({ page }) => {
   await signIn(page, "en", "friend");
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
   await expect(page.getByRole("dialog")).toBeVisible();
-  const tint = () =>
+  await page.waitForTimeout(800);
+  const dim = () =>
     page.evaluate(() => {
-      const el = document.querySelector<HTMLElement>(".top-dim");
+      const el = document.querySelector<HTMLElement>(".page-dim");
       if (!el) return null;
+      let fixed = false;
+      for (let p: HTMLElement | null = el; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") fixed = true;
+      // What Safari looks at: the element 4px below the top, mid-screen, and the fixed layer it belongs to.
+      let atTop: Element | null = document.elementFromPoint(window.innerWidth / 2, 4);
+      while (atTop && getComputedStyle(atTop).position !== "fixed") atTop = atTop.parentElement;
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
-      return { top: r.top, height: r.height, width: r.width, position: s.position, color: s.backgroundColor, opacity: s.opacity, page: getComputedStyle(document.body).backgroundColor };
+      return { fixed, covers: r.top <= 0 && r.bottom >= window.innerHeight - 0.5, colour: s.backgroundColor, opacity: s.opacity, fixedAtTop: atTop?.className ?? null, longer: document.documentElement.scrollHeight };
     });
-  const open = (await tint())!;
-  expect(open).not.toBeNull();
-  const layerTop = await page.getByRole("dialog").evaluate((el) => el.parentElement!.getBoundingClientRect().top);
-  expect(open).toMatchObject({ top: 0, height: layerTop, width: page.viewportSize()!.width, position: "fixed", opacity: "1" });
-  // Black at 50% over the page: each channel halved, and opaque.
-  const halved = open.page.match(/\d+/g)!.slice(0, 3).map((n) => Math.round(Number(n) / 2));
-  expect(open.color).toBe(`rgb(${halved.join(", ")})`);
-  // It goes with the card.
+  const open = (await dim())!;
+  expect(open).toMatchObject({ fixed: false, covers: true, colour: "rgba(0, 0, 0, 0.5)", opacity: "1", fixedAtTop: null });
+  // Scrolled, it still covers the screen, and never makes the page longer.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForTimeout(100);
+  expect((await dim())!.covers).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(100);
+  const end = (await dim())!;
+  expect(end.covers).toBe(true);
+  expect(end.longer).toBe(open.longer);
+  // And it goes with the card.
   await page.mouse.click(page.viewportSize()!.width / 2, 60);
   await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await tint()).toBeNull();
+  expect(await dim()).toBeNull();
 });
 
 // The "More" sheet is a <dialog>: its backdrop is a fixed layer too, and the
 // status bar turned solid under it (user's screenshot). Its backdrop starts
-// below the top, and the same solid layer fills the gap. (WebKit reports 0 for
+// below the top and has no colour; the page dims instead. (WebKit reports 0 for
 // a ::backdrop's top whatever it is, so the test taps instead: a tap in the gap
 // misses the backdrop and does not close the sheet.)
-test("the More sheet's backdrop keeps off the top, and the dimmed page colour fills the gap", async ({ page }) => {
+test("the More sheet's backdrop keeps off the top, and the page dims behind it", async ({ page }) => {
   await signIn(page, "en");
   await page.locator('nav button[aria-haspopup="dialog"]').tap();
   const dialog = page.getByRole("dialog");
@@ -302,12 +307,12 @@ test("the More sheet's backdrop keeps off the top, and the dimmed page colour fi
   await page.waitForTimeout(800);
   const strip = () =>
     page.evaluate(() => {
-      const el = document.querySelector<HTMLElement>(".top-dim");
+      const el = document.querySelector<HTMLElement>(".page-dim");
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), height: r.height, fixed: getComputedStyle(el).position === "fixed", opacity: getComputedStyle(el).opacity };
+      return { covers: r.top <= 0 && r.bottom >= window.innerHeight - 0.5, fixed: getComputedStyle(el).position === "fixed", opacity: getComputedStyle(el).opacity };
     });
-  expect(await strip()).toEqual({ top: 0, height: 16, fixed: true, opacity: "1" });
+  expect(await strip()).toEqual({ covers: true, fixed: false, opacity: "1" });
   await page.mouse.click(page.viewportSize()!.width / 2, 6);
   await page.waitForTimeout(500);
   await expect(dialog).toBeVisible();

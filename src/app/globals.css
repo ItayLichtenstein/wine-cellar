@@ -217,43 +217,31 @@ dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-o
 /* The "More" sheet is a <dialog>: its backdrop starts lower for the same
    reason. Spelled out: Safari's ::backdrop does not see :root's variables. */
 dialog.sheet-gentle-dialog::backdrop { top: 1rem; }
-/* The bottle card's backdrop is a plain element, not a dialog's ::backdrop.
-   The dimming is a layer of its own (::before), behind the card: fading the
-   element itself faded the card inside it too (row 134). It is a gradient,
-   not a background colour: Safari on iOS 26 paints the status bar in the
-   background colour of a fixed layer at the top of the screen, so the bar
-   turned solid burgundy once the card was up (user's video, 4 Dec 2026).
-   It is done well before the card arrives. */
-.sheet-backdrop::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5));
-  animation: backdrop-in 250ms ease-out;
-  transition: opacity 300ms ease-in;
-}
 /* Closing (use-drag-to-close.ts, dismiss): the panel slides down by script and
-   the dark backdrop fades with it, so a tap above a sheet does not make it
-   vanish at once. Only the background fades: the panel is inside it. */
+   the dimming fades with it, so a tap above a sheet does not make it vanish
+   at once. */
 @keyframes backdrop-out {
   to { opacity: 0; }
 }
 dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards; }
-.sheet-closing.sheet-backdrop::before { opacity: 0; }
-/* The layer the status bar takes its colour from while a sheet is open
-   (components/top-dim.tsx): solid, full width, at the very top, exactly over
-   the gap above the sheet's layer. */
-.top-dim {
-  position: fixed;
-  top: 0;
+/* The dimming behind a sheet (components/page-dim.tsx). It is part of the
+   page, not a fixed layer: iPhone Safari shows the page blurred under its
+   status bar, but paints the bar one solid colour whenever a fixed layer
+   reaches the top (rows 135-143). So the page itself darkens, and the bar
+   keeps showing it, blurred and dark. The sheets' own layers have no colour
+   and start below the top (.sheet-layer, the dialog's ::backdrop). It is done
+   well before the card arrives (row 134). */
+.page-dim {
+  position: absolute;
   inset-inline: 0;
-  height: var(--sheet-top);
-  /* No pointer-events: none: by some reports Safari skips such a layer. */
-  z-index: 50;
+  z-index: 45; /* over the bottom bar (z-40), under the sheets (z-50) */
+  background-color: rgb(0 0 0 / 0.5);
+  animation: backdrop-in 250ms ease-out;
+  transition: opacity 300ms ease-in;
 }
+body:has(.sheet-closing.sheet-backdrop, dialog.sheet-closing) .page-dim { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet-up, .sheet-backdrop::before { animation: none; }
+  .sheet-up, .page-dim { animation: none; }
   dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
 }
 
