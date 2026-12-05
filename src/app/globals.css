@@ -236,6 +236,16 @@ dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards;
   inset-inline: 0;
   z-index: 45; /* over the bottom bar (z-40), under the sheets (z-50) */
   background-color: rgb(0 0 0 / 0.5);
+  /* Under the status bar, a little darker still: iPhone's glass over the bar
+     lightens what is under it, and the bar came out a shade lighter than the
+     dimmed screen (user, 5 Dec 2026). 0.4 more black over the 0.5 is 0.7 in
+     all, fading out a little below the bar. The layer starts 200px above the
+     screen (page-dim.tsx, ABOVE). With no status bar over the page (inset 0)
+     both stops fall above the screen, so nothing changes there. */
+  background-image: linear-gradient(
+    rgb(0 0 0 / 0.4) calc(200px + env(safe-area-inset-top)),
+    transparent calc(200px + 1.5 * env(safe-area-inset-top))
+  );
   animation: backdrop-in 250ms ease-out;
   transition: opacity 300ms ease-in;
 }
