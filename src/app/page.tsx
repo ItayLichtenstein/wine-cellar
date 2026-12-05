@@ -83,22 +83,27 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
 
   if (fridges.length === 0) {
     return (
-      <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-8 text-center shadow-sm">
-        <span className="text-accent">
-          <LineIcon name="fridge" className="size-10" strokeWidth={1.4} />
-        </span>
-        <h2 className="text-xl font-semibold">{t.home.noFridgeTitle}</h2>
-        <p className="text-muted">
-          <span className="inline-block">{t.home.noFridgeText[0]}</span>{" "}
-          <span className="inline-block">{t.home.noFridgeText[1]}</span>
-        </p>
-        <Link href="/fridges/new" className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
-          {t.home.setUpFirst}
-        </Link>
-        <Link href="/guide" className="text-sm text-muted underline underline-offset-2">
-          {t.home.guideLink}
-        </Link>
-      </section>
+      <>
+        <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-8 text-center shadow-sm">
+          <span className="text-accent">
+            <LineIcon name="fridge" className="size-10" strokeWidth={1.4} />
+          </span>
+          <h2 className="text-xl font-semibold">{t.home.noFridgeTitle}</h2>
+          <p className="text-muted">
+            <span className="inline-block">{t.home.noFridgeText[0]}</span>{" "}
+            <span className="inline-block">{t.home.noFridgeText[1]}</span>
+          </p>
+          <Link href="/fridges/new" className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+            {t.home.setUpFirst}
+          </Link>
+          <Link href="/guide" className="text-sm text-muted underline underline-offset-2">
+            {t.home.guideLink}
+          </Link>
+        </section>
+        {/* The AI is offered before there is a fridge too: it can set the fridge
+            up itself, from a photo or its model (user, 5 Dec 2026). */}
+        {user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty />}
+      </>
     );
   }
 
