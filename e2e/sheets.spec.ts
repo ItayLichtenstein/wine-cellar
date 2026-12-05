@@ -281,7 +281,11 @@ test("the strip under the status bar dims with the card, and is not a fixed laye
   expect(open).not.toBeNull();
   expect(open!.fixed).toBe(false);
   expect(open!.top).toBe(0);
-  expect(open!.height).toBeGreaterThanOrEqual(16);
+  // Exactly as tall as the gap above the card's layer: where both dimmed, a
+  // darker band ended in a line under the status bar (user's screenshot).
+  const layerTop = await page.getByRole("dialog").evaluate((el) => el.parentElement!.getBoundingClientRect().top);
+  expect(open!.height).toBe(layerTop);
+  expect(layerTop).toBeGreaterThanOrEqual(12);
   expect(open!.width).toBe(page.viewportSize()!.width);
   expect(open!.opacity).toBe("1");
   expect(open!.bg).toContain("0.5");
@@ -292,5 +296,33 @@ test("the strip under the status bar dims with the card, and is not a fixed laye
   // And it goes with the card.
   await page.mouse.click(page.viewportSize()!.width / 2, 60);
   await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await strip()).toBeNull();
+});
+
+// The "More" sheet is a <dialog>: its backdrop is a fixed layer too, and the
+// status bar turned solid under it (user's screenshot). Its backdrop starts
+// below the top, and the same page strip dims the gap. (WebKit reports 0 for
+// a ::backdrop's top whatever it is, so the test taps instead: a tap in the gap
+// misses the backdrop and does not close the sheet.)
+test("the More sheet's backdrop keeps off the top, and the strip above it dims with it", async ({ page }) => {
+  await signIn(page, "en");
+  await page.locator('nav button[aria-haspopup="dialog"]').tap();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(800);
+  const strip = () =>
+    page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>(".top-dim");
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: Math.round(r.top), height: r.height, fixed: getComputedStyle(el).position === "fixed", opacity: getComputedStyle(el).opacity };
+    });
+  expect(await strip()).toEqual({ top: 0, height: 16, fixed: false, opacity: "1" });
+  await page.mouse.click(page.viewportSize()!.width / 2, 6);
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeVisible();
+  // Just below the gap is the backdrop: a tap there closes the sheet.
+  await page.mouse.click(page.viewportSize()!.width / 2, 24);
+  await expect(dialog).toBeHidden();
   expect(await strip()).toBeNull();
 });

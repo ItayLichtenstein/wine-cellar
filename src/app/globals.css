@@ -212,7 +212,11 @@ dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-o
    videos, 4-5 Dec 2026); a layer that starts lower is not counted, so the
    bar stays see-through and blurred as for the page. Those 16px sit under
    the status bar, where nothing is tapped anyway. */
-.sheet-layer { position: fixed; inset: 1rem 0 0 0; }
+:root { --sheet-top: 1rem; }
+.sheet-layer { position: fixed; inset: var(--sheet-top) 0 0 0; }
+/* The "More" sheet is a <dialog>: its backdrop starts lower for the same
+   reason. Spelled out: Safari's ::backdrop does not see :root's variables. */
+dialog.sheet-gentle-dialog::backdrop { top: 1rem; }
 /* The bottle card's backdrop is a plain element, not a dialog's ::backdrop.
    The dimming is a layer of its own (::before), behind the card: fading the
    element itself faded the card inside it too (row 134). It is a gradient,
@@ -237,19 +241,21 @@ dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-o
 }
 dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards; }
 .sheet-closing.sheet-backdrop::before { opacity: 0; }
-/* The strip under the status bar, dimmed with the card (components/top-dim.tsx):
-   part of the page, not fixed, so Safari keeps the bar see-through. */
+/* The strip above a sheet's layer, dimmed with it (components/top-dim.tsx):
+   part of the page, not fixed, so Safari keeps the bar see-through. Exactly
+   as tall as the gap: the sheet's layer is drawn under the status bar too,
+   and where both dimmed, a darker band ended in a line (user's screenshot). */
 .top-dim {
   position: absolute;
   inset-inline: 0;
-  height: max(1rem, env(safe-area-inset-top));
+  height: var(--sheet-top);
   z-index: 50;
   pointer-events: none;
   background-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5));
   animation: backdrop-in 250ms ease-out;
   transition: opacity 300ms ease-in;
 }
-body:has(.sheet-closing.sheet-backdrop) .top-dim { opacity: 0; }
+body:has(.sheet-closing.sheet-backdrop, dialog.sheet-closing) .top-dim { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .sheet-up, .sheet-backdrop::before, .top-dim { animation: none; }
   dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
