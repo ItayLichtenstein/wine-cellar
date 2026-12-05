@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
 import { DragHandle } from "@/components/drag-handle";
+import { TopDim } from "@/components/top-dim";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { takeBottleDetails, type BottleDetails } from "./bottle/details";
 import { BottleHeader, DetailsView } from "./bottle/details-view";
@@ -68,6 +69,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
     // The screen dims only when the card starts rising, not while it waits for
     // its data: dimming first and the card a moment later felt slow (user, 4 Dec 2026).
     <div className={`sheet-layer z-50 flex items-end justify-center ${open ? "sheet-backdrop" : ""}`} onClick={dismiss}>
+      {open && <TopDim />}
       {open && (
         <div
           ref={panel}
