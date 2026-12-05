@@ -259,52 +259,42 @@ test("no fixed layer of an open card reaches the top of the screen", async ({ pa
   expect(atTop).toEqual([]);
 });
 
-// With no fixed layer at the top, the status bar stayed see-through but not
-// dimmed with the rest of the screen (user). A strip that is part of the page
-// dims it: Safari shows page content through the bar, and only fixed layers
-// make it paint the bar solid.
-test("the strip under the status bar dims with the card, and is not a fixed layer", async ({ page }) => {
+// iPhone fills the status bar with one solid colour: a fixed layer's at the
+// top, else the page's. It kept the page's burgundy above the dimmed screen,
+// ending in a line (user's video). While a card is open, one solid layer at
+// the very top has the colour the page has under the dimming (black at 50%
+// over its background), and covers exactly the gap above the card's layer.
+test("while a card is open, the top of the screen has the dimmed page colour, solid", async ({ page }) => {
   await signIn(page, "en", "friend");
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.waitForTimeout(800);
-  const strip = () =>
+  const tint = () =>
     page.evaluate(() => {
       const el = document.querySelector<HTMLElement>(".top-dim");
       if (!el) return null;
-      let fixed = false;
-      for (let p: HTMLElement | null = el; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") fixed = true;
       const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), height: r.height, width: r.width, fixed, opacity: getComputedStyle(el).opacity, bg: getComputedStyle(el).backgroundImage };
+      const s = getComputedStyle(el);
+      return { top: r.top, height: r.height, width: r.width, position: s.position, color: s.backgroundColor, opacity: s.opacity, page: getComputedStyle(document.body).backgroundColor };
     });
-  const open = await strip();
+  const open = (await tint())!;
   expect(open).not.toBeNull();
-  expect(open!.fixed).toBe(false);
-  expect(open!.top).toBe(0);
-  // Exactly as tall as the gap above the card's layer: where both dimmed, a
-  // darker band ended in a line under the status bar (user's screenshot).
   const layerTop = await page.getByRole("dialog").evaluate((el) => el.parentElement!.getBoundingClientRect().top);
-  expect(open!.height).toBe(layerTop);
-  expect(layerTop).toBeGreaterThanOrEqual(12);
-  expect(open!.width).toBe(page.viewportSize()!.width);
-  expect(open!.opacity).toBe("1");
-  expect(open!.bg).toContain("0.5");
-  // It stays at the top of the screen when the page under the card scrolls.
-  await page.evaluate(() => window.scrollTo(0, 200));
-  await page.waitForTimeout(100);
-  expect((await strip())!.top).toBe(0);
-  // And it goes with the card.
+  expect(open).toMatchObject({ top: 0, height: layerTop, width: page.viewportSize()!.width, position: "fixed", opacity: "1" });
+  // Black at 50% over the page: each channel halved, and opaque.
+  const halved = open.page.match(/\d+/g)!.slice(0, 3).map((n) => Math.round(Number(n) / 2));
+  expect(open.color).toBe(`rgb(${halved.join(", ")})`);
+  // It goes with the card.
   await page.mouse.click(page.viewportSize()!.width / 2, 60);
   await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await strip()).toBeNull();
+  expect(await tint()).toBeNull();
 });
 
 // The "More" sheet is a <dialog>: its backdrop is a fixed layer too, and the
 // status bar turned solid under it (user's screenshot). Its backdrop starts
-// below the top, and the same page strip dims the gap. (WebKit reports 0 for
+// below the top, and the same solid layer fills the gap. (WebKit reports 0 for
 // a ::backdrop's top whatever it is, so the test taps instead: a tap in the gap
 // misses the backdrop and does not close the sheet.)
-test("the More sheet's backdrop keeps off the top, and the strip above it dims with it", async ({ page }) => {
+test("the More sheet's backdrop keeps off the top, and the dimmed page colour fills the gap", async ({ page }) => {
   await signIn(page, "en");
   await page.locator('nav button[aria-haspopup="dialog"]').tap();
   const dialog = page.getByRole("dialog");
@@ -317,7 +307,7 @@ test("the More sheet's backdrop keeps off the top, and the strip above it dims w
       const r = el.getBoundingClientRect();
       return { top: Math.round(r.top), height: r.height, fixed: getComputedStyle(el).position === "fixed", opacity: getComputedStyle(el).opacity };
     });
-  expect(await strip()).toEqual({ top: 0, height: 16, fixed: false, opacity: "1" });
+  expect(await strip()).toEqual({ top: 0, height: 16, fixed: true, opacity: "1" });
   await page.mouse.click(page.viewportSize()!.width / 2, 6);
   await page.waitForTimeout(500);
   await expect(dialog).toBeVisible();
