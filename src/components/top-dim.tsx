@@ -1,35 +1,28 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { dimColor } from "@/lib/dim-color";
 
 /**
- * Dims the strip under the iPhone's status bar while a sheet (a bottle's card, "More") is open.
+ * The phone's status bar, dimmed with the screen while a sheet (a bottle's
+ * card, "More") is open.
  *
- * The sheet's own fixed layer starts below the top of the screen: Safari on
- * iOS 26 paints the status bar solid in the colour of a fixed layer that
- * touches the top (row 136). So the strip is dimmed by this element instead:
- * it is part of the page (absolute, not fixed, and outside the sheet's fixed
- * layer), which Safari shows through its see-through bar like any page
- * content. It follows the page's scroll, so it stays at the top of the screen.
- * It fades in and out with the card's dimming (globals.css, .top-dim).
- * A card only opens on a tap, so this never renders on the server.
+ * iPhone (iOS 26 Safari) fills the bar with one solid colour: the background
+ * colour of a fixed layer touching the top of the screen, else the page's.
+ * A video showed the bar kept the page's burgundy above the dimmed screen,
+ * and ended in a line (row 142). So while a sheet is open, this solid layer
+ * at the top has exactly the colour the page has under the dimming, and the
+ * bar takes it. It is opaque and does not fade: Safari keeps the first colour
+ * it reads from a see-through or fading layer (that turned the bar solid
+ * burgundy before, row 135). The sheet's own dimming layer starts below it
+ * (.sheet-layer), so it is the only layer Safari reads.
+ *
+ * Android paints the bar in the theme colour, not from the page: it stayed
+ * bright burgundy (user's screenshots), so the theme colour dims too.
+ * A sheet only opens on a tap, so this never renders on the server.
  */
 export function TopDim() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const place = () => (el.style.top = `${window.scrollY}px`);
-    place();
-    window.addEventListener("scroll", place, { passive: true });
-    return () => window.removeEventListener("scroll", place);
-  }, []);
-
-  // Android paints the status bar in the theme colour, not from the page: it
-  // stayed bright burgundy above a dimmed screen (user's screenshots). While
-  // the sheet is open the theme colour is the dimmed one.
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
@@ -40,5 +33,6 @@ export function TopDim() {
     };
   }, []);
 
-  return createPortal(<div ref={ref} className="top-dim" aria-hidden="true" />, document.body);
+  const tint = dimColor(getComputedStyle(document.body).backgroundColor);
+  return createPortal(<div className="top-dim" style={{ backgroundColor: tint }} aria-hidden="true" />, document.body);
 }

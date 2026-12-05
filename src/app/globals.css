@@ -241,23 +241,19 @@ dialog.sheet-gentle-dialog::backdrop { top: 1rem; }
 }
 dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards; }
 .sheet-closing.sheet-backdrop::before { opacity: 0; }
-/* The strip above a sheet's layer, dimmed with it (components/top-dim.tsx):
-   part of the page, not fixed, so Safari keeps the bar see-through. Exactly
-   as tall as the gap: the sheet's layer is drawn under the status bar too,
-   and where both dimmed, a darker band ended in a line (user's screenshot). */
+/* The layer the status bar takes its colour from while a sheet is open
+   (components/top-dim.tsx): solid, full width, at the very top, exactly over
+   the gap above the sheet's layer. */
 .top-dim {
-  position: absolute;
+  position: fixed;
+  top: 0;
   inset-inline: 0;
   height: var(--sheet-top);
+  /* No pointer-events: none: by some reports Safari skips such a layer. */
   z-index: 50;
-  pointer-events: none;
-  background-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5));
-  animation: backdrop-in 250ms ease-out;
-  transition: opacity 300ms ease-in;
 }
-body:has(.sheet-closing.sheet-backdrop, dialog.sheet-closing) .top-dim { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet-up, .sheet-backdrop::before, .top-dim { animation: none; }
+  .sheet-up, .sheet-backdrop::before { animation: none; }
   dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
 }
 
