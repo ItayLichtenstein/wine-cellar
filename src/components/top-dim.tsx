@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { dimColor } from "@/lib/dim-color";
 
 /**
  * Dims the strip under the iPhone's status bar while a sheet (a bottle's card, "More") is open.
@@ -24,6 +25,19 @@ export function TopDim() {
     place();
     window.addEventListener("scroll", place, { passive: true });
     return () => window.removeEventListener("scroll", place);
+  }, []);
+
+  // Android paints the status bar in the theme colour, not from the page: it
+  // stayed bright burgundy above a dimmed screen (user's screenshots). While
+  // the sheet is open the theme colour is the dimmed one.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const before = meta.content;
+    meta.content = dimColor(before);
+    return () => {
+      meta.content = before;
+    };
   }, []);
 
   return createPortal(<div ref={ref} className="top-dim" aria-hidden="true" />, document.body);

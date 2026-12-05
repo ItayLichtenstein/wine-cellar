@@ -123,8 +123,10 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
           {/* A shelf narrower than the fridge sits in the middle; its rows keep their offsets as one block.
               dir="rtl" in every language: the drawing is the real fridge and slot 1 is the rightmost (as the
               AI is told too), so English must not mirror it. A row wider than the screen scrolls, all the
-              shelf's rows together, starting at slot 1 (wrapping would break a pile or two rows apart). */}
-          <div dir="rtl" className="flex min-w-0 flex-1 justify-center-safe overflow-x-auto">
+              shelf's rows together, starting at slot 1 (wrapping would break a pile or two rows apart).
+              -m-1 p-1: a scroller clips what sticks out of it, up and down too, and the ring around a
+              drop target or a chosen bottle (4px out) was cut (user's screenshot); same place, room for it. */}
+          <div dir="rtl" className="-m-1 flex min-w-0 flex-1 justify-center-safe overflow-x-auto p-1">
             <div className="flex min-w-0 flex-col gap-1.5">
               {shelf.zones.map((zone, j) => (
                 hideEmpty && (zone.bottles ?? []).length === 0 ? null : (
