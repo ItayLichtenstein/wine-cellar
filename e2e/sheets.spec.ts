@@ -326,3 +326,24 @@ test("the More sheet's backdrop keeps off the top, and the strip above it dims w
   await expect(dialog).toBeHidden();
   expect(await strip()).toBeNull();
 });
+
+// Android paints its status bar in the theme colour: it stayed bright burgundy
+// above the dimmed screen (user's screenshots). While a sheet is open the theme
+// colour is the dimmed one, and it comes back when the sheet closes.
+test("the theme colour dims while a sheet is open, and comes back after", async ({ page }) => {
+  await signIn(page, "en", "friend");
+  const theme = () => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
+  expect(await theme()).toBe("#2a0b12");
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await theme()).toBe("#150609");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await theme()).toBe("#2a0b12");
+  await page.locator('nav button[aria-haspopup="dialog"]').tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await theme()).toBe("#150609");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await theme()).toBe("#2a0b12");
+});
