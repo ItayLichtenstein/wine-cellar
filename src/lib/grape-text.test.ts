@@ -17,6 +17,8 @@ describe("cleanGrape", () => {
   });
   it("leaves an unknown blend and an empty value alone", () => {
     expect(cleanGrape("בלנד")).toBe("בלנד");
+    expect(cleanGrape("Red Blend")).toBe("Red (Blend)");
+    expect(cleanGrape("קברנה סוביניון (בלנד)")).toBe("קברנה סוביניון (בלנד)");
     expect(cleanGrape("")).toBe("");
     expect(cleanGrape("  ")).toBe("");
   });

@@ -20,6 +20,7 @@ export function cleanGrape(value: string): string {
     .filter((p) => p && !/^(?:בלנד|blend)$/i.test(p));
   const unique = [...new Map(parts.map((p) => [p.toLowerCase(), p])).values()];
   if (unique.length === 0) return /בלנד|blend/i.test(text) ? (hebrew ? "בלנד" : "Blend") : "";
-  if (unique.length === 1) return unique[0];
+  // "Red Blend", "קברנה סוביניון (בלנד)": one name left, but the wine is still a blend.
+  if (unique.length === 1 && !/בלנד|blend/i.test(text)) return unique[0];
   return `${unique.join(", ")} ${hebrew ? "(בלנד)" : "(Blend)"}`;
 }
