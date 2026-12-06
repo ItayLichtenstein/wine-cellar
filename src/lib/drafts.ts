@@ -5,6 +5,7 @@
 
 import { BODIES, type Body } from "./wine-extra";
 import { cleanGrape } from "./grape-text";
+import { isBottleSize, type BottleSize } from "./bottle-size";
 import { DRINK_WINDOW_SOURCES } from "./drink-window-sources";
 import { dictionaries } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
@@ -27,6 +28,8 @@ export type BottleDraft = {
   /** As on the site's "more details": left out when not known. */
   kosher?: "yes" | "no";
   shape?: "burgundy";
+  /** Only when said (a magnum…): an ordinary bottle shows no size. */
+  size?: BottleSize;
   alcohol?: number;
   peakFrom?: number;
   peakTo?: number;
@@ -109,6 +112,8 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
   const rawKosher = String(pick(o, "kosher", "כשר") ?? "").toLowerCase();
   const kosher = rawKosher === "yes" || rawKosher === "true" || rawKosher === "כשר" ? "yes" : rawKosher === "no" || rawKosher === "false" ? "no" : undefined;
   const shape = String(pick(o, "shape", "bottle_shape") ?? "").toLowerCase() === "burgundy" ? "burgundy" : undefined;
+  const sizeText = String(pick(o, "size", "bottle_size") ?? "").toLowerCase();
+  const size = isBottleSize(sizeText) ? sizeText : undefined;
   const rawAlcohol = Number(String(pick(o, "alcohol", "abv") ?? "").replace(/[^\d.]/g, ""));
   const alcohol = Number.isFinite(rawAlcohol) && rawAlcohol > 0 && rawAlcohol <= 25 ? Math.round(rawAlcohol * 10) / 10 : undefined;
   const peakFrom = int(pick(o, "peak_from", "peakFrom")) ?? undefined;
@@ -130,6 +135,7 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
       ...(body && { body }),
       ...(kosher && { kosher }),
       ...(shape && { shape }),
+      ...(size && { size }),
       ...(alcohol !== undefined && { alcohol }),
       ...(!badPeak && peakFrom !== undefined && { peakFrom }),
       ...(!badPeak && peakTo !== undefined && { peakTo }),
@@ -205,6 +211,7 @@ export const DRAFT_FORMAT = `[
     "kosher": "yes | no",                   // optional: leave out if you do not know
     "alcohol": 13.5,                        // optional: % on the label
     "shape": "standard | burgundy",         // optional: burgundy = the wide, sloping bottle
+    "size": "magnum",                       // optional, only when said: half | standard | magnum | double_magnum
     "note": "",
     "places": [{ "shelf": 3, "zone": 1, "slot": 2 }]   // optional: where each bottle is (see the fridge layout); omit if unknown
   }

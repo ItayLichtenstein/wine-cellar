@@ -75,6 +75,8 @@ export function DetailsView({
           [t.bottle.alcohol, d.extra.alcohol ? `${d.extra.alcohol}%` : ""],
           [t.bottle.kosher, d.extra.kosher === "yes" ? t.bottle.kosherYes : d.extra.kosher === "no" ? t.bottle.kosherNo : ""],
           [t.bottle.shape, d.extra.shape === "burgundy" ? t.bottle.burgundy : ""],
+          // Only once someone set it: a regular bottle says nothing.
+          [t.bottle.size, d.size ? t.bottleSize[d.size] : ""],
         ]
           .filter(([, v]) => v)
           .map(([k, v]) => (

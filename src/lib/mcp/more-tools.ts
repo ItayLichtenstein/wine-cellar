@@ -53,6 +53,7 @@ import { LABEL_BUCKET } from "../label-image";
 import { APPROVE_ALL, optionalLeft, sameWineNote, savedDifferently } from "./format";
 import { cleanGrape } from "@/lib/grape-text";
 import { findSameWine } from "@/lib/same-wine";
+import { BOTTLE_SIZES } from "@/lib/bottle-size";
 import { cellarTodo } from "./cellar-todo";
 import { israelToday } from "../ai-apply";
 
@@ -144,7 +145,7 @@ export function registerMoreTools(
     {
       title: "Fix a wine's details",
       description:
-        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
+        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the bottle size, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the size, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -192,6 +193,10 @@ export function registerMoreTools(
                   "light, medium, medium_full or full; null if not known",
                 ),
               kosher: z.enum(["yes", "no", "unknown"]).optional(),
+              size: z
+                .enum(["", ...BOTTLE_SIZES])
+                .optional()
+                .describe("A bottle's size, e.g. one magnum among regular bottles: give `at` for that one bottle. Only when the label or the user says so (e.g. a magnum, 1.5 l): half = 375 ml, standard = 750 ml, magnum = 1.5 l, double_magnum = 3 l. Leave out for an ordinary bottle: the app shows a size only once it is set; empty clears it"),
               shape: z
                 .enum(["standard", "burgundy"])
                 .optional()
@@ -288,6 +293,7 @@ export function registerMoreTools(
               "body",
               "kosher",
               "shape",
+              "size",
               "alcohol",
               "note",
               "link_url",
@@ -317,7 +323,7 @@ export function registerMoreTools(
           undo as Record<string, unknown>,
         );
         lines.push(
-          `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
+          `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "size" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
           typeof changes.grape === "string" ? savedDifferently(name, "grape", w.grape, changes.grape) : "",
         );
       }

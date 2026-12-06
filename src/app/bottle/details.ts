@@ -4,6 +4,7 @@ import { he, type Dictionary } from "@/i18n/he";
 import { LABEL_BUCKET } from "@/lib/label-image";
 import { type PersonalRating, type WineExtra } from "@/lib/wine-extra";
 import { toBottleDetails, type BottleCardJson } from "./card-json";
+import type { BottleSize } from "@/lib/bottle-size";
 
 export type WineType = Database["public"]["Enums"]["wine_type"];
 
@@ -28,6 +29,8 @@ export type BottleDetails = {
   regular: number | null;
   isGift: boolean;
   note: string;
+  /** "" = not said (a regular bottle, nothing shown). */
+  size: BottleSize | "";
   vintageRating: number | null;
   wineRating: number | null;
   /** Grape, country, critics, link… (the "more details" part of the forms). */

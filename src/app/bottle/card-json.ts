@@ -2,10 +2,11 @@ import type { Database } from "@/lib/database.types";
 import { EMPTY_EXTRA, type WineExtra } from "@/lib/wine-extra";
 import { thumbLink } from "@/lib/thumb-link";
 import type { BottleDetails, WineType } from "./details";
+import type { BottleSize } from "@/lib/bottle-size";
 
 /** What bottle_card (migration 57) returns: the bottle, its vintage and wine, and the household around it. */
 export type BottleCardJson = {
-  bottle: { id: string; status: BottleDetails["status"]; zone_id: string | null; slot: number | null; note: string | null; link_url: string | null;
+  bottle: { id: string; status: BottleDetails["status"]; zone_id: string | null; slot: number | null; note: string | null; link_url: string | null; size?: BottleSize | null;
     price: { paid: number | null; regular: number | null; is_gift: boolean } | null };
   vintage: { id: string; year: number | null; drink_from: number | null; drink_to: number | null; peak_from: number | null; peak_to: number | null;
     alcohol: number | null; window_source: Database["public"]["Enums"]["window_source"] | null; wine_id: string; critics: { critic: string; score: number }[] };
@@ -42,6 +43,7 @@ export function toBottleDetails(c: BottleCardJson, labelUrl: string | null): Bot
     regular: b.price?.regular ?? null,
     isGift: b.price?.is_gift ?? false,
     note: b.note ?? "",
+    size: b.size ?? "",
     vintageRating: shared.find((r) => r.vintage_id === v.id)?.score ?? null,
     wineRating: shared.find((r) => r.vintage_id === null)?.score ?? null,
     extra: {

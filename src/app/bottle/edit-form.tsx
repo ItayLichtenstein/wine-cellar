@@ -7,6 +7,7 @@ import { validateExtra } from "@/lib/wine-extra";
 import { WINE_TYPES, inputClass, saveExtra, type BottleDetails, type WineType } from "./details";
 import { ExtraFields } from "./extra-fields";
 import { ErrorNote } from "./error-note";
+import { BOTTLE_SIZES, type BottleSize } from "@/lib/bottle-size";
 
 const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s));
 
@@ -26,6 +27,7 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
   const [regular, setRegular] = useState(d.regular !== null ? String(d.regular) : "");
   const [isGift, setIsGift] = useState(d.isGift);
   const [note, setNote] = useState(d.note);
+  const [size, setSize] = useState<BottleSize | "">(d.size);
   const [extra, setExtra] = useState(d.extra);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,14 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
     // The year may have moved the bottle to another vintage – save the
     // vintage details there.
     const supabase = createClient();
+    if (size !== d.size) {
+      const { error: sizeError } = await supabase.from("bottles").update({ size: size || null }).eq("id", d.id);
+      if (sizeError) {
+        setSaving(false);
+        setError(t.bottleForm.saveFailed);
+        return;
+      }
+    }
     const { data: moved } = await supabase.from("bottles").select("vintage_id").eq("id", d.id).single();
     const ok = await saveExtra(d.wineId, moved?.vintage_id ?? d.vintageId, [d.id], extra);
     if (!ok) {
@@ -128,6 +138,16 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
         <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
         {t.bottleForm.gotAsGift}
       </label>
+      <Field label={t.bottleForm.size}>
+        <select value={size} onChange={(e) => setSize(e.target.value as BottleSize | "")} className={inputClass}>
+          <option value="">{t.bottleForm.sizeUnset}</option>
+          {BOTTLE_SIZES.map((s) => (
+            <option key={s} value={s}>
+              {t.bottleSize[s]}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field label={t.bottleForm.note}>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} dir="auto" rows={2} maxLength={1000} className={inputClass} />
       </Field>
