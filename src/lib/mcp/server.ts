@@ -13,6 +13,7 @@ import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
 import { APPROVE_ALL, MORE_DETAILS, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
 import { findSameWine, writtenTwice } from "../same-wine";
+import { BOTTLE_SIZES, type BottleSize } from "../bottle-size";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
 import { registerUndoTool } from "./undo-tool";
 
@@ -183,7 +184,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         getFridges(cellarId, db, { thumbs: false }),
         db
           .from("wines")
-          .select("id, winery, name, grape, country, region, kosher, shape, label_image_path, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, bottles(status, link_url, bottle_prices(paid, regular, is_gift)))")
+          .select("id, winery, name, grape, country, region, kosher, shape, label_image_path, wine_vintages(year, drink_from, drink_to, peak_from, peak_to, alcohol, bottles(status, link_url, size, bottle_prices(paid, regular, is_gift)))")
           .eq("cellar_id", cellarId),
       ]);
       const rows = buildRows(bottles, { ...EMPTY_FILTERS, text: query }, "year");
@@ -223,7 +224,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       title: "Suggest bottles to add",
       description:
         "Adds bottles (from a photo of a whole shelf, a label, a receipt or the user's words), each into its place when `places` are given: at once, or as drafts the user approves, by the user's setting; the reply says which." +
-        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, a note, a link (only when the user asks), and a label photo from a web page (image_url, with image_match)." +
+        " Every detail the site keeps can be filled in: drinking window, peak, grape, body, country, region, price, kosher, alcohol, shape, the bottle size (only when it is not an ordinary bottle), a note, a link (only when the user asks), and a label photo from a web page (image_url, with image_match)." +
         " The reply lists what is still empty.",
       inputSchema: {
         bottles: z
@@ -246,6 +247,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               kosher: z.enum(["yes", "no"]).optional().describe("From the label or the winery; leave out if unknown"),
               alcohol: z.number().min(0).max(25).optional().describe("% ABV, as on the label"),
               shape: z.enum(["standard", "burgundy"]).optional().describe("burgundy = the wide bottle with sloping shoulders"),
+              size: z.enum(BOTTLE_SIZES as [BottleSize, ...BottleSize[]]).optional().describe("Only when the label or the user says so (e.g. a magnum, 1.5 l): half = 375 ml, standard = 750 ml, magnum = 1.5 l, double_magnum = 3 l. Leave out for an ordinary bottle: the app shows a size only once it is set"),
               note: z.string().optional().describe("The user's own note on these bottles (e.g. a gift from Dan)"),
               link_url: z
                 .string()

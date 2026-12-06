@@ -1,5 +1,6 @@
 "use client";
 
+import { textDir } from "@/lib/text-dir";
 import Link from "next/link";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { useRouter } from "next/navigation";
@@ -326,11 +327,12 @@ function DrinkNow({ rows, onOpen }: { rows: ListRow[]; onOpen: (id: string) => v
               >
                 {b.year ?? "NV"}
               </span>
-              <span dir="auto" className="line-clamp-2 text-sm leading-tight">
+              {/* Hebrew on the right, English on the left, whatever the app's language. */}
+              <span dir={textDir(b.name)} style={{ textAlign: textDir(b.name) === "rtl" ? "right" : "left" }} className="line-clamp-2 w-full text-sm leading-tight">
                 {b.name}
               </span>
               {/* A name like "Cabernet Sauvignon" means little without its winery. */}
-              <span dir="auto" className="line-clamp-1 w-full text-xs text-muted">
+              <span dir={textDir(b.winery)} style={{ textAlign: textDir(b.winery) === "rtl" ? "right" : "left" }} className="line-clamp-1 w-full text-xs text-muted">
                 {b.winery}
               </span>
               <span className="text-xs text-muted">

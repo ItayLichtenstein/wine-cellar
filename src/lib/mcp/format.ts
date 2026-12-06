@@ -204,6 +204,8 @@ export type WineFacts = {
     prices: { paid: number | null; regular: number | null; gift: boolean }[];
     /** The pages saved on its bottles (a shop or the winery), each once. */
     links: string[];
+    /** Sizes set on its bottles ("1 magnum"); an ordinary bottle has none. */
+    sizes?: string[];
   }[];
 };
 
@@ -237,6 +239,7 @@ export function formatWineFacts(wines: WineFacts[]): string {
         regular ? `shelf price ${regular}` : "",
         gifts ? `${gifts} a gift` : "",
         ...v.links.map((l) => `link ${l}`),
+        ...(v.sizes ?? []),
       ].filter(Boolean);
       const vEmpty = [
         v.drinkFrom || v.drinkTo ? "" : "drinking window",
@@ -265,7 +268,7 @@ type WineRow = {
     peak_from: number | null;
     peak_to: number | null;
     alcohol: number | null;
-    bottles: { status: string; link_url?: string | null; bottle_prices: unknown }[];
+    bottles: { status: string; link_url?: string | null; size?: string | null; bottle_prices: unknown }[];
   }[];
 };
 
@@ -295,6 +298,7 @@ export function toWineFacts(rows: WineRow[]): WineFacts[] {
             return { paid: p?.paid ?? null, regular: p?.regular ?? null, gift: p?.is_gift ?? false };
           }),
         links: [...new Set(v.bottles.filter((b) => b.status !== "consumed" && b.link_url).map((b) => b.link_url as string))],
+        sizes: sizeCounts(v.bottles.filter((b) => b.status !== "consumed").map((b) => b.size ?? null)),
       }))
       .filter((v) => v.prices.length > 0)
       .sort((a, b) => (a.year ?? 0) - (b.year ?? 0)),
@@ -339,5 +343,12 @@ export function savedDifferently(name: string, field: "grape", sent: string | un
 export function sameWineNote(sent: { winery: string; name: string }, existing: { winery: string; name: string }): string {
   if (`${sent.winery}|${sent.name}`.toLowerCase() === `${existing.winery}|${existing.name}`.toLowerCase()) return "";
   return `"${sent.winery} – ${sent.name}" is already in the cellar as "${existing.winery} – ${existing.name}": saved under that name, so it stays one wine. Use that name from now on.`;
+}
+
+/** "1 magnum", "2 half bottle": the sizes set on a vintage's bottles; unset (an ordinary bottle) says nothing. */
+export function sizeCounts(sizes: (string | null)[]): string[] {
+  const counts = new Map<string, number>();
+  for (const s of sizes) if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
+  return [...counts].map(([s, n]) => `${n} ${s.replace("_", " ")}${s === "half" ? " bottle" : ""}`);
 }
 

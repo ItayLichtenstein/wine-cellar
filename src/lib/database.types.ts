@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"bottles": {
                   Row: {
-                    "added_on": string,"cellar_id": string,"consumed_on": string | null,"created_at": string,"id": string,"import_id": string | null,"link_url": string | null,"note": string | null,"slot": number | null,"status": Database["public"]['Enums']["bottle_status"],"updated_at": string,"vintage_id": string,"zone_id": string | null
+                    "added_on": string,"cellar_id": string,"consumed_on": string | null,"created_at": string,"id": string,"import_id": string | null,"link_url": string | null,"note": string | null,"size": Database["public"]['Enums']["bottle_size"] | null,"slot": number | null,"status": Database["public"]['Enums']["bottle_status"],"updated_at": string,"vintage_id": string,"zone_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_on"?: string,"cellar_id": string,"consumed_on"?: string | null,"created_at"?: string,"id"?: string,"import_id"?: string | null,"link_url"?: string | null,"note"?: string | null,"slot"?: number | null,"status"?: Database["public"]['Enums']["bottle_status"],"updated_at"?: string,"vintage_id": string,"zone_id"?: string | null
+                    "added_on"?: string,"cellar_id": string,"consumed_on"?: string | null,"created_at"?: string,"id"?: string,"import_id"?: string | null,"link_url"?: string | null,"note"?: string | null,"size"?: Database["public"]['Enums']["bottle_size"] | null,"slot"?: number | null,"status"?: Database["public"]['Enums']["bottle_status"],"updated_at"?: string,"vintage_id": string,"zone_id"?: string | null
                   }
                   Update: {
-                    "added_on"?: string,"cellar_id"?: string,"consumed_on"?: string | null,"created_at"?: string,"id"?: string,"import_id"?: string | null,"link_url"?: string | null,"note"?: string | null,"slot"?: number | null,"status"?: Database["public"]['Enums']["bottle_status"],"updated_at"?: string,"vintage_id"?: string,"zone_id"?: string | null
+                    "added_on"?: string,"cellar_id"?: string,"consumed_on"?: string | null,"created_at"?: string,"id"?: string,"import_id"?: string | null,"link_url"?: string | null,"note"?: string | null,"size"?: Database["public"]['Enums']["bottle_size"] | null,"slot"?: number | null,"status"?: Database["public"]['Enums']["bottle_status"],"updated_at"?: string,"vintage_id"?: string,"zone_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -823,7 +823,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "bottle_shape": "standard"|"burgundy","bottle_status": "stored"|"unplaced"|"in_transit"|"consumed","draft_kind": "add_bottles"|"drink"|"move"|"delete"|"edit"|"wishlist"|"taste"|"fridge"|"label","draft_source": "mcp"|"paste","draft_status": "pending"|"approved"|"rejected","kosher_status": "yes"|"no"|"unknown","member_role": "member"|"viewer","window_source": "critic"|"estimate","wine_body": "light"|"medium"|"medium_full"|"full","wine_type": "red"|"white"|"rose"|"orange"|"sparkling"|"dessert"|"fortified"|"other","zone_kind": "row"|"stack"
+            "bottle_shape": "standard"|"burgundy","bottle_size": "half"|"standard"|"magnum"|"double_magnum","bottle_status": "stored"|"unplaced"|"in_transit"|"consumed","draft_kind": "add_bottles"|"drink"|"move"|"delete"|"edit"|"wishlist"|"taste"|"fridge"|"label","draft_source": "mcp"|"paste","draft_status": "pending"|"approved"|"rejected","kosher_status": "yes"|"no"|"unknown","member_role": "member"|"viewer","window_source": "critic"|"estimate","wine_body": "light"|"medium"|"medium_full"|"full","wine_type": "red"|"white"|"rose"|"orange"|"sparkling"|"dessert"|"fortified"|"other","zone_kind": "row"|"stack"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -943,7 +943,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "bottle_shape": ["standard", "burgundy"],"bottle_status": ["stored", "unplaced", "in_transit", "consumed"],"draft_kind": ["add_bottles", "drink", "move", "delete", "edit", "wishlist", "taste", "fridge", "label"],"draft_source": ["mcp", "paste"],"draft_status": ["pending", "approved", "rejected"],"kosher_status": ["yes", "no", "unknown"],"member_role": ["member", "viewer"],"window_source": ["critic", "estimate"],"wine_body": ["light", "medium", "medium_full", "full"],"wine_type": ["red", "white", "rose", "orange", "sparkling", "dessert", "fortified", "other"],"zone_kind": ["row", "stack"]
+            "bottle_shape": ["standard", "burgundy"],"bottle_size": ["half", "standard", "magnum", "double_magnum"],"bottle_status": ["stored", "unplaced", "in_transit", "consumed"],"draft_kind": ["add_bottles", "drink", "move", "delete", "edit", "wishlist", "taste", "fridge", "label"],"draft_source": ["mcp", "paste"],"draft_status": ["pending", "approved", "rejected"],"kosher_status": ["yes", "no", "unknown"],"member_role": ["member", "viewer"],"window_source": ["critic", "estimate"],"wine_body": ["light", "medium", "medium_full", "full"],"wine_type": ["red", "white", "rose", "orange", "sparkling", "dessert", "fortified", "other"],"zone_kind": ["row", "stack"]
           }
         }
 } as const

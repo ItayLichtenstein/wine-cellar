@@ -8,7 +8,7 @@ import { PageLoading } from "@/components/page-loading";
 import { WINE_TYPES } from "@/app/bottle/details";
 import { getCurrentUser } from "@/lib/auth";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
-import { OTHER_LABEL, breakdown, byDrinkState, cellarValue, drinkingPace, summaryYears, tasteProfile, type Slice } from "@/lib/stats";
+import { OTHER_LABEL, breakdown, bySize, byDrinkState, cellarValue, drinkingPace, summaryYears, tasteProfile, type Slice } from "@/lib/stats";
 import { getStatsData } from "@/lib/stats-data";
 import { Bars, Card, nis, today } from "./parts";
 
@@ -90,6 +90,7 @@ async function Stats() {
       <Bars title={st.byType} slices={types} />
       <Bars title={st.byCountry} slices={tr(breakdown(bottles, "country"))} />
       <Bars title={st.byGrape} slices={tr(breakdown(bottles, "grape"))} />
+      {bySize(bottles).length > 0 && <Bars title={st.bySize} slices={bySize(bottles).map((s) => ({ label: t.bottleSize[s.size], count: s.count }))} />}
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{st.pace}</h2>

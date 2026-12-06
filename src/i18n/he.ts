@@ -167,6 +167,7 @@ export const he = {
     kosherNo: "לא כשר",
     shape: "צורה",
     burgundy: "בורגון",
+    size: "גודל",
     body: "גוף",
     link: "קישור",
     inCellar: "במרתף",
@@ -206,6 +207,12 @@ export const he = {
       deleteFailed: "המחיקה לא הצליחה, נסו שוב",
     },
   },
+  bottleSize: {
+    half: "חצי בקבוק (375 מ״ל)",
+    standard: "רגיל (750 מ״ל)",
+    magnum: "מגנום (1.5 ליטר)",
+    double_magnum: "דאבל מגנום (3 ליטר)",
+  },
   bottleForm: {
     // After saving, only when no AI is connected yet (tester: "so when will it tell me about my bottle?").
     savedTitle: "נשמר",
@@ -228,6 +235,8 @@ export const he = {
     regular: "מחיר רגיל (₪)",
     dealOrGift: "מבצע או מתנה?",
     gotAsGift: "קיבלנו במתנה",
+    size: "גודל הבקבוק",
+    sizeUnset: "לא צוין",
     note: "הערה",
     saving: "שומר…",
     needWineryName: "צריך למלא יקב ושם יין",
@@ -610,6 +619,7 @@ export const he = {
     byType: "לפי סוג",
     byCountry: "לפי ארץ",
     byGrape: "לפי זן",
+    bySize: "לפי גודל בקבוק",
     other: "אחר",
     pace: "קצב שתייה",
     paceIntro: "בקבוקים בחודש, בשנה האחרונה",

@@ -174,3 +174,13 @@ describe("describeChange", () => {
     expect(describeChange("label", { winery: "Krug", name: "Grande Cuvée" }, null)).toBe("Krug – Grande Cuvée: label photo set");
   });
 });
+
+describe("sizeCounts", () => {
+  it("names only the sizes that were set", async () => {
+    const { sizeCounts } = await import("./format");
+    expect(sizeCounts([null, "magnum", null])).toEqual(["1 magnum"]);
+    expect(sizeCounts(["half", "half", "double_magnum"])).toEqual(["2 half bottle", "1 double magnum"]);
+    expect(sizeCounts([null, null])).toEqual([]);
+  });
+});
+

@@ -75,6 +75,8 @@ export function DetailsView({
           [t.bottle.alcohol, d.extra.alcohol ? `${d.extra.alcohol}%` : ""],
           [t.bottle.kosher, d.extra.kosher === "yes" ? t.bottle.kosherYes : d.extra.kosher === "no" ? t.bottle.kosherNo : ""],
           [t.bottle.shape, d.extra.shape === "burgundy" ? t.bottle.burgundy : ""],
+          // Only a size that is not the ordinary one: a standard bottle says so only on the wine page.
+          [t.bottle.size, d.size && d.size !== "standard" ? t.bottleSize[d.size] : ""],
         ]
           .filter(([, v]) => v)
           .map(([k, v]) => (

@@ -9,7 +9,7 @@ export async function getStatsData(cellarId: string, db?: Db): Promise<{ bottles
     supabase
       .from("bottles")
       .select(
-        "id, status, added_on, consumed_on, bottle_prices(paid, regular), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, wines(id, winery, name, type, country, grape))",
+        "id, status, size, added_on, consumed_on, bottle_prices(paid, regular), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, wines(id, winery, name, type, country, grape))",
       )
       .eq("cellar_id", cellarId),
     supabase.from("ratings").select("wine_id, vintage_id, score").eq("cellar_id", cellarId),
@@ -36,6 +36,7 @@ export async function getStatsData(cellarId: string, db?: Db): Promise<{ bottles
         type: w.type,
         country: w.country ?? "",
         grape: w.grape ?? "",
+        size: b.size,
         drinkFrom: v.drink_from,
         drinkTo: v.drink_to,
         peakFrom: v.peak_from,
