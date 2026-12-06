@@ -50,8 +50,10 @@ import {
   type ShownLabel,
 } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
-import { APPROVE_ALL, optionalLeft } from "./format";
+import { APPROVE_ALL, optionalLeft, sameWineNote, savedDifferently } from "./format";
 import { cleanGrape } from "@/lib/grape-text";
+import { findSameWine } from "@/lib/same-wine";
+import { cellarTodo } from "./cellar-todo";
 import { israelToday } from "../ai-apply";
 
 export type ChangeKind =
@@ -121,6 +123,11 @@ export function registerMoreTools(
         .filter(Boolean)
         .join("\n"),
     );
+  // A tool that fills the cellar in ends with what is still empty, so the AI goes on by itself.
+  const withTodo = async <R extends { content: { type: "text"; text: string }[] }>(result: R): Promise<R> => {
+    const todo = await cellarTodo(db, cellarId);
+    return todo ? { ...result, content: [...result.content, { type: "text" as const, text: todo }] } : result;
+  };
 
   const placeSchema = z.object({
     fridge: z
@@ -223,8 +230,12 @@ export function registerMoreTools(
     async ({ wines }) => {
       if (!canEdit) return suggestOnly("change wine details");
       const lines: string[] = [];
-      for (const w of wines) {
+      for (const sent of wines) {
         const cellar = await getCellarBottles(cellarId, db);
+        // The wine as it is written in the cellar, also when the AI wrote it in another language.
+        const same = findSameWine(cellar, sent.winery, sent.name);
+        const w = same ? { ...sent, winery: same.winery, name: same.name } : sent;
+        if (same) lines.push(sameWineNote(sent, same));
         const year = guessYear(cellar, w);
         const name = label({ ...w, year });
         const all = cellar.filter(
@@ -307,9 +318,10 @@ export function registerMoreTools(
         );
         lines.push(
           `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
+          typeof changes.grape === "string" ? savedDifferently(name, "grape", w.grape, changes.grape) : "",
         );
       }
-      return done(lines);
+      return withTodo(done(lines.filter(Boolean)));
     },
   );
 
@@ -1073,11 +1085,9 @@ export function registerMoreTools(
           lines.push(`${name}: NOT saved – no link was given.`);
           continue;
         }
-        const wine = (all ?? []).find(
-          (x) =>
-            x.winery.toLowerCase() === w.winery.toLowerCase() &&
-            x.name.toLowerCase() === w.name.toLowerCase(),
-        );
+        // The wine as it is written in the cellar, also when the AI wrote it in another language.
+        const wine = findSameWine(all ?? [], w.winery, w.name);
+        if (wine) lines.push(sameWineNote(w, wine));
         if (!wine) {
           lines.push(
             `${name}: NOT saved – not in the cellar (check the exact winery and name with search_cellar).`,
@@ -1151,6 +1161,8 @@ export function registerMoreTools(
         if (!saved || !saved.ok) {
           unsaved++;
           lines.push(notSavedLine(name, failed));
+          // ChatGPT sent one or two links a wine (6 Dec 2026), so most wines came back empty.
+          if (links.length < 4) lines.push(`${name}: you sent only ${links.length} link(s). Send 4–8 links from different sites in ONE call for it, so one blocked or small photo does not leave it without a photo.`);
           continue;
         }
         if (!(await put(saved))) {
@@ -1160,7 +1172,7 @@ export function registerMoreTools(
         lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`);
         shown.push(...savedLabels(name, saved));
       }
-      return withLabels(done([keepGoing(unsaved), ...lines, tellUser(siteUrl)].filter(Boolean)), shown, CHECK_SAVED);
+      return withLabels(await withTodo(done([keepGoing(unsaved), ...lines, tellUser(siteUrl)].filter(Boolean))), shown, CHECK_SAVED);
     },
   );
 }

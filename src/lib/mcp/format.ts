@@ -323,3 +323,21 @@ export function describeChange(kind: string, payload: unknown, when: string | nu
   const title = kind === "fridge" ? (p.fridge ?? "") : [p.winery, p.name].filter(Boolean).join(" – ") + (p.year === undefined ? "" : ` ${p.year ?? "NV"}`);
   return `${title || "?"}: ${what}${when ? ` (${when.slice(0, 10)})` : ""}`;
 }
+
+/**
+ * When the server saved something other than what the AI sent (a grape
+ * cleaned, a wine matched to its existing name), the AI is told, so it does
+ * not report the old form to the user and uses the new one from now on.
+ */
+export function savedDifferently(name: string, field: "grape", sent: string | undefined, saved: string): string {
+  const s = sent?.trim() ?? "";
+  if (!s || s === saved) return "";
+  const why = "the app writes a single-grape wine as the grape alone and a blend as its grapes and (בלנד) / (Blend), without shares or words like \"mostly\"";
+  return `${name}: ${field} saved as "${saved}", not as you sent it ("${s}"): ${why}. Use this form from now on.`;
+}
+
+export function sameWineNote(sent: { winery: string; name: string }, existing: { winery: string; name: string }): string {
+  if (`${sent.winery}|${sent.name}`.toLowerCase() === `${existing.winery}|${existing.name}`.toLowerCase()) return "";
+  return `"${sent.winery} – ${sent.name}" is already in the cellar as "${existing.winery} – ${existing.name}": saved under that name, so it stays one wine. Use that name from now on.`;
+}
+
