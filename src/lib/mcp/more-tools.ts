@@ -51,6 +51,7 @@ import {
 } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
 import { APPROVE_ALL, optionalLeft } from "./format";
+import { cleanGrape } from "@/lib/grape-text";
 import { israelToday } from "../ai-apply";
 
 export type ChangeKind =
@@ -282,7 +283,7 @@ export function registerMoreTools(
             ] as const
           )
             .filter((k) => w[k] !== undefined)
-            .map((k) => [k, w[k]]),
+            .map((k) => [k, k === "grape" && w.grape !== undefined ? cleanGrape(w.grape) : w[k]]),
         );
         if (Object.keys(changes).length === 0) {
           lines.push(`${name}: NOT changed – nothing to change was given.`);

@@ -4,6 +4,7 @@
 // strings, Hebrew type names, and error messages that say how to fix it.
 
 import { BODIES, type Body } from "./wine-extra";
+import { cleanGrape } from "./grape-text";
 import { DRINK_WINDOW_SOURCES } from "./drink-window-sources";
 import { dictionaries } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
@@ -125,7 +126,7 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
       year,
       quantity,
       price: price !== null && price <= 100000 ? price : null,
-      grape: text(pick(o, "grape", "grapes", "variety", "זן"), 100),
+      grape: cleanGrape(text(pick(o, "grape", "grapes", "variety", "זן"), 100)),
       ...(body && { body }),
       ...(kosher && { kosher }),
       ...(shape && { shape }),
