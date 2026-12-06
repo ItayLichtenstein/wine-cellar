@@ -42,7 +42,9 @@ export function boxFrom2d(value: unknown): LabelBox | undefined {
     right: Math.min(1000, xmax + pad),
     bottom: Math.min(1000, ymax + pad),
   };
-  if (box.right - box.left < 200 || box.bottom - box.top < 200) return undefined;
+  // A label is often a small part of a shop photo (the bottle beside its gift box, a whole shelf):
+  // it is cut out from 10% of the photo, and the size check then measures the label itself.
+  if (box.right - box.left < 100 || box.bottom - box.top < 100) return undefined;
   if (box.left <= 20 && box.top <= 20 && box.right >= 980 && box.bottom >= 980) return undefined;
   return box;
 }

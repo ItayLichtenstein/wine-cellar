@@ -1,6 +1,7 @@
 // Cellar statistics, taste profile and the year summary. All pure functions
 // over plain rows (spec: computed without AI, at view time), so they are tested.
 
+import { cleanGrape } from "./grape-text";
 import { drinkState, type DrinkState } from "./drink-state";
 
 export type StatBottle = {
@@ -50,7 +51,8 @@ export const OTHER_LABEL = "אחר";
 export function breakdown(bottles: StatBottle[], field: "type" | "country" | "grape", top = 6): Slice[] {
   const counts = new Map<string, number>();
   for (const b of bottles.filter(inCellar)) {
-    const key = b[field].trim();
+    // Grapes saved before cleanGrape ("100% קברנה פרנק") count with the rest.
+    const key = field === "grape" ? cleanGrape(b[field]) : b[field].trim();
     if (!key) continue;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -105,7 +107,7 @@ export function tasteProfile(
   const groups = new Map<string, number[]>();
   for (const [wineId, scores] of perWine) {
     const w = wineInfo.get(wineId);
-    const key = w?.[field].trim();
+    const key = w && (field === "grape" ? cleanGrape(w[field]) : w[field].trim());
     if (!key) continue;
     groups.set(key, [...(groups.get(key) ?? []), scores.reduce((a, b) => a + b, 0) / scores.length]);
   }

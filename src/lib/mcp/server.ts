@@ -11,7 +11,8 @@ import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
-import { APPROVE_ALL, MORE_DETAILS, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, toWineFacts } from "./format";
+import { APPROVE_ALL, MORE_DETAILS, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
+import { findSameWine, writtenTwice } from "../same-wine";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
 import { registerUndoTool } from "./undo-tool";
 
@@ -123,7 +124,12 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         },
         "state",
       );
-      return text(`${rows.length} vintages, ${rows.reduce((n, r) => n + r.bottles.length, 0)} bottles.\n${formatRows(rows, 40, bottlePlaces(fridges))}${rows.length ? `\n\n${PLACE_WORDS}\n${MORE_DETAILS}` : ""}`);
+      // One wine entered twice (Hebrew and English): the AI offers to make it one.
+      const twice = writtenTwice(bottles).map((g) => `- ${g.join(" / ")}`);
+      const twiceNote = twice.length
+        ? `\n\nThese look like one wine entered twice under two spellings:\n${twice.join("\n")}\nTell the user and offer to make each one wine: with their OK, delete_bottle the bottles of the second spelling and add them again with suggest_bottles under the first, in the same places.`
+        : "";
+      return text(`${rows.length} vintages, ${rows.reduce((n, r) => n + r.bottles.length, 0)} bottles.\n${formatRows(rows, 40, bottlePlaces(fridges))}${rows.length ? `\n\n${PLACE_WORDS}\n${MORE_DETAILS}` : ""}${twiceNote}`);
     },
   );
 
@@ -280,11 +286,17 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       // Label photos from links: fetched and stored before the drafts, so a
       // draft only ever points at a photo that really exists.
       const imageNotes: string[] = [];
+      // What was saved differently from what the AI sent: it is told, so it reports the saved form.
+      const savedNotes: string[] = [];
+      const { data: inCellar } = await db.from("wines").select("winery, name").eq("cellar_id", cellarId);
       const shown: ShownLabel[] = [];
       // Each saved photo's fridge thumbnail, by its path, saved with the bottle.
       const thumbs = new Map<string, string | null>();
       const good = await Promise.all(
-        parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft }) => {
+        parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft: sent }) => {
+          const same = findSameWine(inCellar ?? [], sent.winery, sent.name);
+          const draft = same ? { ...sent, winery: same.winery, name: same.name } : sent;
+          savedNotes.push(...[same ? sameWineNote(sent, same) : "", savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape)].filter(Boolean));
           const link = bottles[i].image_url?.trim();
           if (!link) return draft;
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
@@ -324,6 +336,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
             APPROVE_ALL,
             ...lines,
             `The user can undo any of these on ${siteUrl}/ai.`,
+            ...savedNotes,
             ...imageNotes,
             missingNote(await countMissing(db, cellarId, good), siteUrl),
             ...reportGaps(good, true),
@@ -351,6 +364,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           good.length
             ? `Not added yet: the user set you to suggest only, so ${good.length} draft(s) are waiting for their approval at ${siteUrl}/ai. Say so; never claim they were added.`
             : "No drafts were created.",
+          ...savedNotes,
           ...imageNotes,
           ...(good.length ? reportGaps(good) : []),
           imageNotes.some((n) => n.includes("NOT saved"))

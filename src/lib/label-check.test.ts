@@ -91,6 +91,8 @@ describe("the label's box from the check", () => {
     const { boxFrom2d } = await import("./label-check");
     expect(boxFrom2d([0, 0, 1000, 1000])).toBeUndefined();
     expect(boxFrom2d([100, 100, 150, 900])).toBeUndefined();
+    // A label beside its gift box, a fifth of the photo wide, is still cut out.
+    expect(boxFrom2d([150, 100, 850, 220])).toEqual({ left: 85, top: 135, right: 235, bottom: 865 });
     expect(boxFrom2d([1, 2, 3])).toBeUndefined();
     expect(boxFrom2d("x")).toBeUndefined();
   });

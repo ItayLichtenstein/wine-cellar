@@ -77,3 +77,11 @@ describe("summaryYears", () => {
     expect(summaryYears([b({ addedOn: "2023-01-01" }), b({ addedOn: "2027-01-01" })], 2026)).toEqual([2026, 2023]);
   });
 });
+
+describe("grapes written with shares", () => {
+  it("count with the same grape written plainly", async () => {
+    const { breakdown } = await import("./stats");
+    const base = [b({ grape: "100% קברנה פרנק" }), b({ grape: "קברנה פרנק" })];
+    expect(breakdown(base, "grape")).toEqual([{ label: "קברנה פרנק", count: 2 }]);
+  });
+});
