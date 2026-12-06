@@ -110,6 +110,18 @@ export function optionalLeft(what: string, missing: string[]): string {
 }
 
 /**
+ * ChatGPT (6 Dec 2026) entered a whole fridge, said "price and photo still
+ * missing" after every shelf, and at the end promised to finish "in a task"
+ * and let her know: nothing runs once the chat is idle, so it never happened.
+ */
+const LATER_IS_NEVER =
+  "If the user is entering a fridge shelf by shelf and wants to go on, you may add the next shelf first, but fill in every shelf's gaps in this chat before you call the work done. You can work only while the user is in this chat: never say you will do it later, in the background, in a scheduled task or a reminder.";
+
+/** The user never heard that label photos were possible (same chat): the reply asks it, since not every AI reads the server instructions. */
+const PHOTO_CHOICE =
+  "Label photos: unless the user already chose, ask them once, in plain words, whether you should find the label photos on the web for them (you can, it takes a little longer) or they prefer to photograph the bottles themselves in the app's label photos page. Photos they send in this chat cannot be saved to the app.";
+
+/**
  * What is still empty in bottles the AI just added or suggested, so it has
  * to tell the user (weaker models skip the server instructions, but always
  * read a tool's reply). The label photo is reported separately.
@@ -135,8 +147,9 @@ export function reportGaps(drafts: DraftGaps[], canFix = false): string[] {
   const steps = canFix
     ? [
         anyGaps
-          ? "1. Fill it in yourself first: search the web for every empty detail above, then save it – edit_wine for drinking window, peak, price (a typical price at an Israeli shop is fine, say it is an estimate), grape, body, country, region, kosher and alcohol; set_label_photo for the label photo (if a link failed, try another shop's product page or the image file's own link). Do not hand these to the user before you have tried."
+          ? "1. Fill it in yourself now, in this same turn, before you reply: search the web for every empty detail above, then save it – edit_wine for drinking window, peak, price (a typical price at an Israeli shop is fine, say it is an estimate), grape, body, country, region, kosher and alcohol; set_label_photo for the label photo (if a link failed, try another shop's product page or the image file's own link). Do not hand these to the user before you have tried, and do not just report them as missing."
           : "1. Everything that can be looked up is filled in.",
+        ...(anyGaps ? [LATER_IS_NEVER] : []),
         "2. Then ask the user, in one short message, only what they alone know: what they actually paid (if it differs from your estimate), a personal note for the bottle (a gift, an occasion, where they bought it), and anything you could not find.",
         "3. And tell them in one line which details came from the web and which from your own knowledge (estimates).",
       ]
@@ -147,7 +160,8 @@ export function reportGaps(drafts: DraftGaps[], canFix = false): string[] {
         "2. Ask the user, in one short message, only what they alone know: what they actually paid, and a personal note for the bottle (a gift, an occasion, where they bought it).",
         "3. And tell them in one line which details came from the web and which from your own knowledge (estimates).",
       ];
-  return [...lines, "What to do now:", ...steps, "They can also set the best years (peak) or the bottle shape, if they want."];
+  const photos = drafts.some((d) => !d.image) ? [PHOTO_CHOICE] : [];
+  return [...lines, "What to do now:", ...steps, ...photos, "They can also set the best years (peak) or the bottle shape, if they want."];
 }
 
 /**
