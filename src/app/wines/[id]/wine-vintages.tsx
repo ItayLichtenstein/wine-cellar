@@ -47,6 +47,8 @@ export function WineVintages({ vintages }: { vintages: WinePage["vintages"] }) {
                   {v.inCellar > 0 ? t.wine.inCellarCount(v.inCellar) : t.wine.noneInCellar}
                   {v.drunk > 0 ? ` · ${t.wine.drunk(v.drunk)}` : ""}
                 </span>
+                {/* Sizes only once one was set: then a standard bottle says so too. */}
+                {v.sizes.length > 0 && <span className="text-xs text-muted">{v.sizes.map((s) => `${s.count} × ${t.bottleSize[s.size]}`).join(" · ")}</span>}
               </span>
             </button>
           </li>

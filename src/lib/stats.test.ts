@@ -85,3 +85,15 @@ describe("grapes written with shares", () => {
     expect(breakdown(base, "grape")).toEqual([{ label: "קברנה פרנק", count: 2 }]);
   });
 });
+
+describe("bySize", () => {
+  it("counts an unset size as standard, and says nothing when all are standard", async () => {
+    const { bySize } = await import("./stats");
+    expect(bySize([b({}), b({ size: "standard" })])).toEqual([]);
+    expect(bySize([b({}), b({ size: "magnum" }), b({ size: "standard" })])).toEqual([
+      { size: "standard", count: 2 },
+      { size: "magnum", count: 1 },
+    ]);
+  });
+});
+

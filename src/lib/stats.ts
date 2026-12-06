@@ -2,6 +2,7 @@
 // over plain rows (spec: computed without AI, at view time), so they are tested.
 
 import { cleanGrape } from "./grape-text";
+import { BOTTLE_SIZES, type BottleSize } from "./bottle-size";
 import { drinkState, type DrinkState } from "./drink-state";
 
 export type StatBottle = {
@@ -17,6 +18,8 @@ export type StatBottle = {
   type: string;
   country: string;
   grape: string;
+  /** Unset counts as a standard bottle (the user's wish): most bottles never say. */
+  size?: BottleSize | null;
   drinkFrom: number | null;
   drinkTo: number | null;
   peakFrom: number | null;
@@ -60,6 +63,17 @@ export function breakdown(bottles: StatBottle[], field: "type" | "country" | "gr
   if (sorted.length <= top) return sorted;
   const rest = sorted.slice(top - 1).reduce((s, x) => s + x.count, 0);
   return [...sorted.slice(0, top - 1), { label: OTHER_LABEL, count: rest }];
+}
+
+/**
+ * Bottles in the cellar by size, an unset size counted as standard. Empty
+ * when every bottle is standard: then the section says nothing worth a chart.
+ */
+export function bySize(bottles: StatBottle[]): { size: BottleSize; count: number }[] {
+  const counts = new Map<BottleSize, number>();
+  for (const b of bottles.filter(inCellar)) counts.set(b.size ?? "standard", (counts.get(b.size ?? "standard") ?? 0) + 1);
+  if ([...counts.keys()].every((s) => s === "standard")) return [];
+  return BOTTLE_SIZES.filter((s) => counts.has(s)).map((size) => ({ size, count: counts.get(size)! }));
 }
 
 export function byDrinkState(bottles: StatBottle[], year: number): { state: DrinkState; count: number }[] {

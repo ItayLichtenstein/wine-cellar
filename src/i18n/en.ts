@@ -605,6 +605,7 @@ export const en: Dictionary = {
     byType: "By type",
     byCountry: "By country",
     byGrape: "By grape",
+    bySize: "By bottle size",
     other: "Other",
     pace: "Drinking pace",
     paceIntro: "Bottles per month, over the last year",

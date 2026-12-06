@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { BOTTLE_SIZES, type BottleSize } from "./bottle-size";
 import type { Locale } from "@/i18n/locales";
 import { whereLabel } from "./where";
 import type { Database } from "@/lib/database.types";
@@ -273,6 +274,8 @@ export type WinePage = {
     inCellar: number;
     drunk: number;
     firstBottleId: string | null; // to open a bottle card from the page
+    /** Bottles in the cellar by size, once any of them has one set (unset = standard); empty otherwise. */
+    sizes: { size: BottleSize; count: number }[];
   }[];
   ratings: { score: number; year: number | null; rater: string | null }[];
   tastings: { id: string; tastedOn: string; year: number | null; place: string; notes: string }[];
@@ -284,7 +287,7 @@ export async function getWine(cellarId: string, id: string): Promise<WinePage | 
   const { data: w } = await supabase
     .from("wines")
     .select(
-      "id, winery, name, type, grape, country, region, label_image_path, wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, bottles(id, status)), ratings(score, vintage_id, profiles(display_name)), tastings(id, tasted_on, place, notes, vintage_id)",
+      "id, winery, name, type, grape, country, region, label_image_path, wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, bottles(id, status, size)), ratings(score, vintage_id, profiles(display_name)), tastings(id, tasted_on, place, notes, vintage_id)",
     )
     .eq("id", id)
     .eq("cellar_id", cellarId)
@@ -315,6 +318,9 @@ export async function getWine(cellarId: string, id: string): Promise<WinePage | 
           inCellar: open.length,
           drunk: v.bottles.length - open.length,
           firstBottleId: open[0]?.id ?? v.bottles[0]?.id ?? null,
+          sizes: open.some((b) => b.size)
+            ? BOTTLE_SIZES.map((size) => ({ size, count: open.filter((b) => (b.size ?? "standard") === size).length })).filter((s) => s.count > 0)
+            : [],
         };
       }),
     ratings: w.ratings.map((r) => ({

@@ -619,6 +619,7 @@ export const he = {
     byType: "לפי סוג",
     byCountry: "לפי ארץ",
     byGrape: "לפי זן",
+    bySize: "לפי גודל בקבוק",
     other: "אחר",
     pace: "קצב שתייה",
     paceIntro: "בקבוקים בחודש, בשנה האחרונה",
