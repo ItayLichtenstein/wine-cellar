@@ -101,6 +101,14 @@ describe("reportGaps", () => {
     }
   });
 
+  it("a missing photo makes the AI offer web photos; gaps are never left for later", () => {
+    const gap = { ...full, image: "" };
+    expect(reportGaps([gap], true).join(" ")).toContain("find the label photos on the web");
+    expect(reportGaps([gap], true).join(" ")).toContain("never say you will do it later");
+    expect(reportGaps([full], true).join(" ")).not.toContain("find the label photos on the web");
+    expect(reportGaps([full], true).join(" ")).not.toContain("never say you will do it later");
+  });
+
   it("counts a window with only one end as filled", () => {
     expect(reportGaps([{ ...full, drinkFrom: null }])[0]).not.toContain("drinking window");
   });
