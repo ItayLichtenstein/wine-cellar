@@ -35,7 +35,7 @@ Authorization is enforced **in the database** with Row Level Security, not in th
 - **Defense in depth**: CSP and security headers, EXIF stripped from photos in the browser, CSV export escaped against formula injection, CI fails if a server secret ever lands in the browser bundle.
 - **AI without an AI bill**: the site never calls a model. Your own assistant connects to `/api/mcp` through OAuth 2.1 (Supabase Auth, PKCE, a consent screen), and a PostgREST pre-request hook limits any AI token to reads, drafts and a short list of functions ([ADR 0009](docs/decisions/0009-ai-clients-read-only-in-the-database.md), [ADR 0013](docs/decisions/0013-ai-edit-mode-with-undo.md)).
 - **Measured, then trimmed**: on the free tier the first wall is database egress, so it was measured per endpoint before changing anything. Label thumbnails now go out as versioned links the phone caches (`private, immutable`, cleared on sign-out), AI tools skip them, and one change means one refresh. A home visit went from ~620KB to ~80KB ([ADR 0014](docs/decisions/0014-ready-to-grow.md)).
-- **Tests**: Vitest for pure logic, pgTAP for every permission rule (300+ database assertions), and CI that also runs a production build.
+- **Tests**: Vitest for pure logic (400+ tests), pgTAP for every permission rule (400+ database assertions), Playwright on WebKit at iPhone size for touch, drag and sheets, and CI that also runs a production build. An [AI exam](docs/ai-eval.md) gives a real model tasks taken from real failures, several runs each, and checks the cellar afterwards rather than what the model said.
 
 ## Documentation
 
@@ -48,6 +48,9 @@ The docs are written in Hebrew.
 | [`docs/decisions/`](docs/decisions/) | Architecture Decision Records |
 | [`docs/security.md`](docs/security.md) | Security checklist |
 | [`docs/spec-status.md`](docs/spec-status.md) | What is built, partial or missing, against the spec |
+| [`docs/bug-scan-plan.md`](docs/bug-scan-plan.md) | Running log of every bug found and how it was fixed |
+| [`docs/ai-eval.md`](docs/ai-eval.md) | The AI exam: real tasks, checked against the database |
+| [`docs/backup.md`](docs/backup.md) | Nightly encrypted backup and the restore drill |
 
 ## Running locally
 
@@ -60,6 +63,7 @@ cp .env.example .env.local   # then paste API_URL and PUBLISHABLE_KEY from `supa
 npm run dev           # http://localhost:3000
 npm test              # unit tests (Vitest)
 npm run test:db       # database tests (pgTAP)
+npm run test:e2e      # iPhone checks (Playwright, WebKit)
 ```
 
 Google sign-in is not needed locally: open [`/dev-login`](http://localhost:3000/dev-login) to sign in as a seeded test user (`/dev-login?as=new` for an empty account). The route answers 404 outside development and against a non-local database.

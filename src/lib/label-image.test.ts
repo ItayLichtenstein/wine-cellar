@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
+import { bottleColumns, containRect, coverCrop, thumbFit, fitSize, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -193,5 +193,25 @@ describe("the frame in a photo's name", () => {
   it("places a box inside a cut back in the original", async () => {
     const { composeFrame } = await import("./label-image");
     expect(composeFrame({ left: 100, top: 200, right: 600, bottom: 700 }, { left: 0, top: 500, right: 1000, bottom: 1000 })).toEqual({ left: 100, top: 450, right: 600, bottom: 700 });
+  });
+});
+
+describe("thumbFit", () => {
+  it("fills the box with a label about as tall as the thumbnail", () => {
+    expect(thumbFit(300, 400)).toBe("cover");
+    expect(thumbFit(300, 450)).toBe("cover");
+    expect(thumbFit(800, 600)).toBe("cover");
+  });
+  it("shows a much taller label whole, so its name is not cut off", () => {
+    expect(thumbFit(300, 700)).toBe("contain");
+  });
+  it("never divides by zero", () => {
+    expect(thumbFit(0, 100)).toBe("cover");
+  });
+});
+
+describe("containRect", () => {
+  it("puts a tall label at full height, centred across", () => {
+    expect(containRect(300, 800, 144, 192)).toEqual({ dx: 36, dy: 0, dw: 72, dh: 192 });
   });
 });

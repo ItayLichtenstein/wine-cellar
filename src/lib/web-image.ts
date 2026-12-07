@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, tooSmall, type LabelBox } from "./label-image";
+import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, thumbFit, tooSmall, type LabelBox } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -349,15 +349,29 @@ export async function fridgePreview(image: Buffer): Promise<string | null> {
   return box ? box.jpeg({ quality: 75 }).toBuffer().then((b: Buffer) => b.toString("base64"), () => null) : null;
 }
 
-/** The thumbnail's crop: the middle of the photo, 144×192, upright. Null if it is not an image. */
+/**
+ * The thumbnail, 144×192 and upright, as makeThumb draws it: the middle of
+ * the photo, or a tall label whole on its own average colour (thumbFit).
+ * Null if it is not an image.
+ */
 async function fridgeBox(image: Buffer): Promise<Sharp | null> {
   try {
-    const box = sharp(image).rotate().resize(THUMB.width, THUMB.height, { fit: "cover" });
+    const upright = await sharp(image).rotate().toBuffer({ resolveWithObject: true });
+    const { width, height } = upright.info;
+    const tall = thumbFit(width, height) === "contain";
+    const background = tall ? await averageColour(upright.data) : undefined;
+    const box = sharp(upright.data).resize(THUMB.width, THUMB.height, tall ? { fit: "contain", background } : { fit: "cover" });
     await box.clone().metadata();
     return box;
   } catch {
     return null;
   }
+}
+
+/** The photo's average colour (what a one-pixel copy of it is). */
+async function averageColour(image: Buffer): Promise<{ r: number; g: number; b: number }> {
+  const px = await sharp(image).removeAlpha().resize(1, 1, { fit: "fill" }).raw().toBuffer();
+  return { r: px[0], g: px[1], b: px[2] };
 }
 
 /**
@@ -369,7 +383,10 @@ export async function optionPreview(image: Buffer): Promise<string | null> {
   try {
     const H = 240;
     const card = await sharp(image).resize({ height: H, width: 360, fit: "inside" }).png().toBuffer({ resolveWithObject: true });
-    const fridge = await sharp(image).rotate().resize(THUMB.width, THUMB.height, { fit: "cover" }).resize({ height: H }).png().toBuffer({ resolveWithObject: true });
+    const box = await fridgeBox(image);
+    if (!box) return null;
+    // One resize per sharp pipeline: draw the thumbnail first, then scale it.
+    const fridge = await sharp(await box.png().toBuffer()).resize({ height: H }).png().toBuffer({ resolveWithObject: true });
     const gap = 12;
     const jpeg = await sharp({ create: { width: card.info.width + gap + fridge.info.width, height: H, channels: 3, background: "#ffffff" } })
       .composite([
