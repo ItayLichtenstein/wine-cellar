@@ -1073,7 +1073,10 @@ export function registerMoreTools(
         );
       const { data: all } = await db
         .from("wines")
-        .select("id, winery, name, label_image_path, label_thumb")
+        // No label_thumb here: ~10KB a wine, for the whole cellar on every
+        // call, was most of a fill-in day's traffic. Only the changed wine's
+        // thumbnail is read, for its undo (put, below).
+        .select("id, winery, name, label_image_path")
         .eq("cellar_id", cellarId);
       const lines: string[] = [];
       const shown: ShownLabel[] = [];
@@ -1105,12 +1108,13 @@ export function registerMoreTools(
         // storage, so the undo can bring it back. The thumbnail goes in with
         // it, so the fridge never loses the label.
         const put = async (saved: { path: string; thumb: string | null }) => {
+          const { data: before } = await db.from("wines").select("label_thumb").eq("id", wine.id).maybeSingle();
           const { error } = await db.from("wines").update({ label_image_path: saved.path, label_thumb: saved.thumb }).eq("id", wine.id);
           if (error) {
             await db.storage.from(LABEL_BUCKET).remove([saved.path]);
             return false;
           }
-          await logChange("label", { winery: wine.winery, name: wine.name }, { wine: wine.id, path: wine.label_image_path, thumb: wine.label_thumb });
+          await logChange("label", { winery: wine.winery, name: wine.name }, { wine: wine.id, path: wine.label_image_path, thumb: before?.label_thumb ?? null });
           return true;
         };
         if (w.label_box) {
