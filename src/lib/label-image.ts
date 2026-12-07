@@ -86,6 +86,23 @@ export function coverCrop(width: number, height: number, w: number, h: number): 
   return { sx: Math.round((width - sw) / 2), sy: Math.round((height - sh) / 2), sw, sh };
 }
 
+/**
+ * How a label fills the fridge thumbnail. A label much taller than the
+ * thumbnail (3:4) is shown whole, narrower, on its own colour ("contain"):
+ * cut to its middle ("cover"), a tall label kept only its crest and lost
+ * the wine's name above or below it. Anything else fills the box (cover).
+ */
+export const TALL_LABEL = (THUMB.height / THUMB.width) * 1.15;
+export function thumbFit(width: number, height: number): "cover" | "contain" {
+  return width > 0 && height / width > TALL_LABEL ? "contain" : "cover";
+}
+
+/** Where a whole tall label goes in a (w × h) box: full height, centred across. */
+export function containRect(width: number, height: number, w: number, h: number): { dx: number; dy: number; dw: number; dh: number } {
+  const dw = Math.min(w, Math.round((h * width) / height));
+  return { dx: Math.round((w - dw) / 2), dy: 0, dw, dh: h };
+}
+
 /** Scales (width, height) down so the longer side is at most `max`; never up. */
 export function fitSize(width: number, height: number, max = MAX_SIDE): { width: number; height: number } {
   const scale = Math.min(1, max / Math.max(width, height));
@@ -140,11 +157,22 @@ async function encode(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
  */
 export async function makeThumb(image: Blob): Promise<string> {
   const bitmap = await createImageBitmap(image, { imageOrientation: "from-image" });
-  const { sx, sy, sw, sh } = coverCrop(bitmap.width, bitmap.height, THUMB.width, THUMB.height);
   const canvas = document.createElement("canvas");
   canvas.width = THUMB.width;
   canvas.height = THUMB.height;
-  canvas.getContext("2d")!.drawImage(bitmap, sx, sy, sw, sh, 0, 0, THUMB.width, THUMB.height);
+  const ctx = canvas.getContext("2d")!;
+  if (thumbFit(bitmap.width, bitmap.height) === "contain") {
+    // The label's own average colour behind it: the photo shrunk to one pixel.
+    ctx.drawImage(bitmap, 0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+    ctx.fillRect(0, 0, THUMB.width, THUMB.height);
+    const { dx, dy, dw, dh } = containRect(bitmap.width, bitmap.height, THUMB.width, THUMB.height);
+    ctx.drawImage(bitmap, dx, dy, dw, dh);
+  } else {
+    const { sx, sy, sw, sh } = coverCrop(bitmap.width, bitmap.height, THUMB.width, THUMB.height);
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, THUMB.width, THUMB.height);
+  }
   bitmap.close();
   const webp = canvas.toDataURL("image/webp", 0.8);
   if (webp.startsWith("data:image/webp") && webp.length <= THUMB_MAX_CHARS) return webp;
