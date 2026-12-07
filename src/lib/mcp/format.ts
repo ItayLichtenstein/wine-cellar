@@ -180,11 +180,19 @@ export const MORE_DETAILS =
  * Gemini asks the user to approve each kind of action the first time. That
  * is tiring, and one setting approves them all, so the AI tells the user once.
  */
-/** How a region and a note are written, in every tool that saves them. */
+/**
+ * How a region and a note are written (7 Dec 2026): ChatGPT wrote the region
+ * "למרגלות תל שיפון, צפון הגולן, ישראל" and filled notes with where it found
+ * each detail. The user wants the AI told exactly what belongs there, not
+ * blocked: these go in every tool that saves them, and a reply that saved a
+ * note says it again (ChatGPT reads replies more than descriptions).
+ */
 export const REGION =
-  "The wine's area as on a wine map, one name (e.g. רמת הגולן, Upper Galilee, Napa Valley): not the country, not a village, hill or vineyard inside it, no words like \"at the foot of\"";
+  "The wine-growing area, as a short name the way wine maps and shops write it (e.g. רמת הגולן, גליל עליון, Napa Valley, Toscana). Only the area: not the country (it has its own field), not a village, hill or vineyard inside it, and no describing words like \"at the foot of\"";
 export const NOTE =
-  "Only what the user said about these bottles (e.g. a gift from Dan); leave out otherwise. Never where you found a detail or that something is estimated";
+  "A note about the wine itself worth keeping: e.g. a gift from Dan, an occasion to open it, what the user said about it. Never technical details of how you found its information (sources, sites, dates you checked, that a price is the winery's or a shop's, that a window or peak is estimated, which vintage a web photo shows): those are not about the wine. Leave it out when there is nothing like that";
+export const NOTE_REMINDER =
+  "Notes are saved as you sent them. A note is only about the wine itself (a gift, an occasion, what the user said about it), never how you found its details (sources, sites, estimates, a shop's price): if a note you sent is like that, fix it with edit_wine (note: \"\" clears it).";
 
 export const APPROVE_ALL =
   "If the user had to approve this action in the chat (Gemini asks for each new kind of action), tell them once per chat, in one short line, " +
@@ -339,22 +347,11 @@ export function describeChange(kind: string, payload: unknown, when: string | nu
  * cleaned, a wine matched to its existing name), the AI is told, so it does
  * not report the old form to the user and uses the new one from now on.
  */
-const SAVED_WHY = {
-  grape: "the app writes a single-grape wine as the grape alone and a blend as its grapes and (בלנד) / (Blend), without shares or words like \"mostly\"",
-  region: "a region is one area name, as on a wine map (e.g. רמת הגולן, Napa Valley), without the country, a village or hill inside it, or words like \"at the foot of\"",
-} as const;
-
-export function savedDifferently(name: string, field: keyof typeof SAVED_WHY, sent: string | undefined, saved: string): string {
+export function savedDifferently(name: string, field: "grape", sent: string | undefined, saved: string): string {
   const s = sent?.trim() ?? "";
   if (!s || s === saved) return "";
-  return `${name}: ${field} saved as "${saved}", not as you sent it ("${s}"): ${SAVED_WHY[field]}. Use this form from now on.`;
-}
-
-/** The note the AI sent said where details came from, so it was not saved. */
-export function noteNotSaved(name: string, sent: string | undefined, saved: string): string {
-  const s = sent?.trim() ?? "";
-  if (!s || saved) return "";
-  return `${name}: note NOT saved ("${s}"): a note holds only what the user said about these bottles (a gift, an occasion). Never write where you found a detail, that a price is a shop's or that a window is estimated: save the price and the window as they are, without a note.`;
+  const why = "the app writes a single-grape wine as the grape alone and a blend as its grapes and (בלנד) / (Blend), without shares or words like \"mostly\"";
+  return `${name}: ${field} saved as "${saved}", not as you sent it ("${s}"): ${why}. Use this form from now on.`;
 }
 
 export function sameWineNote(sent: { winery: string; name: string }, existing: { winery: string; name: string }): string {

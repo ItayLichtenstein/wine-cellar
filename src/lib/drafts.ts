@@ -5,7 +5,6 @@
 
 import { BODIES, type Body } from "./wine-extra";
 import { cleanGrape } from "./grape-text";
-import { cleanRegion, isSourceNote } from "./detail-text";
 import { isBottleSize, type BottleSize } from "./bottle-size";
 import { DRINK_WINDOW_SOURCES } from "./drink-window-sources";
 import { dictionaries } from "@/i18n/dictionaries";
@@ -121,8 +120,6 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
   const peakTo = int(pick(o, "peak_to", "peakTo")) ?? undefined;
   const badPeak = [peakFrom, peakTo].some((y) => y !== undefined && (y < 1900 || y > 2100)) || (peakFrom !== undefined && peakTo !== undefined && peakTo < peakFrom);
   const places = onTheWay ? [] : (Array.isArray(rawPlaces) ? rawPlaces : rawPlaces ? [rawPlaces] : []).flatMap(parsePlace).slice(0, quantity);
-  const country = text(pick(o, "country", "ארץ"), 60);
-  const note = text(pick(o, "note", "notes", "הערה"), 300);
   const linkText = text(pick(o, "link_url", "link", "url"), 2048);
   const link = /^https?:\/\/\S+$/.test(linkText) ? linkText : "";
   return {
@@ -142,12 +139,11 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
       ...(alcohol !== undefined && { alcohol }),
       ...(!badPeak && peakFrom !== undefined && { peakFrom }),
       ...(!badPeak && peakTo !== undefined && { peakTo }),
-      country,
-      region: cleanRegion(text(pick(o, "region", "אזור"), 80), country),
+      country: text(pick(o, "country", "ארץ"), 60),
+      region: text(pick(o, "region", "אזור"), 80),
       drinkFrom,
       drinkTo,
-      // Where the AI found a detail is not a note: only the user's words are kept.
-      note: isSourceNote(note) ? "" : note,
+      note: text(pick(o, "note", "notes", "הערה"), 300),
       ...(link && { link }),
       places,
       ...(onTheWay && { onTheWay }),

@@ -11,7 +11,7 @@ import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
-import { APPROVE_ALL, MORE_DETAILS, NOTE, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, noteNotSaved, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
+import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
 import { findSameWine, writtenTwice } from "../same-wine";
 import { BOTTLE_SIZES, type BottleSize } from "../bottle-size";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
@@ -235,7 +235,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               type: z.enum(DRAFT_TYPES).optional().describe("Anything that is not wine (whisky, arak, a liqueur, a soft drink) is 'other'"),
               year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
               quantity: z.number().int().min(1).max(48).optional(),
-              price: z.number().nullable().optional().describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which)"),
+              price: z.number().nullable().optional().describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)"),
               grape: z.string().optional(),
               body: z.enum(BODIES).optional().describe("How full the wine feels in the mouth, from critics' notes, the winery or shops; leave out if unknown"),
               country: z.string().optional(),
@@ -289,7 +289,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       // draft only ever points at a photo that really exists.
       const imageNotes: string[] = [];
       // What was saved differently from what the AI sent: it is told, so it reports the saved form.
-      const savedNotes: string[] = [];
+      const savedNotes: string[] = bottles.some((b) => b.note?.trim()) ? [NOTE_REMINDER] : [];
       const { data: inCellar } = await db.from("wines").select("winery, name").eq("cellar_id", cellarId);
       const shown: ShownLabel[] = [];
       // Each saved photo's fridge thumbnail, by its path, saved with the bottle.
@@ -298,7 +298,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft: sent }) => {
           const same = findSameWine(inCellar ?? [], sent.winery, sent.name);
           const draft = same ? { ...sent, winery: same.winery, name: same.name } : sent;
-          savedNotes.push(...[same ? sameWineNote(sent, same) : "", savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape), savedDifferently(`${draft.winery} – ${draft.name}`, "region", bottles[i].region, draft.region), noteNotSaved(`${draft.winery} – ${draft.name}`, bottles[i].note, draft.note)].filter(Boolean));
+          savedNotes.push(...[same ? sameWineNote(sent, same) : "", savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape)].filter(Boolean));
           const link = bottles[i].image_url?.trim();
           if (!link) return draft;
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;

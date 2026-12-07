@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListBottle, ListRow } from "../bottle-list";
-import { describeChange, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts, savedDifferently, noteNotSaved } from "./format";
+import { describeChange, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts } from "./format";
 
 const bottle = (over: Partial<ListBottle> = {}): ListBottle => ({
   id: "b", status: "stored", vintageId: "v", winery: "Yatir", name: "Forest", type: "red", year: 2019,
@@ -184,15 +184,3 @@ describe("sizeCounts", () => {
   });
 });
 
-
-describe("telling the AI what was saved differently", () => {
-  it("a cleaned region says what was saved and why", () => {
-    expect(savedDifferently("יקב תל – קברנה פרנק", "region", "למרגלות תל שיפון, צפון הגולן", "צפון הגולן")).toContain('region saved as "צפון הגולן"');
-    expect(savedDifferently("x", "region", "רמת הגולן", "רמת הגולן")).toBe("");
-  });
-  it("a note about sources is reported as not saved", () => {
-    expect(noteNotSaved("x", "מחיר שוק לפי אתר היקב", "")).toContain("note NOT saved");
-    expect(noteNotSaved("x", "מתנה מדן", "מתנה מדן")).toBe("");
-    expect(noteNotSaved("x", "", "")).toBe("");
-  });
-});

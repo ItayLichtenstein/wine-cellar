@@ -50,8 +50,7 @@ import {
   type ShownLabel,
 } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
-import { APPROVE_ALL, NOTE, REGION, noteNotSaved, optionalLeft, sameWineNote, savedDifferently } from "./format";
-import { cleanRegion, isSourceNote } from "@/lib/detail-text";
+import { APPROVE_ALL, NOTE, NOTE_REMINDER, REGION, optionalLeft, sameWineNote, savedDifferently } from "./format";
 import { cleanGrape } from "@/lib/grape-text";
 import { findSameWine } from "@/lib/same-wine";
 import { BOTTLE_SIZES } from "@/lib/bottle-size";
@@ -181,7 +180,7 @@ export function registerMoreTools(
                 .min(0)
                 .nullable()
                 .optional()
-                .describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which)"),
+                .describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)"),
               type: z.enum(DRAFT_TYPES).optional(),
               grape: z.string().max(200).optional(),
               country: z.string().max(100).optional(),
@@ -299,16 +298,10 @@ export function registerMoreTools(
             ] as const
           )
             .filter((k) => w[k] !== undefined)
-            // Where the AI found a detail is not a note: that note is not saved (it is told below).
-            .filter((k) => k !== "note" || !isSourceNote(w.note ?? ""))
-            .map((k) => [
-              k,
-              k === "grape" && w.grape !== undefined ? cleanGrape(w.grape) : k === "region" && w.region !== undefined ? cleanRegion(w.region, w.country) : w[k],
-            ]),
+            .map((k) => [k, k === "grape" && w.grape !== undefined ? cleanGrape(w.grape) : w[k]]),
         );
-        const noteRefused = noteNotSaved(name, w.note, "note" in changes ? String(changes.note) : "");
         if (Object.keys(changes).length === 0) {
-          lines.push(noteRefused || `${name}: NOT changed – nothing to change was given.`);
+          lines.push(`${name}: NOT changed – nothing to change was given.`);
           continue;
         }
         const { data: undo, error } = await db.rpc("ai_edit_wine", {
@@ -330,10 +323,10 @@ export function registerMoreTools(
         lines.push(
           `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "size" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
           typeof changes.grape === "string" ? savedDifferently(name, "grape", w.grape, changes.grape) : "",
-          typeof changes.region === "string" ? savedDifferently(name, "region", w.region, changes.region) : "",
-          noteRefused,
         );
       }
+      // Said once, after the wines, when any note was sent.
+      if (wines.some((w) => w.note?.trim())) lines.push(NOTE_REMINDER);
       return withTodo(done(lines.filter(Boolean)));
     },
   );
