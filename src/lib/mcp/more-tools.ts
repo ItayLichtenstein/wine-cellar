@@ -145,7 +145,7 @@ export function registerMoreTools(
     {
       title: "Fix a wine's details",
       description:
-        "Changes details of wines already in the cellar: drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the bottle size, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the size, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
+        "Changes details of wines already in the cellar: its winery or name (new_winery, new_name, only when the user asks), drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the bottle size, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the size, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -166,6 +166,15 @@ export function registerMoreTools(
                 .describe(
                   "Only for the price, note or link of one bottle: where it is",
                 ),
+              new_winery: z
+                .string()
+                .min(1)
+                .max(100)
+                .optional()
+                .describe(
+                  "Only when the user asks: the winery written another way (e.g. וורטמן for Vortman). Changes this wine in every vintage; to change a winery everywhere, send each of its wines (search_cellar lists them)",
+                ),
+              new_name: z.string().min(1).max(100).optional().describe("Only when the user asks: the wine's name written another way, in every vintage"),
               drink_from: z
                 .number()
                 .int()
@@ -247,6 +256,11 @@ export function registerMoreTools(
             b.name.toLowerCase() === w.name.toLowerCase() &&
             (b.year ?? null) === year,
         );
+        // A rename is of the wine, so any of its vintages will do.
+        const renameOnly = (w.new_winery || w.new_name) && Object.keys(w).every((k) => ["winery", "name", "year", "new_winery", "new_name"].includes(k));
+        if (all.length === 0 && renameOnly) {
+          all.push(...cellar.filter((b) => b.winery.toLowerCase() === w.winery.toLowerCase() && b.name.toLowerCase() === w.name.toLowerCase()).slice(0, 1));
+        }
         if (all.length === 0) {
           lines.push(
             `${name}: NOT changed – not in the cellar (check the exact winery, name and vintage with search_cellar).`,
@@ -300,6 +314,8 @@ export function registerMoreTools(
             .filter((k) => w[k] !== undefined)
             .map((k) => [k, k === "grape" && w.grape !== undefined ? cleanGrape(w.grape) : w[k]]),
         );
+        if (w.new_winery?.trim()) changes.winery = w.new_winery.trim();
+        if (w.new_name?.trim()) changes.name = w.new_name.trim();
         if (Object.keys(changes).length === 0) {
           lines.push(`${name}: NOT changed – nothing to change was given.`);
           continue;
@@ -311,7 +327,9 @@ export function registerMoreTools(
         });
         if (error || !undo) {
           lines.push(
-            `${name}: NOT changed – the database refused it (check the values).`,
+            error?.code === "23505"
+              ? `${name}: NOT changed – the cellar already has a wine called "${changes.winery ?? w.winery} – ${changes.name ?? w.name}"; two wines cannot be joined into one.`
+              : `${name}: NOT changed – the database refused it (check the values).`,
           );
           continue;
         }

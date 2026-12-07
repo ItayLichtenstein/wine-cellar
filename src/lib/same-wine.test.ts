@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findSameWine, soundKey } from "./same-wine";
+import { findSameWine, findSameWinery, soundKey } from "./same-wine";
 
 describe("soundKey", () => {
   it("Hebrew and English spellings of one name meet", () => {
@@ -44,3 +44,16 @@ describe("writtenTwice", () => {
   });
 });
 
+
+describe("findSameWinery", () => {
+  const cellar = [{ winery: "וורטמן" }, { winery: "יקב תל" }, { winery: "Tzora Vineyards" }];
+  it("a winery written another way is the cellar's spelling", () => {
+    expect(findSameWinery(cellar, "Vortman")).toBe("וורטמן");
+    expect(findSameWinery(cellar, "צרעה")).toBe("Tzora Vineyards");
+  });
+  it("nothing when it is written the same, is new, or is written in two ways already", () => {
+    expect(findSameWinery(cellar, "וורטמן")).toBeNull();
+    expect(findSameWinery(cellar, "Castel")).toBeNull();
+    expect(findSameWinery([...cellar, { winery: "Vortman" }], "ורטמן")).toBeNull();
+  });
+});

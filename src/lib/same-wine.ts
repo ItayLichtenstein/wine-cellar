@@ -45,6 +45,20 @@ export function findSameWine<W extends { winery: string; name: string }>(wines: 
   return unique.length === 1 ? unique[0] : null;
 }
 
+/**
+ * The winery as the cellar already writes it, when the AI wrote it another
+ * way ("Vortman" for "וורטמן"): a new wine of it is saved under that name,
+ * so one winery is not listed twice (7 Dec 2026). Null when the cellar
+ * writes it the same, has no such winery, or has it in more than one way.
+ */
+export function findSameWinery(wines: { winery: string }[], winery: string): string | null {
+  if (wines.some((w) => w.winery.toLowerCase() === winery.toLowerCase())) return null;
+  const key = soundKey(winery, true);
+  if (key.length < 2) return null;
+  const names = [...new Set(wines.filter((w) => soundKey(w.winery, true) === key).map((w) => w.winery))];
+  return names.length === 1 ? names[0] : null;
+}
+
 /** Wines entered twice under two spellings (before findSameWine kept them one), each group by its names. */
 export function writtenTwice(wines: { winery: string; name: string }[]): string[][] {
   const groups = new Map<string, Set<string>>();

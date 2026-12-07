@@ -359,6 +359,10 @@ export function sameWineNote(sent: { winery: string; name: string }, existing: {
   return `"${sent.winery} – ${sent.name}" is already in the cellar as "${existing.winery} – ${existing.name}": saved under that name, so it stays one wine. Use that name from now on.`;
 }
 
+export function sameWineryNote(sent: string, existing: string): string {
+  return `The winery "${sent}" is already in the cellar as "${existing}": this wine was saved under that name, so the winery is listed once. Use that name from now on. If the user wants the winery written differently, rename it in every one of its wines with edit_wine (new_winery).`;
+}
+
 /** "1 magnum", "2 half bottle": the sizes set on a vintage's bottles; unset (an ordinary bottle) says nothing. */
 export function sizeCounts(sizes: (string | null)[]): string[] {
   const counts = new Map<string, number>();

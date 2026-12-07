@@ -11,8 +11,8 @@ import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
-import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
-import { findSameWine, writtenTwice } from "../same-wine";
+import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, sameWineryNote, savedDifferently, toWineFacts } from "./format";
+import { findSameWine, findSameWinery, writtenTwice } from "../same-wine";
 import { BOTTLE_SIZES, type BottleSize } from "../bottle-size";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
 import { registerUndoTool } from "./undo-tool";
@@ -297,8 +297,10 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       const good = await Promise.all(
         parsed.flatMap(({ i, r }) => (r.ok ? [{ i, draft: r.draft }] : [])).map(async ({ i, draft: sent }) => {
           const same = findSameWine(inCellar ?? [], sent.winery, sent.name);
-          const draft = same ? { ...sent, winery: same.winery, name: same.name } : sent;
-          savedNotes.push(...[same ? sameWineNote(sent, same) : "", savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape)].filter(Boolean));
+          // A new wine of a winery the cellar writes another way: under the cellar's name.
+          const winery = same ? null : findSameWinery(inCellar ?? [], sent.winery);
+          const draft = same ? { ...sent, winery: same.winery, name: same.name } : winery ? { ...sent, winery } : sent;
+          savedNotes.push(...[same ? sameWineNote(sent, same) : "", winery ? sameWineryNote(sent.winery, winery) : "", savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape)].filter(Boolean));
           const link = bottles[i].image_url?.trim();
           if (!link) return draft;
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
