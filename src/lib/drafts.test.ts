@@ -8,6 +8,15 @@ describe("parseBottleDraft", () => {
     expect(r).toMatchObject({ ok: true, draft: { winery: "Yatir", name: "Forest", type: "red", year: null, quantity: 2, price: 180 } });
   });
 
+  it("saves the region as one area and drops a note about sources (ChatGPT, Dec 2026)", () => {
+    const r = parseBottleDraft(
+      { winery: "יקב תל", name: "קברנה פרנק", country: "ישראל", region: "למרגלות תל שיפון, צפון הגולן, ישראל", note: "מחיר שוק לפי אתר היקב, חלון שתייה משוער" },
+      2026,
+    );
+    expect(r).toMatchObject({ ok: true, draft: { region: "צפון הגולן", note: "" } });
+    expect(parseBottleDraft({ winery: "a", name: "b", note: "מתנה מדן" }, 2026)).toMatchObject({ ok: true, draft: { note: "מתנה מדן" } });
+  });
+
   it("explains how to fix a missing name", () => {
     expect(parseBottleDraft({ winery: "Yatir" }, 2026)).toEqual({ ok: false, error: expect.stringContaining('"name"') });
   });

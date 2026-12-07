@@ -180,6 +180,12 @@ export const MORE_DETAILS =
  * Gemini asks the user to approve each kind of action the first time. That
  * is tiring, and one setting approves them all, so the AI tells the user once.
  */
+/** How a region and a note are written, in every tool that saves them. */
+export const REGION =
+  "The wine's area as on a wine map, one name (e.g. רמת הגולן, Upper Galilee, Napa Valley): not the country, not a village, hill or vineyard inside it, no words like \"at the foot of\"";
+export const NOTE =
+  "Only what the user said about these bottles (e.g. a gift from Dan); leave out otherwise. Never where you found a detail or that something is estimated";
+
 export const APPROVE_ALL =
   "If the user had to approve this action in the chat (Gemini asks for each new kind of action), tell them once per chat, in one short line, " +
   "that they can stop these questions: in Gemini's settings, Personalized AI → Connected apps → Wine Cellar (gemini.google.com/customize/connectors), " +
@@ -333,11 +339,22 @@ export function describeChange(kind: string, payload: unknown, when: string | nu
  * cleaned, a wine matched to its existing name), the AI is told, so it does
  * not report the old form to the user and uses the new one from now on.
  */
-export function savedDifferently(name: string, field: "grape", sent: string | undefined, saved: string): string {
+const SAVED_WHY = {
+  grape: "the app writes a single-grape wine as the grape alone and a blend as its grapes and (בלנד) / (Blend), without shares or words like \"mostly\"",
+  region: "a region is one area name, as on a wine map (e.g. רמת הגולן, Napa Valley), without the country, a village or hill inside it, or words like \"at the foot of\"",
+} as const;
+
+export function savedDifferently(name: string, field: keyof typeof SAVED_WHY, sent: string | undefined, saved: string): string {
   const s = sent?.trim() ?? "";
   if (!s || s === saved) return "";
-  const why = "the app writes a single-grape wine as the grape alone and a blend as its grapes and (בלנד) / (Blend), without shares or words like \"mostly\"";
-  return `${name}: ${field} saved as "${saved}", not as you sent it ("${s}"): ${why}. Use this form from now on.`;
+  return `${name}: ${field} saved as "${saved}", not as you sent it ("${s}"): ${SAVED_WHY[field]}. Use this form from now on.`;
+}
+
+/** The note the AI sent said where details came from, so it was not saved. */
+export function noteNotSaved(name: string, sent: string | undefined, saved: string): string {
+  const s = sent?.trim() ?? "";
+  if (!s || saved) return "";
+  return `${name}: note NOT saved ("${s}"): a note holds only what the user said about these bottles (a gift, an occasion). Never write where you found a detail, that a price is a shop's or that a window is estimated: save the price and the window as they are, without a note.`;
 }
 
 export function sameWineNote(sent: { winery: string; name: string }, existing: { winery: string; name: string }): string {

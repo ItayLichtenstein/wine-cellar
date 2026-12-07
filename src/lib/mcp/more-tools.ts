@@ -50,7 +50,8 @@ import {
   type ShownLabel,
 } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
-import { APPROVE_ALL, optionalLeft, sameWineNote, savedDifferently } from "./format";
+import { APPROVE_ALL, NOTE, REGION, noteNotSaved, optionalLeft, sameWineNote, savedDifferently } from "./format";
+import { cleanRegion, isSourceNote } from "@/lib/detail-text";
 import { cleanGrape } from "@/lib/grape-text";
 import { findSameWine } from "@/lib/same-wine";
 import { BOTTLE_SIZES } from "@/lib/bottle-size";
@@ -180,11 +181,11 @@ export function registerMoreTools(
                 .min(0)
                 .nullable()
                 .optional()
-                .describe("Paid per bottle, in ₪"),
+                .describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which)"),
               type: z.enum(DRAFT_TYPES).optional(),
               grape: z.string().max(200).optional(),
               country: z.string().max(100).optional(),
-              region: z.string().max(100).optional(),
+              region: z.string().max(100).optional().describe(REGION),
               body: z
                 .enum(BODIES)
                 .nullable()
@@ -214,9 +215,7 @@ export function registerMoreTools(
                 .string()
                 .max(1000)
                 .optional()
-                .describe(
-                  "The user's own note on the bottles (replaces the note there); empty to clear",
-                ),
+                .describe(`${NOTE}. Replaces the note there; empty to clear`),
               link_url: z
                 .string()
                 .max(2048)
@@ -300,10 +299,16 @@ export function registerMoreTools(
             ] as const
           )
             .filter((k) => w[k] !== undefined)
-            .map((k) => [k, k === "grape" && w.grape !== undefined ? cleanGrape(w.grape) : w[k]]),
+            // Where the AI found a detail is not a note: that note is not saved (it is told below).
+            .filter((k) => k !== "note" || !isSourceNote(w.note ?? ""))
+            .map((k) => [
+              k,
+              k === "grape" && w.grape !== undefined ? cleanGrape(w.grape) : k === "region" && w.region !== undefined ? cleanRegion(w.region, w.country) : w[k],
+            ]),
         );
+        const noteRefused = noteNotSaved(name, w.note, "note" in changes ? String(changes.note) : "");
         if (Object.keys(changes).length === 0) {
-          lines.push(`${name}: NOT changed – nothing to change was given.`);
+          lines.push(noteRefused || `${name}: NOT changed – nothing to change was given.`);
           continue;
         }
         const { data: undo, error } = await db.rpc("ai_edit_wine", {
@@ -325,6 +330,8 @@ export function registerMoreTools(
         lines.push(
           `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "size" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
           typeof changes.grape === "string" ? savedDifferently(name, "grape", w.grape, changes.grape) : "",
+          typeof changes.region === "string" ? savedDifferently(name, "region", w.region, changes.region) : "",
+          noteRefused,
         );
       }
       return withTodo(done(lines.filter(Boolean)));
