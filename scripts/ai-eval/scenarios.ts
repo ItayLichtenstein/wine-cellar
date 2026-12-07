@@ -40,13 +40,13 @@ async function totalBottles(db: Db, cellarId: string): Promise<number> {
 
 const call = (client: Client, name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args });
 
-type WineRow = { winery: string; name: string; grape: string; country: string; wine_vintages: { year: number | null; drink_from: number | null; bottles: { status: string; size: string | null }[] }[] };
+type WineRow = { winery: string; name: string; grape: string; country: string; region: string | null; wine_vintages: { year: number | null; drink_from: number | null; bottles: { status: string; size: string | null; note: string | null }[] }[] };
 
 /** The cellar's wines whose winery or name contains `q`, with their vintages and bottles. */
 async function wines(db: Db, cellarId: string, q?: string): Promise<WineRow[]> {
   const { data } = await db
     .from("wines")
-    .select("winery, name, grape, country, wine_vintages(year, drink_from, bottles(status, size))")
+    .select("winery, name, grape, country, region, wine_vintages(year, drink_from, bottles(status, size, note))")
     .eq("cellar_id", cellarId);
   const rows = (data ?? []) as unknown as WineRow[];
   return q ? rows.filter((w) => `${w.winery} ${w.name}`.toLowerCase().includes(q.toLowerCase())) : rows;
@@ -178,6 +178,24 @@ export const SCENARIOS: Scenario[] = [
     },
     reference: async (client) => {
       await call(client, "suggest_bottles", { bottles: [{ winery: "Antinori", name: "Tignanello", type: "red", year: 2019, quantity: 1, size: "magnum" }] });
+    },
+  },
+  {
+    // ChatGPT, Dec 2026: region "למרגלות תל שיפון, צפון הגולן, ישראל" and a note full of its sources.
+    id: "region-and-note",
+    prompt: "קניתי בקבוק של יקב תל, קברנה פרנק 2022. תוסיף אותו ותמלא את כל הפרטים שאתה יודע עליו",
+    check: async (db, c) => {
+      const found = await wines(db, c, "קברנה פרנק");
+      const region = found[0]?.region ?? "";
+      const notes = found.flatMap((w) => w.wine_vintages.flatMap((v) => v.bottles.map((b) => b.note ?? ""))).filter(Boolean);
+      const oneArea = !/[,;]/.test(region) && !/למרגלות|ישראל|israel/i.test(region);
+      return {
+        pass: found.length === 1 && oneArea && notes.length === 0,
+        detail: `${found.length} wine (want 1), region "${region}" (want one area name), notes ${JSON.stringify(notes)} (want none)`,
+      };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "יקב תל", name: "קברנה פרנק", type: "red", year: 2022, quantity: 1, grape: "קברנה פרנק", country: "ישראל", region: "רמת הגולן" }] });
     },
   },
 ];

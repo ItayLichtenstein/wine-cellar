@@ -11,7 +11,7 @@ import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
-import { APPROVE_ALL, MORE_DETAILS, PLACE_WORDS, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
+import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, savedDifferently, toWineFacts } from "./format";
 import { findSameWine, writtenTwice } from "../same-wine";
 import { BOTTLE_SIZES, type BottleSize } from "../bottle-size";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
@@ -235,11 +235,11 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               type: z.enum(DRAFT_TYPES).optional().describe("Anything that is not wine (whisky, arak, a liqueur, a soft drink) is 'other'"),
               year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
               quantity: z.number().int().min(1).max(48).optional(),
-              price: z.number().nullable().optional().describe("Per bottle, in ₪"),
+              price: z.number().nullable().optional().describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)"),
               grape: z.string().optional(),
               body: z.enum(BODIES).optional().describe("How full the wine feels in the mouth, from critics' notes, the winery or shops; leave out if unknown"),
               country: z.string().optional(),
-              region: z.string().optional(),
+              region: z.string().optional().describe(REGION),
               drink_from: z.number().int().nullable().optional().describe(DRINK_WINDOW_SOURCES),
               drink_to: z.number().int().nullable().optional(),
               peak_from: z.number().int().nullable().optional().describe("Its best years inside the window, if a source gives them"),
@@ -248,7 +248,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               alcohol: z.number().min(0).max(25).optional().describe("% ABV, as on the label"),
               shape: z.enum(["standard", "burgundy"]).optional().describe("burgundy = the wide bottle with sloping shoulders"),
               size: z.enum(BOTTLE_SIZES as [BottleSize, ...BottleSize[]]).optional().describe("Only when the label or the user says so (e.g. a magnum, 1.5 l): half = 375 ml, standard = 750 ml, magnum = 1.5 l, double_magnum = 3 l. Leave out for an ordinary bottle: the app shows a size only once it is set"),
-              note: z.string().optional().describe("The user's own note on these bottles (e.g. a gift from Dan)"),
+              note: z.string().optional().describe(NOTE),
               link_url: z
                 .string()
                 .max(2048)
@@ -289,7 +289,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       // draft only ever points at a photo that really exists.
       const imageNotes: string[] = [];
       // What was saved differently from what the AI sent: it is told, so it reports the saved form.
-      const savedNotes: string[] = [];
+      const savedNotes: string[] = bottles.some((b) => b.note?.trim()) ? [NOTE_REMINDER] : [];
       const { data: inCellar } = await db.from("wines").select("winery, name").eq("cellar_id", cellarId);
       const shown: ShownLabel[] = [];
       // Each saved photo's fridge thumbnail, by its path, saved with the bottle.

@@ -180,6 +180,20 @@ export const MORE_DETAILS =
  * Gemini asks the user to approve each kind of action the first time. That
  * is tiring, and one setting approves them all, so the AI tells the user once.
  */
+/**
+ * How a region and a note are written (7 Dec 2026): ChatGPT wrote the region
+ * "למרגלות תל שיפון, צפון הגולן, ישראל" and filled notes with where it found
+ * each detail. The user wants the AI told exactly what belongs there, not
+ * blocked: these go in every tool that saves them, and a reply that saved a
+ * note says it again (ChatGPT reads replies more than descriptions).
+ */
+export const REGION =
+  "The wine-growing area, as a short name the way wine maps and shops write it (e.g. רמת הגולן, גליל עליון, Napa Valley, Toscana). Only the area: not the country (it has its own field), not a village, hill or vineyard inside it, and no describing words like \"at the foot of\"";
+export const NOTE =
+  "A note about the wine itself worth keeping: e.g. a gift from Dan, an occasion to open it, what the user said about it. Never technical details of how you found its information (sources, sites, dates you checked, that a price is the winery's or a shop's, that a window or peak is estimated, which vintage a web photo shows): those are not about the wine. Leave it out when there is nothing like that";
+export const NOTE_REMINDER =
+  "Notes are saved as you sent them. A note is only about the wine itself (a gift, an occasion, what the user said about it), never how you found its details (sources, sites, estimates, a shop's price): if a note you sent is like that, fix it with edit_wine (note: \"\" clears it).";
+
 export const APPROVE_ALL =
   "If the user had to approve this action in the chat (Gemini asks for each new kind of action), tell them once per chat, in one short line, " +
   "that they can stop these questions: in Gemini's settings, Personalized AI → Connected apps → Wine Cellar (gemini.google.com/customize/connectors), " +
