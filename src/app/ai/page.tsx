@@ -51,7 +51,7 @@ async function WithData() {
   const [user, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
   if (!user.canEdit) redirect("/"); // drafts are for the household's editors (RLS too)
   const supabase = await createClient();
-  const since = daysAgo(30);
+  const since = daysAgo(7);
   const [bottles, fridges, loose, ais, draftsRes, changesRes] = await Promise.all([
     getCellarBottles(user.cellarId),
     getFridges(user.cellarId),
@@ -63,7 +63,7 @@ async function WithData() {
       .eq("cellar_id", user.cellarId)
       .eq("status", "pending")
       .order("created_at"),
-    // What an AI changed by itself in the last 30 days and was not undone.
+    // What an AI changed by itself in the last 7 days and was not undone.
     supabase
       .from("drafts")
       .select("id, kind, payload, undo, decided_at")

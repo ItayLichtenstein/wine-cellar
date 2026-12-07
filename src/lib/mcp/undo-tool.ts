@@ -1,6 +1,6 @@
 // undo_changes: the AI takes back its own changes, like the undo button on
 // the site's AI page (the same database function, undo_ai_change). Only
-// changes the AI made by itself (edit mode) in the last 30 days; drafts
+// changes the AI made by itself (edit mode) in the last 7 days; drafts
 // waiting for approval were never applied, so there is nothing to undo.
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -29,7 +29,7 @@ export function registerUndoTool(server: McpServer, { db, cellarId, siteUrl, can
           `Nothing to undo: the user set you to suggest only, so you changed nothing yourself. Your suggestions wait for their approval at ${siteUrl}/ai, where they can also reject them.`,
         );
       }
-      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await db
         .from("drafts")
         .select("id, kind, payload, undo, decided_at")
@@ -43,7 +43,7 @@ export function registerUndoTool(server: McpServer, { db, cellarId, siteUrl, can
       const changes = data ?? [];
 
       if (!ids?.length) {
-        if (changes.length === 0) return text("No changes of yours from the last 30 days are left to undo.");
+        if (changes.length === 0) return text("No changes of yours from the last 7 days are left to undo.");
         return text(
           ["Your changes, newest first (id: what). Ask which to undo unless it is obvious:", ...changes.map((c) => `${c.id}: ${describeChange(c.kind, c.payload, c.decided_at)}`)].join("\n"),
         );
