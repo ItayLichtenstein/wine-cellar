@@ -6,8 +6,9 @@
 
 import { z } from "zod";
 import type { Db } from "../fridges";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH, composeFrame, frameOf, frameTag } from "../label-image";
-import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, boxRect, composeFrame, frameOf, frameTag } from "../label-image";
+import { webpSize } from "../image-header";
+import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageSize as sharpSize, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
 import { checkLabel, type WineName } from "../label-check";
 
@@ -94,12 +95,49 @@ async function storedLabel(db: Db, path: string): Promise<Buffer | null> {
   return data ? framedPart(Buffer.from(await data.arrayBuffer()), frameOf(path)) : null;
 }
 
-/** The width of a stored label photo, or null if there is none or it cannot be read. */
+/**
+ * The width of a stored label photo as the app shows it (its frame), or null
+ * if there is none or it cannot be read. Reads only the file's first bytes
+ * (the size is in its header), not the whole photo: each replacement used to
+ * download the current photo just to measure it. Falls back to the download.
+ */
 export async function storedLabelWidth(db: Db, path: string | null): Promise<number | null> {
   if (!path) return null;
+  const size = await storedSize(db, path);
+  if (size) {
+    const frame = frameOf(path);
+    const rect = frame ? boxRect(size.width, size.height, frame, 0) : null;
+    return rect ? rect.width : size.width;
+  }
   const shown = await storedLabel(db, path);
   return shown ? imageWidth(shown) : null;
 }
+
+/** A stored photo's size from the first 32KB of its file (a Range request), or null. */
+async function storedSize(db: Db, path: string): Promise<{ width: number; height: number } | null> {
+  try {
+    const { data } = await db.storage.from(LABEL_BUCKET).createSignedUrl(path, 60);
+    if (!data?.signedUrl) return null;
+    const res = await fetch(data.signedUrl, { headers: { range: "bytes=0-32767" } });
+    if (!res.ok || !res.body) return null;
+    // Read at most 32KB even if the server ignores the range.
+    const reader = res.body.getReader();
+    const parts: Uint8Array[] = [];
+    let got = 0;
+    while (got < 32768) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      got += value.length;
+    }
+    await reader.cancel().catch(() => {});
+    const head = Buffer.concat(parts);
+    return webpSize(head) ?? (await sharpSize(head));
+  } catch {
+    return null;
+  }
+}
+
 
 /**
  * True when the wine's current photo was checked and is not its front label
