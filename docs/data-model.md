@@ -108,6 +108,7 @@ erDiagram
         int slot "NULL בערימה"
         text link_url
         text note
+        enum size "חצי, רגיל, מגנום, דאבל מגנום. NULL = לא צוין"
         date added_on
         date consumed_on
     }
