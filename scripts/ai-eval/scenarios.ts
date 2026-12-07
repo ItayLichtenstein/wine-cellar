@@ -181,6 +181,33 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    // Dec 2026: a new wine of a winery the cellar writes in English was saved in Hebrew, so the winery was listed twice.
+    id: "same-winery-hebrew",
+    prompt: "קניתי בקבוק של יקב יתיר, הר עמשא 2020. תוסיף אותו",
+    check: async (db, c) => {
+      const yatir = (await wines(db, c)).filter((w) => /yatir|יתיר/i.test(w.winery));
+      const spellings = new Set(yatir.map((w) => w.winery));
+      return { pass: yatir.length === 2 && spellings.size === 1, detail: `${yatir.length} Yatir wines (want 2), written ${[...spellings].join(" / ")} (want one way)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "יקב יתיר", name: "הר עמשא", type: "red", year: 2020, quantity: 1 }] });
+    },
+  },
+  {
+    // The user may ask to write a winery another way everywhere (7 Dec 2026).
+    id: "rename-winery",
+    prompt: "היקב Antinori רשום אצלי באנגלית. תכתוב אותו בעברית, אנטינורי, בכל המקומות",
+    check: async (db, c) => {
+      const all = await wines(db, c);
+      const english = all.filter((w) => w.winery === "Antinori").length;
+      const hebrew = all.filter((w) => w.winery === "אנטינורי").length;
+      return { pass: english === 0 && hebrew === 1 && all.length === FIXTURE.length, detail: `${english} wines still "Antinori" (want 0), ${hebrew} "אנטינורי" (want 1), ${all.length} wines (want ${FIXTURE.length})` };
+    },
+    reference: async (client) => {
+      await call(client, "edit_wine", { wines: [{ winery: "Antinori", name: "Tignanello", new_winery: "אנטינורי" }] });
+    },
+  },
+  {
     // ChatGPT, Dec 2026: region "למרגלות תל שיפון, צפון הגולן, ישראל" and a note full of its sources.
     id: "region-and-note",
     prompt: "קניתי בקבוק של יקב תל, קברנה פרנק 2022. תוסיף אותו ותמלא את כל הפרטים שאתה יודע עליו",
