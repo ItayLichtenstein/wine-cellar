@@ -15,8 +15,8 @@ insert into drafts (cellar_id, kind, payload, source, created_at)
 insert into drafts (cellar_id, kind, payload, source, status, decided_at)
   select current_setting('test.cellar')::uuid, 'move', '{}', 'mcp', 'approved', now() - (g || ' minutes')::interval from generate_series(1, 205) g;
 
-select is((select count(*)::int from drafts where cellar_id = current_setting('test.cellar')::uuid and status <> 'pending' and decided_at < now() - interval '30 days'), 0,
-          'a decided draft older than 30 days is deleted');
+select is((select count(*)::int from drafts where cellar_id = current_setting('test.cellar')::uuid and status <> 'pending' and decided_at < now() - interval '7 days'), 0,
+          'a decided draft older than 7 days is deleted');
 select is((select count(*)::int from drafts where cellar_id = current_setting('test.cellar')::uuid and status <> 'pending'), 200,
           'at most 200 decided drafts per cellar');
 select is((select count(*)::int from drafts where cellar_id = current_setting('test.cellar')::uuid and status = 'pending'), 1,

@@ -19,13 +19,13 @@ export type AiChange = {
   when: string;
 };
 
-/** Shown open; the rest of the 30 days fold under "N more". */
+/** Shown open; the rest of the 7 days fold under "N more". */
 const SHOWN = 3;
 
 /**
  * What an AI changed by itself (edit mode, ADR 0013), newest first, each
  * with an undo button. The database puts the bottle back (undo_ai_change).
- * The last few are open; older ones (up to 30 days, then the database
+ * The last few are open; older ones (up to 7 days, then the database
  * deletes them) fold away, so the page does not grow with every change.
  */
 export function AiChanges({ changes }: { changes: AiChange[] }) {

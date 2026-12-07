@@ -502,7 +502,7 @@ export const en: Dictionary = {
     editSelfSwitch: "Helps manage the cellar",
     changesTitle: "What the AI changed",
     changesMore: (n: number) => (n === 1 ? "1 more change" : `${n} more changes`),
-    changesKept: "You can undo an AI change for 30 days, then it leaves this list",
+    changesKept: "You can undo an AI change for 7 days, then it leaves this list",
     changeAdd: (n: number) => (n === 1 ? "Added a bottle" : `Added ${n} bottles`),
     changeDrink: "Marked as drunk",
     changeMove: "Moved",
