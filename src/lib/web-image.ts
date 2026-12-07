@@ -313,6 +313,16 @@ export async function labelPreview(image: Buffer): Promise<{ jpeg: string; width
   }
 }
 
+/** The image's size, read from its header only (JPEG, PNG; a cut-off file is fine); null if it cannot be read. */
+export async function imageSize(image: Buffer): Promise<{ width: number; height: number } | null> {
+  try {
+    const { width, height } = await sharp(image).metadata();
+    return width && height ? { width, height } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The image's width in pixels, read from its header only; null if it is not an image. */
 export async function imageWidth(image: Buffer): Promise<number | null> {
   try {
