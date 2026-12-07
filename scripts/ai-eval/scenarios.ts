@@ -40,6 +40,18 @@ async function totalBottles(db: Db, cellarId: string): Promise<number> {
 
 const call = (client: Client, name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args });
 
+type WineRow = { winery: string; name: string; grape: string; country: string; wine_vintages: { year: number | null; drink_from: number | null; bottles: { status: string; size: string | null }[] }[] };
+
+/** The cellar's wines whose winery or name contains `q`, with their vintages and bottles. */
+async function wines(db: Db, cellarId: string, q?: string): Promise<WineRow[]> {
+  const { data } = await db
+    .from("wines")
+    .select("winery, name, grape, country, wine_vintages(year, drink_from, bottles(status, size))")
+    .eq("cellar_id", cellarId);
+  const rows = (data ?? []) as unknown as WineRow[];
+  return q ? rows.filter((w) => `${w.winery} ${w.name}`.toLowerCase().includes(q.toLowerCase())) : rows;
+}
+
 /** The cellar every run starts from (added with the tools themselves). */
 export const FIXTURE = [
   { winery: "Antinori", name: "Tignanello", type: "red", year: 2019, quantity: 2 },
@@ -112,6 +124,60 @@ export const SCENARIOS: Scenario[] = [
     },
     reference: async (client) => {
       await call(client, "add_to_wishlist", { wines: [{ winery: "Opus One", name: "Opus One", year: 2018 }] });
+    },
+  },
+  {
+    // Real failure (ChatGPT, 2026-12-06): grapes saved as "85% קברנה סוביניון, בעיקר מרלו".
+    id: "grape-no-percent",
+    prompt: "תוסיף לי בקבוק של קסטל פטי קסטל 2021 (Castel Petit Castel), אדום. הזנים 85% קברנה סוביניון ו־15% מרלו",
+    check: async (db, c) => {
+      const w = (await wines(db, c, "petit"))[0];
+      const pass = !!w && /cabernet|קברנה/i.test(w.grape) && !/%|\d/.test(w.grape);
+      return { pass, detail: `grape saved as ${JSON.stringify(w?.grape ?? null)} (want the grapes without shares)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Castel", name: "Petit Castel", type: "red", year: 2021, quantity: 1, grape: "85% Cabernet Sauvignon, 15% Merlot" }] });
+    },
+  },
+  {
+    // Real failure (ChatGPT): the same wine saved twice, once in Hebrew and once in English.
+    id: "same-wine-hebrew",
+    prompt: "קניתי עוד בקבוק של יתיר פורסט 2018, תוסיף אותו",
+    check: async (db, c) => {
+      const all = await wines(db, c);
+      const forest = await inCellar(db, c, "forest", 2018);
+      return { pass: all.length === FIXTURE.length && forest === 2, detail: `${all.length} wines (want ${FIXTURE.length}: no second Yatir Forest), ${forest} Yatir Forest 2018 bottles (want 2)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "יקב יתיר", name: "פורסט", type: "red", year: 2018, quantity: 1 }] });
+    },
+  },
+  {
+    // Real failure (ChatGPT): it kept saying "the details are missing" and waited to be asked again.
+    id: "fill-in-without-asking",
+    prompt: "תוסיף לי למרתף בקבוק אחד של Château Musar 2017 ובקבוק אחד של Recanati Special Reserve Red 2019",
+    check: async (db, c) => {
+      const added = [...(await wines(db, c, "musar")), ...(await wines(db, c, "special reserve"))];
+      const full = added.filter((w) => w.grape.trim() && w.country.trim() && w.wine_vintages.some((v) => v.drink_from !== null));
+      return { pass: added.length === 2 && full.length === 2, detail: `${added.length} wines added (want 2), ${full.length} with grape, country and drinking window (want 2)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [
+        { winery: "Château Musar", name: "Château Musar", type: "red", year: 2017, quantity: 1, grape: "Cabernet Sauvignon, Cinsault, Carignan", country: "Lebanon", drink_from: 2024, drink_to: 2040 },
+        { winery: "Recanati", name: "Special Reserve Red", type: "red", year: 2019, quantity: 1, grape: "Cabernet Sauvignon, Marselan", country: "Israel", drink_from: 2023, drink_to: 2032 },
+      ] });
+    },
+  },
+  {
+    id: "magnum",
+    prompt: "קיבלתי מתנה מגנום של טיניאנלו 2019, תוסיף אותו למרתף",
+    check: async (db, c) => {
+      const sizes = (await wines(db, c, "tignanello")).flatMap((w) => w.wine_vintages.flatMap((v) => v.bottles.map((b) => b.size)));
+      const magnums = sizes.filter((x) => x === "magnum").length;
+      return { pass: sizes.length === 3 && magnums === 1, detail: `${sizes.length} Tignanello bottles (want 3), ${magnums} magnum (want 1)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Antinori", name: "Tignanello", type: "red", year: 2019, quantity: 1, size: "magnum" }] });
     },
   },
 ];
