@@ -25,7 +25,7 @@ export const THRESHOLDS = {
   quota: 0.8,
   bottlesPerDay: 300,
   photosPerDay: 150,
-  aiChangesPerDay: 200,
+  aiChangesPerDay: 500, // filling two fridges with an AI is ~200 in a day: normal, not unusual
   signupsPerDay: 20,
 };
 

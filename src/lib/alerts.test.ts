@@ -44,4 +44,10 @@ describe("dueAlerts", () => {
   it("many sign-ups in a day send an alert", () => {
     expect(dueAlerts({ ...quiet, new_users_24h: 25 }, now, site).map((a) => a.key)).toEqual(["signups:2026-12-03"]);
   });
+  it("does not write about a normal fridge fill-in with an AI (about 200 changes), only from 500", () => {
+    const one = (ai_changes: number) => dueAlerts({ ...quiet, busy: [{ user_id: "u1", name: "x", bottles_added: 0, photos: 0, ai_changes }] }, now, site);
+    expect(one(201)).toEqual([]);
+    expect(one(500)).toHaveLength(1);
+  });
+
 });
