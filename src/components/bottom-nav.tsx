@@ -59,7 +59,7 @@ export function BottomNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 py-2 text-xs leading-none ${active ? "font-semibold text-foreground" : "text-muted"}`}
+                  className={`flex flex-col items-center gap-1 py-2 text-xs leading-none ${active ? "font-semibold text-foreground [&_svg]:text-gold" : "text-muted"}`}
                 >
                   {/* Same-size box for every icon, so all labels sit on one line. */}
                   <LineIcon name={item.icon} strokeWidth={active ? 2.2 : 1.7} />
@@ -75,7 +75,7 @@ export function BottomNav() {
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
               className={`flex w-full flex-col items-center gap-1 py-2 text-xs leading-none ${
-                UNDER_MORE.some((p) => pathname.startsWith(p)) ? "font-semibold text-foreground" : "text-muted"
+                UNDER_MORE.some((p) => pathname.startsWith(p)) ? "font-semibold text-foreground [&_svg]:text-gold" : "text-muted"
               }`}
             >
               <LineIcon name="more" />
