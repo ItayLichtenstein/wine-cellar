@@ -6,6 +6,7 @@ import { useLocale, useT } from "@/i18n/provider";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { DragHandle } from "@/components/drag-handle";
 import { PageDim } from "@/components/page-dim";
+import { CloseButton } from "@/components/close-button";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { SharedBottle } from "@/lib/shared-cellar";
@@ -52,6 +53,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
         className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] md:rounded-3xl md:pb-6 shadow-2xl"
       >
         <DragHandle />
+        {/* The × at the top, as in every sheet (decision 3א). */}
         <header className="flex items-start gap-3">
           {b.thumb && (
             // eslint-disable-next-line @next/next/no-img-element -- a 4KB data: URL; next/image adds nothing here
@@ -65,6 +67,9 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
               <span dir="auto">{b.name}</span> <span className="font-normal text-muted">{b.year ?? "NV"}</span>
             </h2>
           </div>
+          <span className="ms-auto shrink-0">
+            <CloseButton onClick={onClose} label={t.common.close} />
+          </span>
         </header>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -87,10 +92,6 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
               </div>
             ))}
         </dl>
-
-        <button type="button" onClick={onClose} className="self-center text-sm text-muted underline underline-offset-2">
-          {t.common.close}
-        </button>
       </div>
     </div>
   );
