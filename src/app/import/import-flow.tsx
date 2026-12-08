@@ -169,7 +169,7 @@ export function ImportFlow({
               type="button"
               onClick={run}
               disabled={state === "busy" || sum.bottles === 0 || sum.bottles > MAX_BOTTLES || mapping.winery === undefined || mapping.name === undefined}
-              className="rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent disabled:opacity-50"
+              className="rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent disabled:opacity-60"
             >
               {state === "busy" ? t.importing : t.importNow(sum.bottles)}
             </button>

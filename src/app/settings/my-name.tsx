@@ -42,7 +42,7 @@ export function MyName({ userId, initial }: { userId: string; initial: string })
         <button
           type="submit"
           disabled={!changed || state === "busy"}
-          className="rounded-full border border-muted/40 px-4 text-sm disabled:opacity-50"
+          className="rounded-full border border-muted/40 px-4 text-sm disabled:opacity-60"
         >
           {t.common.save}
         </button>
