@@ -69,13 +69,13 @@ export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
             type="button"
             onClick={() => setShowFilters((v) => !v)}
             aria-expanded={showFilters}
-            className={`rounded-full border px-3 py-1 ${active ? "border-accent" : "border-muted/40"}`}
+            className={`hit-44 rounded-full border px-3 py-1 ${active ? "border-accent" : "border-muted/40"}`}
           >
             {l.filter}{active ? ` (${active})` : ""}
           </button>
           <label className="flex items-center gap-2">
             <span className="text-muted">{l.sort}</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded-lg border border-muted/40 bg-surface px-2 py-1">
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded-lg border border-muted/40 bg-surface px-2 py-1 text-base">
               {sortKeys.map((k) => (
                 <option key={k} value={k}>
                   {l.sorts[k]}
