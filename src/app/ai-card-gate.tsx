@@ -129,7 +129,7 @@ export function AiCardGate({ children }: { children: React.ReactNode }) {
             <Link href="/ai" onClick={close} className="text-sm text-muted underline underline-offset-2">
               {t.aiCard.later.connectNow}
             </Link>
-            <button type="button" onClick={close} className="rounded-full bg-accent px-5 py-2 font-medium text-white dark:text-black">
+            <button type="button" onClick={close} className="rounded-full bg-accent px-5 py-2 font-medium text-on-accent">
               {t.aiCard.later.ok}
             </button>
           </div>

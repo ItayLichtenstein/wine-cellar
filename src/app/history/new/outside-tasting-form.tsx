@@ -109,7 +109,7 @@ export function OutsideTastingForm({ wines }: { wines: { winery: string; name: s
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} dir="auto" rows={3} maxLength={2000} className={inputClass} />
       </Field>
       <ErrorNote message={error} />
-      <button type="submit" disabled={saving} className="rounded-full bg-accent px-5 py-3 font-medium text-white disabled:opacity-60 dark:text-black">
+      <button type="submit" disabled={saving} className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent disabled:opacity-60">
         {saving ? h.saving : t.common.save}
       </button>
     </form>

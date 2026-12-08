@@ -55,7 +55,7 @@ export function CellarName({ cellarId, names, customName, canEdit }: { cellarId:
         <MeaningUnits text={t.sharing.cellarNameHelp} />
       </p>
       {state === "failed" && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {t.common.saveFailed}
         </p>
       )}

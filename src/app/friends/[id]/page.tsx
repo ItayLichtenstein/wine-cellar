@@ -43,7 +43,7 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white dark:text-black">
+        <Link href="/" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
           <span aria-hidden="true" className="inline-block ltr:-scale-x-100">→</span> {t.friends.toMine}
         </Link>
         {friends.length > 1 && <FriendsPicker friends={friends} currentId={id} />}

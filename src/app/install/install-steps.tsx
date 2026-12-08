@@ -54,7 +54,7 @@ export function InstallSteps() {
         <button
           type="button"
           onClick={() => prompt.prompt().then(() => setPrompt(null))}
-          className="self-start rounded-full bg-accent px-5 py-2.5 font-medium text-white dark:text-black"
+          className="self-start rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent"
         >
           {t.install.installNow}
         </button>

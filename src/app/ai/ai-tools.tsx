@@ -112,7 +112,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
                 setTask(v);
                 setCopied(false);
               }}
-              className={`rounded-full border px-3 py-1 text-sm ${task === v ? "border-accent bg-accent text-white dark:text-black" : "border-muted/40"}`}
+              className={`rounded-full border px-3 py-1 text-sm ${task === v ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
             >
               {label}
             </button>
@@ -129,7 +129,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
           placeholder={task === "drink" ? a.extraDrink : a.extraAdd}
           className={field}
         />
-        <button type="button" onClick={copy} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+        <button type="button" onClick={copy} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
           {copied ? a.copied : a.copyRequest}
         </button>
         <p className="text-sm text-muted">
@@ -160,7 +160,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
             type="button"
             onClick={importAnswer}
             disabled={busy || !answer.trim()}
-            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-white disabled:opacity-50 dark:text-black"
+            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
           >
             {a.makeDrafts}
           </button>
@@ -170,7 +170,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
                 <p>{a.draftsAdded(result.added)}</p>
               )}
               {result.errors.map((e) => (
-                <p key={e} className="text-red-700 dark:text-red-400" dir="auto">
+                <p key={e} className="text-danger" dir="auto">
                   {e}
                 </p>
               ))}
@@ -224,7 +224,7 @@ export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDr
                 type="button"
                 onClick={approveEverything}
                 disabled={busy}
-                className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-white disabled:opacity-60 dark:text-black"
+                className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent disabled:opacity-60"
               >
                 {busy ? a.adding : a.approveAll(bottleCount)}
               </button>
@@ -263,7 +263,7 @@ export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDr
               <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link
                   href={`/bottles/new?draft=${id}`}
-                  className="rounded-full bg-accent px-4 py-1.5 font-medium text-white dark:text-black"
+                  className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent"
                 >
                   {a.review}
                 </Link>

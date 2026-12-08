@@ -129,13 +129,13 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
           </div>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={WL.notePlaceholder} dir="auto" maxLength={500} aria-label={WL.note} className={inputClass} />
           {isDuplicate && <p className="text-sm font-medium text-accent">{WL.alreadyThere}</p>}
-          <button type="submit" disabled={busy || isDuplicate} className="self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:text-black">
+          <button type="submit" disabled={busy || isDuplicate} className="self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-60">
             {busy ? WL.adding : WL.add}
           </button>
         </form>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

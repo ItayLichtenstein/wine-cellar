@@ -44,7 +44,7 @@ export function Suggestion({ id, url, path, thumb }: { id: string; url: string |
           type="button"
           disabled={state === "busy"}
           onClick={() => decide(true)}
-          className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:text-black"
+          className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-60"
         >
           {t.labels.approve}
         </button>
@@ -53,7 +53,7 @@ export function Suggestion({ id, url, path, thumb }: { id: string; url: string |
         </button>
       </div>
       {state === "failed" && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {t.labels.decideFailed}
         </p>
       )}

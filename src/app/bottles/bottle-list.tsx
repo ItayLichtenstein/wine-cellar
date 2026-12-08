@@ -238,7 +238,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex items-center rounded-full border px-2.5 py-0.5 ${on ? "border-accent bg-accent text-white dark:text-black" : "border-muted/40"}`}
+      className={`flex items-center rounded-full border px-2.5 py-0.5 ${on ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
     >
       {children}
     </button>

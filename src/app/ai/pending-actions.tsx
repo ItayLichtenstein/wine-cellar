@@ -117,9 +117,9 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
                   ״{a.notes}״
                 </span>
               )}
-              {problem && <span className="text-sm text-red-700 dark:text-red-400">{problem}</span>}
+              {problem && <span className="text-sm text-danger">{problem}</span>}
               {failed === p.id && (
-                <span role="alert" className="text-sm text-red-700 dark:text-red-400">
+                <span role="alert" className="text-sm text-danger">
                   {ai.actionFailed}
                 </span>
               )}
@@ -129,7 +129,7 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
                     type="button"
                     onClick={() => approve(p)}
                     disabled={busy === p.id}
-                    className="rounded-full bg-accent px-4 py-1.5 font-medium text-white disabled:opacity-60 dark:text-black"
+                    className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent disabled:opacity-60"
                   >
                     {busy === p.id ? ai.wait : a.kind === "drink" ? ai.yesDrank : ai.yesMove}
                   </button>

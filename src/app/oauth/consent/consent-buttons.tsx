@@ -70,7 +70,7 @@ export function ConsentButtons({ authorizationId, clientId }: { authorizationId:
           type="button"
           onClick={() => decide(true)}
           disabled={busy}
-          className="rounded-full bg-accent px-5 py-3 font-medium text-white disabled:opacity-60 dark:text-black"
+          className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent disabled:opacity-60"
         >
           {c.approve}
         </button>
@@ -78,7 +78,7 @@ export function ConsentButtons({ authorizationId, clientId }: { authorizationId:
           {c.notNow}
         </button>
       </div>
-      {failed && <p className="text-sm text-red-700 dark:text-red-400">{c.failed}</p>}
+      {failed && <p className="text-sm text-danger">{c.failed}</p>}
     </div>
   );
 }

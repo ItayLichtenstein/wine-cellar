@@ -84,7 +84,7 @@ export function FirstSteps({
           <li key={s.href} className="flex items-center gap-2">
             <span
               aria-hidden
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs ${s.done ? "bg-accent text-white dark:text-black" : "border border-muted/50"}`}
+              className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs ${s.done ? "bg-accent text-on-accent" : "border border-muted/50"}`}
             >
               {s.done && "✓"}
             </span>

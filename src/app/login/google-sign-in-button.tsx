@@ -52,7 +52,7 @@ function SupabaseGoogleButton() {
         {loading ? t.login.toGoogle : t.login.google}
       </button>
       {failed && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {t.login.startFailed}
         </p>
       )}

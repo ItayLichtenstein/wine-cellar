@@ -58,7 +58,7 @@ export function Household({ members, me }: { members: Member[]; me: string }) {
       </ul>
 
       <div className="flex flex-col gap-3 rounded-xl bg-surface p-3 text-sm shadow-sm">
-        <button type="button" onClick={invite} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+        <button type="button" onClick={invite} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
           {s.invitePartner}
         </button>
         {link && (
@@ -78,7 +78,7 @@ export function Household({ members, me }: { members: Member[]; me: string }) {
             <button
               type="button"
               onClick={() => call(() => createClient().rpc("leave_cellar"), () => window.location.assign("/"))}
-              className="font-medium text-red-700 underline underline-offset-2 dark:text-red-400"
+              className="font-medium text-danger underline underline-offset-2"
             >
               {s.leaveYes}
             </button>
@@ -93,7 +93,7 @@ export function Household({ members, me }: { members: Member[]; me: string }) {
         ))}
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

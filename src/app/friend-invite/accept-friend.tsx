@@ -98,7 +98,7 @@ export function AcceptFriend() {
         <h1 className="text-2xl font-bold">{f.alreadyTitle}</h1>
         <p className="text-muted" dir="auto">{f.alreadyText(cellar)}</p>
         {friendCellar && (
-          <Link href={`/friends/${friendCellar}`} className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+          <Link href={`/friends/${friendCellar}`} className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
             {f.toTheirs}
           </Link>
         )}
@@ -126,7 +126,7 @@ export function AcceptFriend() {
       ) : state === "signed-out" ? (
         <>
           <p className="text-muted">{f.signInFirst}</p>
-          <Link href="/login?next=/friend-invite" className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+          <Link href="/login?next=/friend-invite" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
             {f.signIn}
           </Link>
         </>
@@ -147,11 +147,11 @@ export function AcceptFriend() {
             type="button"
             onClick={accept}
             disabled={state === "accepting"}
-            className="rounded-full bg-accent px-5 py-3 font-medium text-white disabled:opacity-60 dark:text-black"
+            className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent disabled:opacity-60"
           >
             {state === "accepting" ? f.accepting : f.accept}
           </button>
-          {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
           {backHome}
         </>
       )}

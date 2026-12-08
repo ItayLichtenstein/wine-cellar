@@ -118,7 +118,7 @@ export function DetailsView({
 
       {canDrink && (
         <div className={`grid gap-2 ${onMove ? "grid-cols-2" : "grid-cols-1"}`}>
-          <button type="button" onClick={onDrink} className="rounded-full bg-accent px-4 py-3 font-medium text-white dark:text-black">
+          <button type="button" onClick={onDrink} className="rounded-full bg-accent px-4 py-3 font-medium text-on-accent">
             {t.bottle.drank}
           </button>
           {onMove && (
@@ -197,7 +197,7 @@ function DeleteButton({ bottleId, onDeleted }: { bottleId: string; onDeleted: ()
         type="button"
         onClick={remove}
         disabled={busy}
-        className="rounded-full bg-red-700 px-3 py-1 font-medium text-white disabled:opacity-60 dark:bg-red-500 dark:text-black"
+        className="rounded-full bg-danger px-3 py-1 font-medium text-on-danger disabled:opacity-60"
       >
         {failed ? t.bottle.tryAgain : t.bottle.deleteYes}
       </button>
