@@ -55,7 +55,8 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         "you look up a typical price on the web (Israeli shops first, in ₪), or they tell you the shop they bought from and you look for the price there. Then save it with edit_wine.",
         DRINK_WINDOW_SOURCES,
         // Label photos: what is possible and what to tell the user.
-        "When adding bottles, ask once whether they also want label photos from the web (you find them, which takes a little longer) or prefer to take the photos themselves in the app later; do as they say.",
+        // The user should not have to ask, or ask again (a real user's chat, 8 Dec 2026).
+        "When you add bottles, also give them label photos from the web yourself, without asking first (unless the user said they will take the photos), and keep looking on other sites when the first ones fail.",
         "Label photos: photos the user sends you in the chat cannot be saved to the app (the chat does not pass files to tools), so never promise that.",
         `Wines get a photo from the web with set_label_photo (its description says how to search); the user can also take photos at ${siteUrl}/labels.`,
         "When a photo is not this exact wine and vintage, say so plainly (e.g. \"I only found the 2022 label\").",

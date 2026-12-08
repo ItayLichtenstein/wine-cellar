@@ -16,13 +16,14 @@ export const MIN_LABEL_WIDTH = 320;
 export const BETTER_BY = 1.25;
 
 /**
- * The narrowest label accepted for a wine with no photo yet. Most shops show
- * the whole bottle, so its label is only 200–300px wide: measured on real
- * shop links (scripts/label-eval), a 230px label cut from such a photo reads
- * well on the card and in the fridge, and refusing it left most wines with
- * no photo at all while the AI kept looking.
+ * The narrowest label accepted for a wine with no photo yet. Wineries and
+ * shops show the whole bottle, often in a small square: the winery's own
+ * photo of a Castel Grand Vin (550px) has a 109px label, readable on the card
+ * and in the fridge. At 200px that photo, and every other link a real user's
+ * AI found, was refused and the wines got no photo at all (8 Dec 2026). A
+ * photo is far better than none; a sharper one can replace it later.
  */
-export const MIN_FIRST_LABEL_WIDTH = 200;
+export const MIN_FIRST_LABEL_WIDTH = 100;
 
 /**
  * Why a label of this width is refused, or null when it is good enough.

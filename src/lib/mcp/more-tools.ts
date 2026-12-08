@@ -1046,7 +1046,7 @@ export function registerMoreTools(
         "Gives wines already in the cellar a label photo, or replaces the one they have. It shows at once, and the user can undo it on the site. " +
         "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works and shows this wine's front label. " +
         SEARCH_RULES + " " +
-        "Good links: the image file itself (sites rarely block their photos), else the wine's page at a shop or the winery – Israeli shops first, then the winery and foreign shops. " +
+        "Good links: the image file itself (sites rarely block their photos), else the wine's page at the winery's own site first, then Israeli shops and foreign shops. " +
         "Not Vivino (refused), and never a home page, an article or a social post (their image is a logo or a marketing photo). A shop's normal product photo is big enough, a thumbnail link too. " +
         "When the user asks to replace a photo, they found it bad even if it is sharp (a home snapshot, an angle, a busy background): look for a clean shop or winery photo, do not argue. " +
         "compare_label_photos lets you look first when unsure. " +
