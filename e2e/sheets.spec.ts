@@ -142,25 +142,19 @@ test("pulling the card down claims the gesture from the first move, and a long p
   await expect(card).toBeHidden();
 });
 
-// Where a sheet's panel is drawn, frame by frame, from the next touch on:
-// the panel is the open dialog's first child (More) or the dialog itself (a bottle's card).
 test("a bottle's card rises gradually, like More", async ({ page }) => {
   await signIn(page, "he", "friend");
-  // The browser's animation event, not sampled frames (a slow CI machine
-  // skips frames, and measured 296ms on a 500ms rise).
-  await page.evaluate(() => {
-    const w = window as unknown as { rise?: { name: string; ms: number } };
-    document.addEventListener("animationstart", (e) => {
-      const el = e.target as HTMLElement;
-      if (w.rise || el.getAttribute("role") !== "dialog") return;
-      w.rise = { name: e.animationName, ms: parseFloat(getComputedStyle(el).animationDuration) * 1000 };
-    }, true);
-  });
+  // The card's own animation as the browser holds it, not sampled frames
+  // (a slow CI machine skips frames, and measured 296ms on a 500ms rise).
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  const rise = await page.evaluate(() => (window as unknown as { rise?: { name: string; ms: number } }).rise);
-  expect(rise?.name, "the card rises (its animation runs)").toBe("sheet-up");
-  expect(rise!.ms, "slowly, like More").toBeGreaterThan(300);
+  const card = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  const rise = await card.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return { name: css.animationName, ms: parseFloat(css.animationDuration) * 1000 };
+  });
+  expect(rise.name, "the card rises (its animation runs)").toBe("sheet-up");
+  expect(rise.ms, "slowly, like More").toBeGreaterThan(300);
 });
 
 for (const which of ["card", "more"] as const) {
