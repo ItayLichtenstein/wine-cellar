@@ -6,6 +6,7 @@
 
 import { z } from "zod";
 import type { Db } from "../fridges";
+import { wineWords } from "../page-image";
 import { LABEL_BUCKET, MIN_LABEL_WIDTH, boxRect, composeFrame, frameOf, frameTag } from "../label-image";
 import { webpSize } from "../image-header";
 import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageSize as sharpSize, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
@@ -36,7 +37,7 @@ export type SavedLabel = { ok: true; path: string; width: number; thumb: string 
  * photo that is still sharper than that one is accepted (see tooSmall).
  */
 export async function saveWebLabel(db: Db, cellarId: string, wine: WineName, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
-  return storeLabel(db, cellarId, await checked(await fetchLabelImage(link, currentWidth), wine), link, match);
+  return storeLabel(db, cellarId, await checked(await fetchLabelImage(link, currentWidth, wineWords(wine.winery, wine.name)), wine), link, match);
 }
 
 /**
@@ -395,7 +396,7 @@ export type LabelOption = { link: string; ok: true; width: number; jpeg: string 
 export async function labelOptions(wine: WineName, links: string[], currentWidth: number | null): Promise<LabelOption[]> {
   const one = async (raw: string): Promise<LabelOption> => {
     const link = raw.trim();
-    const img = await checked(await fetchLabelImage(link, currentWidth), wine);
+    const img = await checked(await fetchLabelImage(link, currentWidth, wineWords(wine.winery, wine.name)), wine);
     if (!img.ok) return { link, ok: false, reason: img.reason };
     const jpeg = await optionPreview(img.webp);
     return jpeg ? { link, ok: true, width: img.width, jpeg } : { link, ok: false, reason: "the photo could not be drawn" };

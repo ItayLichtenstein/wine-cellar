@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPageImage, pageImage } from "./page-image";
+import { findPageImage, pageImage, wineWords } from "./page-image";
 
 const page = "https://shop.example.com/wines/alon-2022";
 
@@ -51,5 +51,30 @@ describe("schema.org product photo", () => {
     const product = `<script type="application/ld+json">{"@type":"Product","image":"https://a.example.com/bottle.jpg"}</script>`;
     expect(pageImage(product, "https://shop.example.com/")).toEqual({ url: "https://a.example.com/bottle.jpg", product: true });
     expect(pageImage(`<meta property="og:image" content="https://a.example.com/og.jpg">`, "https://shop.example.com/")).toEqual({ url: "https://a.example.com/og.jpg", product: false });
+  });
+});
+
+describe("a picture named after the wine", () => {
+  const words = wineWords("Diamantakis", "Vidiano");
+  const decanter = `<meta property="og:image" content=""><img src="https://cdn.example.com/logo.png" alt="Decanter"><img src="https://cdn.example.com/dec-diamantakis-vidiano-2024.jpeg" alt="Diamantakis, Vidiano, Crete, Greece, 2024">`;
+  it("drops the words that say nothing (winery, domaine, red)", () => {
+    expect(wineWords("Domaine du Castel", "Grand Vin")).toEqual(["castel", "grand", "vin"]);
+    expect(wineWords("Château Mauvinon", "La Familia")).toEqual(["mauvinon", "familia"]);
+  });
+  it("finds the bottle on a review page with no product photo for previews", () => {
+    expect(pageImage(decanter, "https://www.decanter.com/r/1", words)).toEqual({ url: "https://cdn.example.com/dec-diamantakis-vidiano-2024.jpeg", product: true });
+  });
+  it("needs two of the wine's words, so another wine on the page does not count", () => {
+    const other = `<img src="https://cdn.example.com/x.jpg" alt="Diamantopetra Red">`;
+    expect(pageImage(other, "https://shop.example.com/", words)).toBeNull();
+  });
+  it("takes the widest picture of a srcset", () => {
+    const html = `<img src="s.jpg" srcset="https://c.example.com/a-300.jpg 300w, https://c.example.com/a.jpg 900w" alt="Diamantakis Vidiano">`;
+    expect(pageImage(html, "https://shop.example.com/", words)?.url).toBe("https://c.example.com/a.jpg");
+  });
+  it("keeps the product data first, and works as before without words", () => {
+    const html = `<script type="application/ld+json">{"@type":"Product","image":"https://a.example.com/bottle.jpg"}</script>` + decanter;
+    expect(pageImage(html, "https://shop.example.com/", words)?.url).toBe("https://a.example.com/bottle.jpg");
+    expect(pageImage(decanter, "https://www.decanter.com/r/1")).toBeNull();
   });
 });

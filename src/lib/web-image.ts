@@ -141,17 +141,18 @@ function getOnce(url: URL, pageAllowed: boolean): Promise<Got> {
  * the wine's web page, whose product photo (og:image) is then fetched. Every
  * address on the way (redirects, the photo on the page) is checked again.
  */
-export async function fetchLabelImage(link: string, currentWidth: number | null = null): Promise<WebImage> {
+export async function fetchLabelImage(link: string, currentWidth: number | null = null, words: string[] = []): Promise<WebImage> {
   // A thumbnail link: try the same photo at full size first.
   const big = fullSizeUrl(link);
   if (big) {
-    const got = await fetchFrom(big, currentWidth);
+    const got = await fetchFrom(big, currentWidth, words);
     if (got.ok) return got;
   }
-  return fetchFrom(link, currentWidth);
+  return fetchFrom(link, currentWidth, words);
 }
 
-async function fetchFrom(link: string, currentWidth: number | null): Promise<WebImage> {
+/** `words`: the wine's telling words (wineWords), to find its picture on a page without a marked product photo. */
+async function fetchFrom(link: string, currentWidth: number | null, words: string[]): Promise<WebImage> {
   let current = link;
   let pageAllowed = true;
   // The page's photo as given, when its full-size version is tried first.
@@ -168,7 +169,7 @@ async function fetchFrom(link: string, currentWidth: number | null): Promise<Web
       continue;
     }
     if ("page" in got) {
-      const found = pageImage(got.page, checked.url.toString());
+      const found = pageImage(got.page, checked.url.toString(), words);
       if (!found) return { ok: false, reason: "the page has no product photo (send the image file's own link instead)" };
       // Without product data the preview photo may be the site's own logo,
       // the same on its home page: that is not this wine.
