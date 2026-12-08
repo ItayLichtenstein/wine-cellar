@@ -149,7 +149,6 @@ export function CellarView({
             view === "labels" ? "border-accent bg-accent text-on-accent" : "border-muted/40 text-muted"
           }`}
         >
-          {view === "labels" ? "✓ " : ""}
           {t.cellar.showLabels}
         </button>
       </div>
