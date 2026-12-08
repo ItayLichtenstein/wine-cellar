@@ -10,6 +10,7 @@ import { criticSummary, linkLabel, ratingLine, vintageBreakdown } from "@/lib/wi
 import { LabelPhoto } from "./label-photo";
 import { DRINK_STATES, drinkState } from "@/lib/drink-state";
 import { formatPrice, type BottleDetails } from "./details";
+import { CloseButton } from "@/components/close-button";
 
 export function DetailsView({
   details: d,
@@ -17,7 +18,6 @@ export function DetailsView({
   onMove,
   onEdit,
   onClose,
-  onDeleted,
   onWinePage,
 }: {
   details: BottleDetails;
@@ -25,7 +25,6 @@ export function DetailsView({
   onMove?: () => void;
   onEdit: () => void;
   onClose: () => void;
-  onDeleted: () => void;
   onWinePage?: boolean;
 }) {
   const t = useT();
@@ -40,7 +39,11 @@ export function DetailsView({
 
   return (
     <>
-      <BottleHeader winery={d.winery} name={d.name} year={d.year} />
+      {/* The × sits where it sits in every sheet (decision 3א on the design board). */}
+      <div className="flex items-start justify-between gap-2">
+        <BottleHeader winery={d.winery} name={d.name} year={d.year} />
+        <CloseButton onClick={onClose} label={t.common.close} />
+      </div>
 
       <LabelPhoto
         wineId={d.wineId}
@@ -128,25 +131,29 @@ export function DetailsView({
           )}
         </div>
       )}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm">
+      {/* The wine page is a place to go: a row with an arrow. Editing is a quiet
+          button, and deleting lives in the edit form, away from a stray tap. */}
+      <div className="flex items-center justify-between gap-2 border-t border-muted/20 pt-3 text-sm">
         {d.isFriend ? (
           <AddToMyWishlist wineId={d.wineId} year={d.year} />
-        ) : onWinePage ? null : (
-          <Link href={`/wines/${d.wineId}`} className="underline underline-offset-2">
+        ) : onWinePage ? (
+          <span />
+        ) : (
+          <Link href={`/wines/${d.wineId}`} className="-ms-2 flex min-h-11 items-center gap-1 rounded-full px-2 font-medium hover:bg-surface">
             {t.bottle.winePage}
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
           </Link>
         )}
         {d.canEdit && (
-          <>
-            <button type="button" onClick={onEdit} className="underline underline-offset-2">
-              {t.bottle.edit}
-            </button>
-            <DeleteButton bottleId={d.id} onDeleted={onDeleted} />
-          </>
+          <button type="button" onClick={onEdit} className="-me-2 flex min-h-11 items-center gap-1.5 rounded-full px-3 font-medium text-accent hover:bg-accent/10">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+            </svg>
+            {t.bottle.edit}
+          </button>
         )}
-        <button type="button" onClick={onClose} className="text-muted underline underline-offset-2">
-          {t.common.close}
-        </button>
       </div>
     </>
   );
@@ -165,7 +172,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * Deleting is for a bottle entered by mistake (a drunk bottle is "שתינו").
  * Two steps, so one stray tap never deletes anything.
  */
-function DeleteButton({ bottleId, onDeleted }: { bottleId: string; onDeleted: () => void }) {
+export function DeleteButton({ bottleId, onDeleted }: { bottleId: string; onDeleted: () => void }) {
   const t = useT();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -184,14 +191,13 @@ function DeleteButton({ bottleId, onDeleted }: { bottleId: string; onDeleted: ()
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="text-muted underline underline-offset-2">
-        {t.bottle.delete}
+      <button type="button" onClick={() => setConfirming(true)} className="-ms-2 flex min-h-11 items-center self-start rounded-full px-2 text-sm font-medium text-danger hover:bg-danger/10">
+        {t.bottle.deleteBottle}
       </button>
     );
   }
   return (
-    // basis-full: the question and its two buttons get a line of their own.
-    <span className="flex basis-full flex-wrap items-center justify-center gap-2">
+    <span className="flex flex-wrap items-center gap-2 text-sm">
       <span>{failed ? t.bottle.deleteFailed : t.bottle.deleteAsk}</span>
       <button
         type="button"

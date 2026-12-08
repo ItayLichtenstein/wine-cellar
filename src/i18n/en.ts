@@ -178,6 +178,7 @@ export const en: Dictionary = {
     winePage: "Wine page",
     edit: "Edit",
     delete: "Delete",
+    deleteBottle: "Delete bottle",
     deleteAsk: "Delete this bottle?",
     deleteFailed: "Deleting didn't work",
     deleteYes: "Yes, delete",

@@ -99,7 +99,6 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
               onWinePage={onWinePage}
               onEdit={() => setStep("edit")}
               onClose={onClose}
-              onDeleted={onChanged}
             />
           )}
           {details && step === "drink" && <DrinkForm details={details} onCancel={() => setStep("details")} onDone={onChanged} />}

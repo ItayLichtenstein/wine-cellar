@@ -88,6 +88,28 @@ for (const lang of ["he", "en"] as const) {
       await page.touchscreen.tap(viewport.width / 2, 20);
       await expect(card).toBeHidden();
     });
+
+    test("the bottle card closes with its ×, and delete waits in the edit form", async ({ page }) => {
+      const words = lang === "he"
+        ? { close: "סגירה", edit: "עריכה", del: "מחיקת הבקבוק", ask: "למחוק את הבקבוק?", cancel: "ביטול" }
+        : { close: "Close", edit: "Edit", del: "Delete bottle", ask: "Delete this bottle?", cancel: "Cancel" };
+      await signIn(page, lang, "friend");
+      await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
+      const card = page.getByRole("dialog");
+      // The details view has no delete button: one stray tap can't reach it (decision 3א).
+      await expect(card.getByRole("button", { name: words.edit, exact: true })).toBeVisible();
+      await expect(card.getByRole("button", { name: words.del })).toHaveCount(0);
+      // In the edit form it is there, and it asks before deleting anything (7א).
+      await card.getByRole("button", { name: words.edit, exact: true }).tap();
+      await card.getByRole("button", { name: words.del }).tap();
+      await expect(card).toContainText(words.ask);
+      await card.getByRole("button", { name: words.cancel }).last().tap();
+      await expect(card.getByRole("button", { name: words.del })).toBeVisible();
+      await card.getByRole("button", { name: words.cancel }).first().tap();
+      // Back in the details view, the × closes the card.
+      await card.getByRole("button", { name: words.close, exact: true }).tap();
+      await expect(card).toBeHidden();
+    });
   });
 }
 
