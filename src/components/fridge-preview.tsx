@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { preload } from "react-dom";
 import { frontZone, type Zone } from "@/lib/fridge-layout";
+import { slotLabel } from "@/lib/slot-label";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { PlacedBottle } from "@/lib/fridges";
 import { useLocale, useT } from "@/i18n/provider";
@@ -302,21 +303,31 @@ function BottleSlot({ bottle, view, shape = SLOT_SHAPE[view] }: { bottle: Placed
             <YearBadge bottle={bottle} />
           </span>
         </>
-      ) : (
+      ) : view === "labels" ? (
         <>
-          {view === "labels" && <WineLabel text={bottle.label} className="w-full px-0.5" />}
-          <YearBadge bottle={bottle} />
+          {/* No photo: the name in the middle, the year in the same corner as
+              on a photo (decision 9א), with room left for it below the name. */}
+          <WineLabel text={bottle.label} className="mb-3 w-full px-0.5" />
+          <span className="absolute bottom-0.5 end-0.5">
+            <YearBadge bottle={bottle} />
+          </span>
         </>
+      ) : (
+        <YearBadge bottle={bottle} />
       )}
     </span>
   );
 }
 
-/** Up to two lines of text, cut with "…" when too long. dir=auto: Hebrew or Latin. */
+/**
+ * Up to two lines of text, cut with "…" when too long. dir=auto: Hebrew or
+ * Latin. Sized and cut by slotLabel: lines break between words only.
+ */
 function WineLabel({ text, className = "" }: { text: string; className?: string }) {
+  const label = slotLabel(text);
   return (
-    <span dir="auto" className={`line-clamp-2 break-words text-center text-[9px] font-medium leading-tight text-black ${className}`}>
-      {text}
+    <span dir="auto" className={`line-clamp-2 text-center font-medium leading-tight text-black ${label.size} ${className}`}>
+      {label.text}
     </span>
   );
 }
