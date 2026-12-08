@@ -164,8 +164,9 @@ export function LabelPhoto({
         />
       )}
       {canEdit && !asking && (
-        <div className="flex items-baseline gap-4">
-          <label className="cursor-pointer text-sm underline underline-offset-2">
+        // Quiet buttons, not underlined links: these act on the photo, they go nowhere.
+        <div className="flex flex-wrap items-center justify-center">
+          <label className="flex min-h-11 cursor-pointer items-center rounded-full px-2 text-sm font-medium text-accent hover:bg-accent/10 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
             {busy ? t.bottle.photo.uploading : current ? t.bottle.photo.replace : t.bottle.photo.take}
             <input
               type="file"
@@ -180,13 +181,13 @@ export function LabelPhoto({
             />
           </label>
           {current && (
-            <button type="button" disabled={busy} onClick={startEdit} className="text-sm underline underline-offset-2">
+            <button type="button" disabled={busy} onClick={startEdit} className="flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-accent hover:bg-accent/10 disabled:opacity-60">
               {t.bottle.photo.edit}
             </button>
           )}
           {/* Deleting is rare, so it stays quiet next to "replace"; the red is only in the question. */}
           {current && (
-            <button type="button" disabled={busy} onClick={() => setAsking(true)} className="text-xs text-muted">
+            <button type="button" disabled={busy} onClick={() => setAsking(true)} className="flex min-h-11 items-center rounded-full px-2 text-xs text-muted hover:bg-surface">
               {t.bottle.photo.delete}
             </button>
           )}
@@ -195,10 +196,10 @@ export function LabelPhoto({
       {canEdit && current && asking && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
           <span>{t.bottle.photo.deleteAsk}</span>
-          <button type="button" disabled={busy} onClick={remove} className="font-medium text-danger underline underline-offset-2">
+          <button type="button" disabled={busy} onClick={remove} className="rounded-full bg-danger px-3 py-1 font-medium text-on-danger disabled:opacity-60">
             {busy ? t.bottle.photo.deleting : t.bottle.photo.deleteYes}
           </button>
-          <button type="button" disabled={busy} onClick={() => setAsking(false)} className="underline underline-offset-2">
+          <button type="button" disabled={busy} onClick={() => setAsking(false)} className="rounded-full border border-muted/40 px-3 py-1">
             {t.bottle.photo.cancel}
           </button>
         </div>
