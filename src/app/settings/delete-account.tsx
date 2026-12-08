@@ -95,7 +95,7 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
               type="button"
               onClick={remove}
               disabled={typed.trim().toLowerCase() !== WORD || busy}
-              className="self-start rounded-full bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-red-500"
+              className="self-start rounded-full bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-red-500"
             >
               {busy ? t.account.deleting : t.account.deleteForever}
             </button>
