@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { LineIcon } from "./line-icon";
-import { MoreSheet } from "./more-sheet";
+import { MORE_GROUPS, MoreSheet } from "./more-sheet";
 import { RealtimeRefresh } from "./realtime-refresh";
 
 // Line icons (shared with "More"). Emoji were used before, but every emoji
@@ -32,6 +32,12 @@ const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWi
 const isListPage = (pathname: string) => (pathname.startsWith("/bottles") && !isFridgePage(pathname)) || pathname.startsWith("/wines");
 
 // Pages for signed-out visitors have no navigation.
+// A row of the menu: a tab in the bottom bar on a phone, a line in the side menu on a computer.
+const LINK = "flex flex-col items-center gap-1 py-2 text-xs leading-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base";
+const ON = "font-semibold text-foreground md:bg-background [&_svg]:text-gold";
+const OFF = "text-muted md:hover:bg-background/60 md:hover:text-foreground";
+const ON_PHONE_ONLY = "font-semibold text-foreground [&_svg]:text-gold md:font-normal md:text-muted md:[&_svg]:text-current md:hover:bg-background/60";
+
 const HIDDEN_ON = ["/login", "/privacy", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/oauth"];
 
 /** Bottom tab bar: within thumb reach on a phone, the usual place in mobile apps. */
@@ -51,18 +57,20 @@ export function BottomNav() {
         aria-label={t.nav.main}
         // From 768px (a computer or a tablet) it is a side menu at the start of
         // the page, right in Hebrew (decision 5ב); body makes room for it (globals.css).
-        className="app-nav fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[var(--nav-safe)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur md:inset-x-auto md:inset-y-0 md:start-0 md:flex md:w-56 md:flex-col md:gap-6 md:border-t-0 md:border-e md:px-3 md:py-8"
+        className="app-nav fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[var(--nav-safe)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur md:inset-x-auto md:inset-y-0 md:start-0 md:flex md:w-56 md:flex-col md:gap-6 md:overflow-y-auto md:border-t-0 md:border-e md:bg-surface/60 md:px-3 md:py-8"
       >
         <p className="hidden px-3 text-xl font-bold md:block">{t.titles.app}</p>
         <ul className="mx-auto flex max-w-xl md:mx-0 md:max-w-none md:flex-col md:gap-1">
           {ITEMS.map((item) => {
             const active = isActive(item.href);
+            // On a computer "Fridges" has its own row, so the fridge row steps back there.
+            const ownRowOnComputer = item.href === "/" && pathname.startsWith("/fridges");
             return (
               <li key={item.href} className="flex-1">
                 <Link
                   href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 py-2 text-xs leading-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base ${active ? "font-semibold text-foreground md:bg-surface [&_svg]:text-gold" : "text-muted md:hover:bg-surface/60 md:hover:text-foreground"}`}
+                  aria-current={active && !ownRowOnComputer ? "page" : undefined}
+                  className={`${LINK} ${active ? (ownRowOnComputer ? `${ON_PHONE_ONLY}` : ON) : OFF}`}
                 >
                   {/* Same-size box for every icon, so all labels sit on one line. */}
                   <LineIcon name={item.icon} strokeWidth={active ? 2.2 : 1.7} />
@@ -71,21 +79,41 @@ export function BottomNav() {
               </li>
             );
           })}
-          <li className="flex-1">
+          {/* On a phone "More" opens a sheet; on a computer there is room for
+              everything, so its rows are in the side menu itself (user, 8 Dec). */}
+          <li className="flex-1 md:hidden">
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
-              className={`flex w-full flex-col items-center gap-1 py-2 text-xs leading-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base ${
-                UNDER_MORE.some((p) => pathname.startsWith(p)) ? "font-semibold text-foreground md:bg-surface [&_svg]:text-gold" : "text-muted md:hover:bg-surface/60 md:hover:text-foreground"
-              }`}
+              className={`${LINK} w-full ${UNDER_MORE.some((p) => pathname.startsWith(p)) ? ON : OFF}`}
             >
               <LineIcon name="more" />
               {t.nav.more}
             </button>
           </li>
         </ul>
+        <div className="hidden md:flex md:flex-col md:gap-5">
+          {MORE_GROUPS.map((group) => (
+            <section key={group.title} className="flex flex-col gap-1">
+              <h2 className="px-3 pb-1 text-xs font-medium text-muted/80">{t.more.groups[group.title]}</h2>
+              <ul className="flex flex-col gap-1">
+                {group.links.map((link) => {
+                  const active = pathname.startsWith(link.href);
+                  return (
+                    <li key={link.href}>
+                      <Link href={link.href} aria-current={active ? "page" : undefined} className={`${LINK} ${active ? ON : OFF}`}>
+                        <LineIcon name={link.icon} strokeWidth={active ? 2.2 : 1.7} />
+                        {t.more.links[link.text][0]}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       </nav>
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
     </>

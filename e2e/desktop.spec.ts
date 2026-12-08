@@ -20,6 +20,11 @@ for (const lang of ["he", "en"] as const) {
       expect(nav.x).toBe(0);
       expect(main.x).toBeGreaterThanOrEqual(nav.width);
     }
+    // Everything is in the side menu itself: no "More" button that opens a sheet.
+    const menu = page.locator("nav.app-nav");
+    await expect(menu.getByRole("button", { name: lang === "he" ? "עוד" : "More" })).toBeHidden();
+    await expect(menu.getByRole("link", { name: lang === "he" ? "הגדרות" : "Settings" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: lang === "he" ? "היסטוריה ודירוגים" : "History and ratings" })).toBeVisible();
 
     await page.getByRole("button", { name: /(\d{4}|NV), / }).first().click();
     const card = page.getByRole("dialog");
