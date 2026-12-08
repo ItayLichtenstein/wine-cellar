@@ -115,7 +115,7 @@ export function CellarView({
       {movingId && (
         // Just above the bottom navigation (about 57px tall), so the page stays where it is
         // and the fridge stays in view while picking the new place.
-        <div className="fixed inset-x-0 bottom-[calc(4rem+var(--nav-safe))] z-30 mx-auto max-w-xl px-4">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+var(--nav-safe))] z-30 mx-auto max-w-xl px-4 md:start-56 md:bottom-6">
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent px-4 py-3 text-on-accent shadow-lg">
             <span className="font-medium">
               <MeaningUnits text={t.cellar.moving} />

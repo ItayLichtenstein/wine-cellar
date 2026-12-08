@@ -13,7 +13,7 @@ export const generateMetadata = pageTitle((t) => t.titles.history);
 export default async function HistoryPage() {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-4 px-4 py-8">
       <header className="flex flex-col gap-1">
         <BackLink href="/" label={t.nav.fridge} />
         <div className="flex flex-wrap items-center justify-between gap-2">
