@@ -65,7 +65,7 @@ export const WINE_TYPES: { value: WineType; label: string; other?: true }[] = [
   { value: "other", label: "אחר", other: true },
 ];
 
-export const inputClass = "rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base";
+export const inputClass = "rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base";
 
 /** Price as in the old app: "₪110 (₪90)" for a deal, "₪250 · מתנה" for a gift. */
 export function formatPrice(d: Pick<BottleDetails, "paid" | "regular" | "isGift">, t: Dictionary = he): string {

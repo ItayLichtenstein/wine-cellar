@@ -32,7 +32,7 @@ export function LinkBox({ link, label }: { link: string; label: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <input readOnly value={link} dir="ltr" aria-label={label} className="w-full rounded-lg border border-muted/40 bg-background px-2 py-1 text-xs" />
+      <input readOnly value={link} dir="ltr" aria-label={label} className="w-full rounded-lg border border-muted/80 bg-surface px-2 py-1 text-base" />
       <div className="flex gap-2">
         {canShare && (
           <button type="button" onClick={share} className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent">

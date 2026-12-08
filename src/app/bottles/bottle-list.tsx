@@ -75,7 +75,7 @@ export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
           </button>
           <label className="flex items-center gap-2">
             <span className="text-muted">{l.sort}</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded-lg border border-muted/40 bg-surface px-2 py-1 text-base">
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded-lg border border-muted/80 bg-surface px-2 py-1 text-base">
               {sortKeys.map((k) => (
                 <option key={k} value={k}>
                   {l.sorts[k]}
@@ -238,7 +238,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex items-center rounded-full border px-2.5 py-0.5 ${on ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
+      className={`hit-44 flex items-center rounded-full border px-2.5 py-0.5 ${on ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
     >
       {children}
     </button>

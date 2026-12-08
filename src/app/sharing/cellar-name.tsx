@@ -44,7 +44,7 @@ export function CellarName({ cellarId, names, customName, canEdit }: { cellarId:
             placeholder={auto}
             maxLength={60}
             dir="auto"
-            className="min-w-0 flex-1 rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base"
+            className="min-w-0 flex-1 rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
           />
           <button type="submit" disabled={state === "saving"} className="shrink-0 rounded-full border border-muted/40 px-4 py-2">
             {state === "saved" ? t.sharing.saved : t.common.save}

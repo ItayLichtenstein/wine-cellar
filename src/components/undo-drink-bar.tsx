@@ -69,7 +69,7 @@ export function UndoDrinkBar() {
     <div role="status" className="fixed inset-x-4 bottom-[calc(5rem+var(--nav-safe))] z-50 mx-auto md:start-60 md:bottom-6 flex max-w-xl items-center justify-between gap-3 rounded-2xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
       <span>{state === "failed" ? t.undoFailed : t.drunkUndo}</span>
       {state !== "failed" && (
-        <button type="button" onClick={() => run(undo)} disabled={state === "busy"} className="shrink-0 font-semibold underline underline-offset-2 disabled:opacity-60">
+        <button type="button" onClick={() => run(undo)} disabled={state === "busy"} className="hit-44 shrink-0 rounded-full bg-background px-3 py-1 font-semibold text-foreground disabled:opacity-60">
           {t.undo}
         </button>
       )}
