@@ -184,15 +184,24 @@ for (const which of ["card", "more"] as const) {
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(800);
-    await watchPanel(page);
+    // The browser's own transition events, not sampled frames: a slow CI machine
+    // skips frames and once "saw" no movement at all (flaky), but these always fire.
+    await page.evaluate(() => {
+      const w = window as unknown as { slide: { ms?: number; down?: boolean } };
+      w.slide = {};
+      document.addEventListener("transitionrun", (e) => {
+        if (e.propertyName !== "transform" || w.slide.ms !== undefined) return;
+        const panel = e.target as HTMLElement;
+        w.slide.ms = parseFloat(getComputedStyle(panel).transitionDuration) * 1000;
+        w.slide.down = /translateY\((?!0px)\d/.test(panel.style.transform);
+      }, true);
+    });
     await page.touchscreen.tap(page.viewportSize()!.width / 2, 15);
     await expect(sheet).toBeHidden();
-    const frames = await framesOf(page);
-    const start = frames[0].top;
-    // Still on screen a little after the tap, lower than it was: on its way down.
-    const moving = frames.filter((f) => f.seen && f.t > 60 && f.top > start + 5);
-    expect(moving.length, "the sheet is seen sliding down").toBeGreaterThan(0);
-    expect(frames.filter((f) => f.seen).at(-1)!.t, "it takes a moment to go").toBeGreaterThan(150);
+    const slide = await page.evaluate(() => (window as unknown as { slide: { ms?: number; down?: boolean } }).slide);
+    expect(slide.ms, "the sheet slides (a transform transition runs)").toBeDefined();
+    expect(slide.down, "downwards").toBe(true);
+    expect(slide.ms!, "it takes a moment to go").toBeGreaterThan(150);
     // "More" stays on the page: opened again, it comes back up to its place, backdrop and all.
     if (which === "more") {
       await page.locator('nav button[aria-haspopup="dialog"]').tap();
