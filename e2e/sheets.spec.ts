@@ -144,36 +144,23 @@ test("pulling the card down claims the gesture from the first move, and a long p
 
 // Where a sheet's panel is drawn, frame by frame, from the next touch on:
 // the panel is the open dialog's first child (More) or the dialog itself (a bottle's card).
-async function watchPanel(page: import("@playwright/test").Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as { frames: { top: number; t: number; seen: boolean }[] };
-    w.frames = [];
-    document.addEventListener("touchstart", () => {
-      const t0 = performance.now();
-      const tick = () => {
-        const d = [...document.querySelectorAll("dialog")].find((x) => x.open)?.firstElementChild ?? document.querySelector('[role="dialog"]');
-        w.frames.push({ top: d ? d.getBoundingClientRect().top : NaN, t: performance.now() - t0, seen: !!d });
-        if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { capture: true, once: true });
-  });
-}
-const framesOf = (page: import("@playwright/test").Page) =>
-  page.evaluate(() => (window as unknown as { frames: { top: number; t: number; seen: boolean }[] }).frames);
-
 test("a bottle's card rises gradually, like More", async ({ page }) => {
   await signIn(page, "he", "friend");
-  await watchPanel(page);
+  // The browser's animation event, not sampled frames (a slow CI machine
+  // skips frames, and measured 296ms on a 500ms rise).
+  await page.evaluate(() => {
+    const w = window as unknown as { rise?: { name: string; ms: number } };
+    document.addEventListener("animationstart", (e) => {
+      const el = e.target as HTMLElement;
+      if (w.rise || el.getAttribute("role") !== "dialog") return;
+      w.rise = { name: e.animationName, ms: parseFloat(getComputedStyle(el).animationDuration) * 1000 };
+    }, true);
+  });
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
-  await page.waitForTimeout(1700);
-  const frames = (await framesOf(page)).filter((f) => f.seen);
-  expect(frames.length).toBeGreaterThan(3);
-  const final = frames.at(-1)!.top;
-  // From its first frame on screen (the card waits for its data first).
-  const t0 = frames[0].t;
-  const arrived = frames.find((f) => f.top <= final + 2)!;
-  expect(arrived.t - t0, "the card is still rising 300ms after it appears").toBeGreaterThan(300);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const rise = await page.evaluate(() => (window as unknown as { rise?: { name: string; ms: number } }).rise);
+  expect(rise?.name, "the card rises (its animation runs)").toBe("sheet-up");
+  expect(rise!.ms, "slowly, like More").toBeGreaterThan(300);
 });
 
 for (const which of ["card", "more"] as const) {
