@@ -104,6 +104,24 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+/* A computer or a tablet (768px and up): the navigation is a side menu
+   (bottom-nav.tsx), so the page starts after it and needs no room below.
+   Unlayered like the rule above, so it wins over its padding. */
+@media (min-width: 48rem) {
+  body {
+    padding-bottom: 2rem;
+  }
+  /* Physical sides: <html> is always rtl, and only the wrapper inside it
+     turns ltr in English, so "inline-start" of body is the right in both. */
+  body:has(.app-nav) {
+    padding-right: calc(14rem + env(safe-area-inset-right));
+  }
+  body:has([dir="ltr"] .app-nav) {
+    padding-right: env(safe-area-inset-right);
+    padding-left: calc(14rem + env(safe-area-inset-left));
+  }
+}
+
 /* On a phone, a long press while scrolling starts a text selection; until it
    is dismissed, taps only move it, so buttons seem dead (seen on iPhone in
    the fridge setup). Controls are never text to copy. */

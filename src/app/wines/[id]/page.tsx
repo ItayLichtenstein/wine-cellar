@@ -18,7 +18,7 @@ export const generateMetadata = pageTitle((t) => t.titles.wine);
 export default async function WinePagePage({ params }: PageProps<"/wines/[id]">) {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
       <BackLink href="/bottles" label={t.nav.list} />
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Wine params={params} />

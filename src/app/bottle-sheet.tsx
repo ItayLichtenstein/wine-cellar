@@ -68,7 +68,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
   return (
     // The screen dims only when the card starts rising, not while it waits for
     // its data: dimming first and the card a moment later felt slow (user, 4 Dec 2026).
-    <div className={`sheet-layer z-50 flex items-end justify-center ${open ? "sheet-backdrop" : ""}`} onClick={dismiss}>
+    <div className={`sheet-layer z-50 flex items-end justify-center md:items-center md:p-6 ${open ? "sheet-backdrop" : ""}`} onClick={dismiss}>
       {open && <PageDim />}
       {open && (
         <div
@@ -77,7 +77,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
           aria-modal="true"
           aria-label={t.bottle.sheet}
           onClick={(e) => e.stopPropagation()}
-          className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] shadow-2xl"
+          className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] md:rounded-3xl md:pb-6 shadow-2xl"
         >
           <DragHandle />
           {loadError && <p role="alert">{t.bottle.loadFailed}</p>}

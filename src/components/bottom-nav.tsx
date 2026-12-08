@@ -49,9 +49,12 @@ export function BottomNav() {
       <RealtimeRefresh />
       <nav
         aria-label={t.nav.main}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[var(--nav-safe)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur"
+        // From 768px (a computer or a tablet) it is a side menu at the start of
+        // the page, right in Hebrew (decision 5ב); body makes room for it (globals.css).
+        className="app-nav fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[var(--nav-safe)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur md:inset-x-auto md:inset-y-0 md:start-0 md:flex md:w-56 md:flex-col md:gap-6 md:border-t-0 md:border-e md:px-3 md:py-8"
       >
-        <ul className="mx-auto flex max-w-xl">
+        <p className="hidden px-3 font-serif text-xl font-bold md:block">{t.titles.app}</p>
+        <ul className="mx-auto flex max-w-xl md:mx-0 md:max-w-none md:flex-col md:gap-1">
           {ITEMS.map((item) => {
             const active = isActive(item.href);
             return (
@@ -59,7 +62,7 @@ export function BottomNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 py-2 text-xs leading-none ${active ? "font-semibold text-foreground [&_svg]:text-gold" : "text-muted"}`}
+                  className={`flex flex-col items-center gap-1 py-2 text-xs leading-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base ${active ? "font-semibold text-foreground md:bg-surface [&_svg]:text-gold" : "text-muted md:hover:bg-surface/60 md:hover:text-foreground"}`}
                 >
                   {/* Same-size box for every icon, so all labels sit on one line. */}
                   <LineIcon name={item.icon} strokeWidth={active ? 2.2 : 1.7} />
@@ -74,8 +77,8 @@ export function BottomNav() {
               onClick={() => setMoreOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
-              className={`flex w-full flex-col items-center gap-1 py-2 text-xs leading-none ${
-                UNDER_MORE.some((p) => pathname.startsWith(p)) ? "font-semibold text-foreground [&_svg]:text-gold" : "text-muted"
+              className={`flex w-full flex-col items-center gap-1 py-2 text-xs leading-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base ${
+                UNDER_MORE.some((p) => pathname.startsWith(p)) ? "font-semibold text-foreground md:bg-surface [&_svg]:text-gold" : "text-muted md:hover:bg-surface/60 md:hover:text-foreground"
               }`}
             >
               <LineIcon name="more" />

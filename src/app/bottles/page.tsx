@@ -11,7 +11,7 @@ export const generateMetadata = pageTitle((t) => t.titles.list);
 export default async function BottlesPage() {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-4 px-4 py-8">
       <h1 className="text-2xl font-bold">{t.list.title}</h1>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <ListWithData />
