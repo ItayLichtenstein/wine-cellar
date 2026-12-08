@@ -13,7 +13,7 @@ type Theme = "system" | "light" | "dark";
 
 // What "More" holds, grouped. Each row opens its own page (spec: "More" and its pages).
 // Texts come from the dictionary: [label, hint] under more.links.
-const GROUPS = [
+export const MORE_GROUPS = [
   {
     title: "cellar",
     links: [
@@ -84,7 +84,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
             ×
           </button>
         </div>
-        {GROUPS.map((group) => (
+        {MORE_GROUPS.map((group) => (
           <section key={group.title} className="flex flex-col gap-1.5">
             <h3 className="text-xs font-medium text-muted">{t.more.groups[group.title]}</h3>
             <ul className="flex flex-col divide-y divide-muted/15 rounded-xl bg-surface shadow-sm">
