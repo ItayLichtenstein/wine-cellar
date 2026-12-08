@@ -16,7 +16,8 @@ A web app for managing home wine fridges: a visual map of every shelf and slot, 
 - **Shared households**: several accounts, one cellar, live updates.
 - **Friends and privacy**: friends can browse your cellar; prices stay hidden unless you allow them, per friend.
 - **AI through your own assistant** (Claude, ChatGPT, Gemini): an MCP server lets your own AI read the cellar, add bottles from a label photo, and move or drink bottles. You choose at sign-in whether it makes changes itself (each one listed with an undo) or only suggests drafts you approve.
-- **Hebrew first**, full right-to-left support, mobile first, installable as a PWA.
+- **Hebrew first**, full right-to-left support, mobile first, installable as a PWA. On a computer the bottom bar becomes a side menu and sheets open as centred dialogs.
+- **Light and dark looks** that follow the phone, with tokens for every colour and contrast checked against WCAG (4.5:1 for text, 3:1 for field borders).
 
 ## Tech stack
 
