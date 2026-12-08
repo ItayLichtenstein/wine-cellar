@@ -44,6 +44,8 @@ export type AiProvider = {
 export const AI_PROVIDERS: Record<AiKey, AiProvider> = {
   claude: {
     name: "Claude",
+    // Connector page -> Tool permissions: one "Always allow" per group of tools.
+    permissionsUrl: "https://claude.ai/customize/connectors",
     connectable: true,
     recommended: true,
     prefilled: true,

@@ -478,8 +478,8 @@ export const he = {
         // A button under a later step (by its index), and steps after approving here.
         stepLinks: {} as Record<number, string>,
         afterApprove: [] as string[],
-        tip: null as string | null,
-        tipLink: null as string | null,
+        tip: "כדי ש־Claude לא ישאל לפני כל פעולה, פתחו בהגדרות שלו את מרתף יין, ותחת Tool permissions בחרו Always allow גם ליד Read-only וגם ליד Write/delete" as string | null,
+        tipLink: "הגדרות החיבורים ב־Claude" as string | null,
         chatHint: null as string | null,
       },
       chatgpt: {

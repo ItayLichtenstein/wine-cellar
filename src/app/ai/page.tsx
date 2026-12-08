@@ -16,7 +16,7 @@ import { getConnectedAis } from "@/lib/ai-grants";
 import { AI_PROVIDERS, type AiKey, CONNECTABLE } from "@/lib/ai-providers";
 import { AiLogo } from "@/components/ai-logos";
 import { describeFridges, findBottle, placeText, resolvePlaces } from "@/lib/draft-places";
-import { ConnectAi } from "./connect-ai";
+import { ConnectAi, MixedText } from "./connect-ai";
 import { PendingActions, type PendingAction } from "./pending-actions";
 import { ConnectedAis } from "./connected-ais";
 import { BackLink } from "@/components/back-link";
@@ -180,10 +180,10 @@ function Examples({ ai, t }: { ai: AiKey; t: Dictionary }) {
           <li key={e}>״{e}״</li>
         ))}
       </ul>
-      {/* Gemini asks before each kind of action: one setting stops that. */}
+      {/* Claude and Gemini ask before each kind of action: one setting stops that. */}
       {tip && (
         <p className="mt-2 text-muted">
-          {tip}
+          <MixedText text={tip} />
           {url && tipLink && (
             <>
               {" "}
