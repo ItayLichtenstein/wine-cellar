@@ -154,7 +154,9 @@ export function CellarView({
       </div>
 
       {fridges.length > 1 && (
-        <div role="tablist" aria-label={t.cellar.fridges} className="flex gap-1 overflow-x-auto">
+        // Scrolls sideways only. py-2 holds the buttons' 44px tap area (hit-44),
+        // which stuck out of the row and made it scroll up and down (user, 8 Dec).
+        <div role="tablist" aria-label={t.cellar.fridges} className="-my-2 flex gap-1 overflow-x-auto overflow-y-hidden py-2">
           {fridges.map((f) => {
             const on = f.id === (fridgeId ?? fridges[0].id);
             return (
