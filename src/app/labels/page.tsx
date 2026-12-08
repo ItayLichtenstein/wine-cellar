@@ -19,7 +19,7 @@ export const generateMetadata = pageTitle((t) => t.titles.labels);
 export default async function LabelsPage() {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-4 px-4 py-6">
       <BackLink href="/" label={t.nav.fridge} />
       <h1 className="text-2xl font-bold">{t.labels.title}</h1>
       <p className="text-muted">

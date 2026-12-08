@@ -14,7 +14,7 @@ export const generateMetadata = pageTitle((t) => t.titles.yearInReview);
 export default async function YearPage({ params }: PageProps<"/stats/[year]">) {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
       <BackLink href="/stats" label={t.stats.title} />
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Summary params={params} />

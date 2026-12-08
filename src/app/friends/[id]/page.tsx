@@ -17,7 +17,7 @@ export const generateMetadata = pageTitle((t) => t.titles.friendCellar);
 export default async function FriendCellarPage({ params }: PageProps<"/friends/[id]">) {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <FriendCellar params={params} />
       </Suspense>
