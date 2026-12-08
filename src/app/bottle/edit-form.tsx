@@ -7,6 +7,7 @@ import { validateExtra } from "@/lib/wine-extra";
 import { WINE_TYPES, inputClass, saveExtra, type BottleDetails, type WineType } from "./details";
 import { ExtraFields } from "./extra-fields";
 import { ErrorNote } from "./error-note";
+import { DeleteButton } from "./details-view";
 import { BOTTLE_SIZES, type BottleSize } from "@/lib/bottle-size";
 
 const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s));
@@ -168,6 +169,12 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
         <button type="button" onClick={onCancel} className="rounded-full border border-muted/40 px-4 py-3">
           {t.cellar.cancel}
         </button>
+      </div>
+
+      {/* Deleting is for a bottle entered by mistake, so it waits here, apart from
+          the everyday buttons (decision 3א). It still asks first (7א). */}
+      <div className="border-t border-muted/20 pt-3">
+        <DeleteButton bottleId={d.id} onDeleted={onDone} />
       </div>
     </>
   );

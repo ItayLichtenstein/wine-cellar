@@ -182,6 +182,7 @@ export const he = {
     winePage: "עמוד היין",
     edit: "עריכה",
     delete: "מחיקה",
+    deleteBottle: "מחיקת הבקבוק",
     deleteAsk: "למחוק את הבקבוק?",
     deleteFailed: "המחיקה לא הצליחה",
     deleteYes: "כן, למחוק",
