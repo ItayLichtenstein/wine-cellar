@@ -337,7 +337,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                   aria-label={f.shelfLayout(i + 1)}
                   value={shelf.preset}
                   onChange={(e) => changeArrangement(i, e.target.value)}
-                  className="max-w-[60%] rounded-lg border border-muted/40 bg-background px-2 py-1 text-sm"
+                  className="max-w-[60%] rounded-lg border border-muted/40 bg-background px-2 py-1 text-base"
                 >
                   {/* An existing stack shelf keeps its own entry, so the select shows the truth. */}
                   {[...new Set([...CHOOSABLE_PRESETS, shelf.preset])].map((key) => (

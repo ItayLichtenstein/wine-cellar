@@ -11,7 +11,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="-ms-2 inline-flex items-center gap-1 self-start rounded-full px-2 py-1.5 text-sm text-muted hover:text-foreground"
+      className="hit-44 -ms-2 inline-flex items-center gap-1 self-start rounded-full px-2 py-1.5 text-sm text-muted hover:text-foreground"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 ltr:-scale-x-100" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <path d="m9 6 6 6-6 6" />

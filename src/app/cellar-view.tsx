@@ -148,7 +148,7 @@ export function CellarView({
           type="button"
           onClick={() => setView(view === "labels" ? "dots" : "labels")}
           aria-pressed={view === "labels"}
-          className={`rounded-full border px-3 py-1 text-sm ${
+          className={`hit-44 rounded-full border px-3 py-1 text-sm ${
             view === "labels" ? "border-accent bg-accent text-on-accent" : "border-muted/40 text-muted"
           }`}
         >
@@ -168,7 +168,7 @@ export function CellarView({
                 role="tab"
                 aria-selected={on}
                 onClick={() => setFridgeId(f.id)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
+                className={`hit-44 shrink-0 rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
               >
                 <span dir="auto">{f.name}</span>
               </button>
