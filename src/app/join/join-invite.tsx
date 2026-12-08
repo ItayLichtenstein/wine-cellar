@@ -5,6 +5,7 @@ import { cellarTitle } from "@/lib/cellar-title";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { ErrorNote } from "@/app/bottle/error-note";
 
 const KEY = "invite-token";
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -123,11 +124,7 @@ export function JoinInvite() {
       >
         {state === "joining" ? j.joining : j.join}
       </button>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
-          {error}
-        </p>
-      )}
+      <ErrorNote message={error} />
     </>
   );
 }
