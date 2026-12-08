@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
+import { Heebo } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
 import { UndoDrinkBar } from "@/components/undo-drink-bar";
 import { I18nProvider } from "@/i18n/provider";
@@ -11,12 +11,6 @@ import "./globals.css";
 // Heebo supports both Hebrew and Latin, so one font covers the whole UI.
 const heebo = Heebo({
   variable: "--font-heebo",
-  subsets: ["hebrew", "latin"],
-});
-
-// Headings only: a classic Hebrew serif (decision 1א on the design board).
-const frankRuhl = Frank_Ruhl_Libre({
-  variable: "--font-frank-ruhl",
   subsets: ["hebrew", "latin"],
 });
 
@@ -58,7 +52,7 @@ export const viewport: Viewport = {
 // (ADR 0010): the provider gives every page its language and direction.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="he" dir="rtl" suppressHydrationWarning className={`${heebo.variable} ${frankRuhl.variable} h-full antialiased`}>
+    <html lang="he" dir="rtl" suppressHydrationWarning className={`${heebo.variable} h-full antialiased`}>
       <head>
         {/* Blocking on purpose: the saved look must be set before the first paint. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

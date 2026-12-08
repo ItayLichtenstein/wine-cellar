@@ -81,7 +81,6 @@
   --color-on-fridge: var(--on-fridge);
   --color-gold: var(--gold);
   --font-sans: var(--font-heebo);
-  --font-serif: var(--font-frank-ruhl);
 }
 
 :root {
@@ -127,12 +126,8 @@ fieldset {
 h1, h2, h3 {
   text-wrap: balance;
 }
-/* Classic headings (decision 1א): page titles and card titles in a Hebrew
-   serif, the rest of the page in Heebo. Every page title gets a short gold
-   line under it. */
-h1, h2 {
-  font-family: var(--font-frank-ruhl), Georgia, serif;
-}
+/* Every page title gets a short gold line under it (decision 1א). Headings
+   stay in Heebo: a classic Hebrew serif looked dated (user, 8 Dec 2026). */
 h1::after {
   content: "";
   display: block;
