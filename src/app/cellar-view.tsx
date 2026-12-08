@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { MeaningUnits } from "@/components/meaning-units";
+import { CloseButton } from "@/components/close-button";
 import { useDragToMove } from "@/components/drag-to-move";
 import type { ListRow } from "@/lib/bottle-list";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
@@ -123,11 +124,11 @@ export function CellarView({
             <span className="flex gap-2 text-sm">
               {/* Only a bottle in a fridge can be taken out of it. */}
               {!loose.some((b) => b.id === movingId) && (
-                <button type="button" onClick={() => moveTo(null)} className="underline underline-offset-2">
+                <button type="button" onClick={() => moveTo(null)} className="hit-44 rounded-full border border-on-accent/60 px-3 py-1 font-medium">
                   {t.cellar.takeOut}
                 </button>
               )}
-              <button type="button" onClick={() => setMovingId(null)} className="underline underline-offset-2">
+              <button type="button" onClick={() => setMovingId(null)} className="hit-44 rounded-full bg-on-accent px-3 py-1 font-medium text-accent">
                 {t.cellar.cancel}
               </button>
             </span>
@@ -301,14 +302,7 @@ function DrinkNow({ rows, onOpen }: { rows: ListRow[]; onOpen: (id: string) => v
         <h2 id="drink-now" className="text-lg font-semibold">
           {t.cellar.drinkNow}
         </h2>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={t.aiCard.closeForVisit}
-          className="flex size-7 items-center justify-center rounded-full border border-muted/30 text-muted hover:text-foreground"
-        >
-          ×
-        </button>
+        <CloseButton onClick={close} label={t.aiCard.closeForVisit} />
       </div>
       <ul className="grid grid-cols-3 gap-2">
         {rows.map(({ key, first: b, bottles }) => (

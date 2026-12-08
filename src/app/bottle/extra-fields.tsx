@@ -120,8 +120,10 @@ function Critics({ critics, onChange }: { critics: CriticScore[]; onChange: (c: 
             aria-label={t.extra.criticScore(i + 1)}
             className={`${inputClass} w-16`}
           />
-          <button type="button" onClick={() => onChange(critics.filter((_, k) => k !== i))} aria-label={t.extra.removeCritic} className="px-2 text-muted">
-            ✕
+          <button type="button" onClick={() => onChange(critics.filter((_, k) => k !== i))} aria-label={t.extra.removeCritic} className="hit-44 flex items-center px-2 text-muted hover:text-foreground">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
           </button>
         </div>
       ))}

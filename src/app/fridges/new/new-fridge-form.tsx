@@ -338,7 +338,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                   aria-label={f.shelfLayout(i + 1)}
                   value={shelf.preset}
                   onChange={(e) => changeArrangement(i, e.target.value)}
-                  className="max-w-[60%] rounded-lg border border-muted/40 bg-background px-2 py-1 text-base"
+                  className="max-w-[60%] rounded-lg border border-muted/80 bg-surface px-2 py-1 text-base"
                 >
                   {/* An existing stack shelf keeps its own entry, so the select shows the truth. */}
                   {[...new Set([...CHOOSABLE_PRESETS, shelf.preset])].map((key) => (
@@ -408,7 +408,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   );
 }
 
-const selectClass = "rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base";
+const selectClass = "rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base";
 
 function TextField({
   label,
@@ -430,7 +430,7 @@ function TextField({
         dir="auto"
         required={required}
         maxLength={LIMITS.name}
-        className="rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base"
+        className="rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
       />
     </label>
   );

@@ -26,7 +26,7 @@ const bottle = (id: string, state: DrinkState, year: number, label: string, slot
 });
 
 // practice: a sample fridge to play with, so it gets the "nothing is saved" note.
-type Step = { emoji: string; title: string; text: string; demo?: React.ReactNode; practice?: boolean };
+type Step = { emoji: string; title: string; text: string; desk?: string; demo?: React.ReactNode; practice?: boolean };
 
 /**
  * The beginner's guide as a short tour: one card at a time, a sentence or
@@ -82,17 +82,20 @@ export function GuideTour() {
       emoji: "🤖",
       title: t.guide.aiTitle,
       text: `${t.guide.aiText}. ${t.guide.aiWhere}`,
+      desk: `${t.guide.aiText}. ${g.desk.aiWhere}`,
     },
     {
       emoji: "✨",
       title: g.steps.more[0],
       text: g.steps.more[1],
+      desk: g.desk.more,
       demo: <MoreDemo />,
     },
     {
       emoji: "🎉",
       title: g.steps.done[0],
       text: g.steps.done[1],
+      desk: g.desk.done,
       demo: <Finish />,
     },
   ];
@@ -134,7 +137,7 @@ export function GuideTour() {
         <h2 className="text-xl font-bold">{step.title}</h2>
         <p className="text-muted">
           {/* Break lines between meaning units, not inside one ("19 for 2019"). */}
-          <MeaningUnits text={step.text} />
+          <ByDevice phone={<MeaningUnits text={step.text} />} computer={step.desk && <MeaningUnits text={step.desk} />} />
         </p>
         {step.practice && (
           <p className="-mb-2 text-center text-xs text-muted">{t.guide.sample}</p>
@@ -382,20 +385,21 @@ function MoveDemo() {
 }
 
 function MoreDemo() {
-  const m = useT().guide.moreItems;
+  const g = useT().guide;
+  const m = g.moreItems;
   const icons: IconName[] = ["list", "wish", "stats", "people", "sparkle", "moon", "phone"];
-  const items: [IconName, string, string][] = icons.map((icon) => [icon, m[icon][0], m[icon][1]]);
+  const items: [IconName, string, string, string | undefined][] = icons.map((icon) => [icon, m[icon][0], m[icon][1], g.desk[icon]]);
   return (
     // A plain list, not cards: testers took boxed rows for buttons.
     <ul className="flex flex-col divide-y divide-muted/20">
-      {items.map(([icon, name, text]) => (
+      {items.map(([icon, name, text, desk]) => (
         <li key={name} className="flex items-start gap-3 py-2.5">
           <span className="pt-0.5 text-accent">
             <LineIcon name={icon} className="size-5" />
           </span>
           <span className="flex flex-col">
             <span className="font-medium">{name}</span>
-            <span className="text-sm text-muted">{text}</span>
+            <span className="text-sm text-muted"><ByDevice phone={text} computer={desk} /></span>
           </span>
         </li>
       ))}
@@ -420,5 +424,19 @@ function Finish() {
       </Link>
       </div>
     </div>
+  );
+}
+
+/**
+ * Where something lives differs: a phone has "עוד" at the bottom, a computer
+ * the side menu and Settings (from md, like the side menu itself).
+ */
+function ByDevice({ phone, computer }: { phone: React.ReactNode; computer?: React.ReactNode }) {
+  if (!computer) return phone;
+  return (
+    <>
+      <span className="md:hidden">{phone}</span>
+      <span className="hidden md:inline">{computer}</span>
+    </>
   );
 }

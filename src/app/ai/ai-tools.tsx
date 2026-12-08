@@ -19,7 +19,7 @@ export type PendingDraft = {
   draft: BottleDraft;
 };
 
-const field = "rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base";
+const field = "rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base";
 
 /**
  * The AI fallback that works with any assistant (spec): copy the cellar

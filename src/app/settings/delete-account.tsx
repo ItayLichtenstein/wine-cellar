@@ -87,7 +87,7 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                className="rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base"
+                className="rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
                 autoComplete="off"
               />
             </label>
