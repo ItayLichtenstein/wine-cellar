@@ -17,7 +17,8 @@ import type { FridgeView } from "@/lib/fridges";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { EMPTY_EXTRA, validateExtra, type WineExtra } from "@/lib/wine-extra";
-import { saveExtra } from "@/app/bottle/details";
+import { inputClass, saveExtra } from "@/app/bottle/details";
+import { ErrorNote } from "@/app/bottle/error-note";
 import { ExtraFields } from "@/app/bottle/extra-fields";
 import { refreshAfterChange } from "@/lib/own-change";
 
@@ -568,14 +569,7 @@ export function AddBottlesForm({
         )}
       </fieldset>
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-        >
-          {error}
-        </p>
-      )}
+      <ErrorNote message={error} />
 
       {/* Always in view, just above the tab bar: nothing is saved until this is pressed. */}
       <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
@@ -623,9 +617,6 @@ export function AddBottlesForm({
     </form>
   );
 }
-
-const inputClass =
-  "rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base";
 
 function Field({
   label,

@@ -23,6 +23,7 @@ import {
   type Shelf,
 } from "@/lib/fridge-layout";
 import { refreshAfterChange } from "@/lib/own-change";
+import { ErrorNote } from "@/app/bottle/error-note";
 
 // A shelf in the form remembers which preset it came from, so the
 // dropdown can show it. When editing, shelves and zones also keep their
@@ -378,11 +379,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
         <FridgePreview shelves={shelves} cabinet={kind === "cabinet"} />
       </section>
 
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
-          {error}
-        </p>
-      )}
+      <ErrorNote message={error} />
 
       {leaving > 0 && (
         <p role="alert" className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">

@@ -20,6 +20,7 @@ import { BottleSheet, type SheetPreview } from "./bottle-sheet";
 import { prefetchBottleDetails } from "./bottle/details";
 import { useFridgeView } from "./use-fridge-view";
 import { refreshAfterChange } from "@/lib/own-change";
+import { ErrorNote } from "@/app/bottle/error-note";
 
 /**
  * The interactive part of the home page:
@@ -133,11 +134,7 @@ export function CellarView({
           </div>
         </div>
       )}
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
-          {error}
-        </p>
-      )}
+      <ErrorNote message={error} />
 
       {/* Stays while moving, so the fridge below does not jump up. */}
       {drinkNow.length > 0 && <DrinkNow rows={drinkNow} onOpen={(id) => !movingId && setOpenId(id)} />}
