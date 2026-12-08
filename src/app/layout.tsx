@@ -39,7 +39,9 @@ const BASE_METADATA: Metadata = {
 
 // The browser bar and the installed app's status bar match the page.
 export const viewport: Viewport = {
-  themeColor: "#2a0b12", // the dark theme is the default
+  // The first paint's colour; public/theme.js sets it to the look actually shown
+  // (Automatic follows the phone, decision 4ב).
+  themeColor: "#2a0b12",
   // Without "cover" an iPhone reports no safe areas (env(...) is 0), so the
   // bottom bar sat on the rounded corners and the home bar, cut at its sides.
   viewportFit: "cover",

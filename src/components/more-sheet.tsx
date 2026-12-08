@@ -5,6 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/provider";
 import { DragHandle } from "./drag-handle";
 import { PageDim } from "./page-dim";
+import { syncThemeColor } from "@/lib/theme-color";
 import { useDragToClose } from "@/lib/use-drag-to-close";
 import { LineIcon } from "./line-icon";
 
@@ -113,17 +114,18 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
 }
 
 // The chosen look lives in localStorage (this device only) and in
-// data-theme on <html>, which the CSS reads. Dark is the default, so it is
-// the absence of both. A tiny store lets React read it without a hydration
-// mismatch: the server always renders "dark".
+// data-theme on <html>, which the CSS reads. Automatic is the default
+// (decision 4ב), so it is the absence of a saved choice; dark is the absence
+// of data-theme. A tiny store lets React read it without a hydration
+// mismatch: the server always renders "system".
 const THEME_EVENT = "theme-change";
 
 function readTheme(): Theme {
   try {
     const saved = localStorage.getItem("theme");
-    return saved === "light" || saved === "system" ? saved : "dark";
+    return saved === "light" || saved === "dark" ? saved : "system";
   } catch {
-    return "dark";
+    return "system";
   }
 }
 
@@ -137,24 +139,25 @@ function applyTheme(next: Theme) {
   if (next === "dark") delete root.dataset.theme;
   else root.dataset.theme = next;
   try {
-    if (next === "dark") localStorage.removeItem("theme");
+    if (next === "system") localStorage.removeItem("theme");
     else localStorage.setItem("theme", next);
   } catch {
     // Private mode: the choice still applies until the page is closed.
   }
+  syncThemeColor();
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
-/** Dark (burgundy, the default), light, or automatic (follows the phone). In the sheet and in settings. */
+/** Automatic (follows the phone, the default), dark (burgundy) or light. In the sheet and in settings. */
 export function ThemePicker({ heading = true }: { heading?: boolean }) {
-  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "dark" as Theme);
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "system" as Theme);
   const choose = applyTheme;
 
   const t = useT();
   const options: { value: Theme; label: string }[] = [
-    { value: "dark", label: t.theme.dark },
-    { value: "light", label: t.theme.light },
     { value: "system", label: t.theme.system },
+    { value: "light", label: t.theme.light },
+    { value: "dark", label: t.theme.dark },
   ];
   return (
     <section className="flex flex-col gap-1.5">

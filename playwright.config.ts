@@ -10,7 +10,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", actionTimeout: 15_000 },
+  // A dark phone: the look follows the phone (decision 4ב), and most checks
+  // were written for the dark look. theme.spec.ts checks a light phone.
+  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", actionTimeout: 15_000, colorScheme: "dark" },
   projects: [{ name: "iphone", use: { ...devices["iPhone 13"] } }],
   webServer: {
     command: "npm run dev",
