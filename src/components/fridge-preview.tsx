@@ -276,7 +276,8 @@ function ZoneLine({
         );
       })}
       {/* In the labels view the slots fill the row; the back row is always drawn first. */}
-      {zoneName && view === "dots" && <span className="ms-1 text-[10px] text-on-fridge/50">{zoneName}</span>}
+      {/* At the far end of the shelf, not beside the last bottle (user, 8 Dec). */}
+      {zoneName && view === "dots" && <span className="ms-auto ps-2 text-[10px] text-on-fridge/50">{zoneName}</span>}
     </div>
   );
 }

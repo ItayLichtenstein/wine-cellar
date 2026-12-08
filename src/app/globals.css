@@ -307,6 +307,12 @@ dialog.sheet-gentle-dialog[open]::backdrop { animation: backdrop-in 250ms ease-o
 /* The "More" sheet is a <dialog>: its backdrop starts lower for the same
    reason. Spelled out: Safari's ::backdrop does not see :root's variables. */
 dialog.sheet-gentle-dialog::backdrop { top: 1rem; }
+/* The browser's own ::backdrop adds 10% black of its own. Under the status
+   bar it was missing (it starts 1rem down), so on the iPhone the bar stayed
+   a shade lighter than the page, and on a computer the top 16px showed as a
+   light strip (user, 8 Dec). .page-dim does all the dimming, so this layer
+   has no colour. */
+dialog.sheet-gentle-dialog::backdrop { background: transparent; }
 /* Closing (use-drag-to-close.ts, dismiss): the panel slides down by script and
    the dimming fades with it, so a tap above a sheet does not make it vanish
    at once. */
