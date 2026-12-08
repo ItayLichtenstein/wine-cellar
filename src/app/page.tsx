@@ -93,7 +93,7 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
             <span className="inline-block">{t.home.noFridgeText[0]}</span>{" "}
             <span className="inline-block">{t.home.noFridgeText[1]}</span>
           </p>
-          <Link href="/fridges/new" className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+          <Link href="/fridges/new" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
             {t.home.setUpFirst}
           </Link>
           <Link href="/guide" className="text-sm text-muted underline underline-offset-2">
@@ -120,7 +120,7 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
           {inTransit > 0 && ` · ${t.home.onTheWay(inTransit)}`}
         </p>
         {user.canEdit && (
-          <Link href="/bottles/new" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white dark:text-black">
+          <Link href="/bottles/new" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
             {t.home.addBottles}
           </Link>
         )}

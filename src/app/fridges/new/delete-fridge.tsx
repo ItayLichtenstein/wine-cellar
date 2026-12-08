@@ -33,7 +33,7 @@ export function DeleteFridge({ id, stored }: { id: string; stored: number }) {
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-red-300/40 p-3 text-sm">
       {!asked ? (
-        <button type="button" onClick={() => setAsked(true)} className="self-start font-medium text-red-700 dark:text-red-400">
+        <button type="button" onClick={() => setAsked(true)} className="self-start font-medium text-danger">
           {f.deleteFridge}
         </button>
       ) : (
@@ -48,7 +48,7 @@ export function DeleteFridge({ id, stored }: { id: string; stored: number }) {
               type="button"
               onClick={remove}
               disabled={busy}
-              className="rounded-full bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-red-500"
+              className="rounded-full bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-50"
             >
               {busy ? f.deleting : f.yesDelete}
             </button>
@@ -59,7 +59,7 @@ export function DeleteFridge({ id, stored }: { id: string; stored: number }) {
         </>
       )}
       {failed && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
+        <p role="alert" className="text-danger">
           {f.deleteFailed}
         </p>
       )}

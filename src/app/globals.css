@@ -10,6 +10,10 @@
   --muted: #765660; /* 4.5:1 on the background */
   --surface: #f8ebe8;
   --accent: #6d1a2a;
+  --on-accent: #ffffff; /* text on an accent button */
+  /* Deleting, errors: Tailwind's red-700 by day, red-400 by night (4.5:1+ both). */
+  --danger: oklch(50.5% 0.213 27.518);
+  --on-danger: #ffffff;
   /* The fridge drawing is dark in both themes, like a real wine fridge. */
   --fridge: #1c1716;
   /* A cabinet instead of a fridge: a dark wooden frame around the same shelves. */
@@ -28,6 +32,9 @@
   --muted: #c4ad8a;
   --surface: #3a131c;
   --accent: #f2b8c2;
+  --on-accent: #000000;
+  --danger: oklch(70.4% 0.191 22.216);
+  --on-danger: #000000;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
@@ -36,6 +43,9 @@
     --muted: #c4ad8a;
     --surface: #3a131c;
     --accent: #f2b8c2;
+    --on-accent: #000000;
+    --danger: oklch(70.4% 0.191 22.216);
+    --on-danger: #000000;
   }
 }
 
@@ -57,6 +67,9 @@
   --color-muted: var(--muted);
   --color-surface: var(--surface);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
   --color-fridge: var(--fridge);
   --color-cabinet: var(--cabinet);
   --color-shelf: var(--shelf);
@@ -139,12 +152,36 @@ p, li {
    lang and dir going together (the language wrapper in i18n/provider.tsx
    sets both). */
 @layer base {
+  /* A visible ring when moving with the keyboard (not on a tap), on every
+     control: none was set, so keyboard users could not see where they were. */
+  /* Only on controls: a sheet or heading focused by code gets no ring. */
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* A field focused near the bottom is scrolled clear of the bottom bar. */
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
   :dir(rtl) > [dir="auto"]:not(input, textarea) {
     text-align: right;
   }
   :dir(ltr) > [dir="auto"]:not(input, textarea) {
     text-align: left;
   }
+}
+
+/* A small control that looks the same but takes a tap of at least 44px
+   (Apple's minimum): an invisible area around it catches the finger. */
+.hit-44 { position: relative; }
+.hit-44::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* Wooden shelf boards. The grain is a real photo of oak veneer

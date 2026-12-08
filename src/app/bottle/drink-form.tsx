@@ -165,7 +165,7 @@ export function DrinkForm({ details: d, onCancel, onDone }: { details: BottleDet
           type="button"
           onClick={confirm}
           disabled={saving}
-          className="rounded-full bg-accent px-4 py-3 font-medium text-white disabled:opacity-60 dark:text-black"
+          className="rounded-full bg-accent px-4 py-3 font-medium text-on-accent disabled:opacity-60"
         >
           {saving ? t.bottleForm.saving : t.drink.cheers}
         </button>

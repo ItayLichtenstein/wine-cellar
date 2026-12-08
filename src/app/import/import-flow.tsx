@@ -98,7 +98,7 @@ export function ImportFlow({
           ✓ {t.done(state.done)}
         </p>
         <p className="text-sm text-muted">{hasFridge ? t.placeNow : t.noFridgeYet}</p>
-        <Link href={hasFridge ? "/" : "/bottles"} className="rounded-full bg-accent px-5 py-2.5 font-medium text-white dark:text-black">
+        <Link href={hasFridge ? "/" : "/bottles"} className="rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent">
           {hasFridge ? t.toFridge : t.toList}
         </Link>
       </section>
@@ -110,13 +110,13 @@ export function ImportFlow({
       {!file && (
         <div className="flex flex-col items-start gap-2">
           <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" id="import-file" onChange={(e) => choose(e.target.files?.[0])} />
-          <label htmlFor="import-file" className="cursor-pointer rounded-full bg-accent px-5 py-2.5 font-medium text-white dark:text-black">
+          <label htmlFor="import-file" className="cursor-pointer rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent">
             {state === "reading" ? t.reading : t.choose}
           </label>
           <p className="text-sm text-muted">{t.formats}</p>
           <p className="text-xs text-muted">{t.excelHint}</p>
           {problem && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p role="alert" className="text-sm text-danger">
               {problem}
             </p>
           )}
@@ -133,8 +133,8 @@ export function ImportFlow({
             {hasFridge && <p className="text-muted">{t.placeLater}</p>}
             {bottlesInCellar > 0 && <p>{t.notEmpty(bottlesInCellar)}</p>}
             {existing > 0 && <p>{t.existingWines(existing)}</p>}
-            {file.hash && importedHashes.includes(file.hash) && <p className="font-medium text-red-700 dark:text-red-400">{t.sameFile}</p>}
-            {sum.bottles > MAX_BOTTLES && <p className="font-medium text-red-700 dark:text-red-400">{t.tooManyBottles(MAX_BOTTLES)}</p>}
+            {file.hash && importedHashes.includes(file.hash) && <p className="font-medium text-danger">{t.sameFile}</p>}
+            {sum.bottles > MAX_BOTTLES && <p className="font-medium text-danger">{t.tooManyBottles(MAX_BOTTLES)}</p>}
             {built.errors.length > 0 && (
               <details>
                 <summary className="cursor-pointer">{t.skipped(built.errors.length)}</summary>
@@ -158,9 +158,9 @@ export function ImportFlow({
             </div>
           </details>
 
-          {(mapping.winery === undefined || mapping.name === undefined) && <p className="text-sm text-red-700 dark:text-red-400">{t.needColumns}</p>}
+          {(mapping.winery === undefined || mapping.name === undefined) && <p className="text-sm text-danger">{t.needColumns}</p>}
           {typeof state === "object" && "error" in state && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p role="alert" className="text-sm text-danger">
               {state.error}
             </p>
           )}
@@ -169,7 +169,7 @@ export function ImportFlow({
               type="button"
               onClick={run}
               disabled={state === "busy" || sum.bottles === 0 || sum.bottles > MAX_BOTTLES || mapping.winery === undefined || mapping.name === undefined}
-              className="rounded-full bg-accent px-5 py-2.5 font-medium text-white disabled:opacity-50 dark:text-black"
+              className="rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent disabled:opacity-50"
             >
               {state === "busy" ? t.importing : t.importNow(sum.bottles)}
             </button>

@@ -42,7 +42,7 @@ export function ShareLink({ active }: { active: { hidePrices: boolean } | null }
       </p>
       <div className="flex flex-col gap-3 rounded-xl bg-surface p-3 text-sm shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={create} className="rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+          <button type="button" onClick={create} className="rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
             {active ? s.newView : s.createView}
           </button>
           {active && (
@@ -68,7 +68,7 @@ export function ShareLink({ active }: { active: { hidePrices: boolean } | null }
             <LinkBox link={link} label={s.viewLinkLabel} />
           </>
         )}
-        {error && <p className="text-red-700 dark:text-red-400">{error}</p>}
+        {error && <p className="text-danger">{error}</p>}
       </div>
     </section>
   );

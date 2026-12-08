@@ -116,7 +116,7 @@ export function CellarView({
         // Just above the bottom navigation (about 57px tall), so the page stays where it is
         // and the fridge stays in view while picking the new place.
         <div className="fixed inset-x-0 bottom-[calc(4rem+var(--nav-safe))] z-30 mx-auto max-w-xl px-4">
-          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent px-4 py-3 text-white shadow-lg dark:text-black">
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent px-4 py-3 text-on-accent shadow-lg">
             <span className="font-medium">
               <MeaningUnits text={t.cellar.moving} />
             </span>
@@ -145,8 +145,8 @@ export function CellarView({
           type="button"
           onClick={() => setView(view === "labels" ? "dots" : "labels")}
           aria-pressed={view === "labels"}
-          className={`rounded-full border px-3 py-1 text-sm ${
-            view === "labels" ? "border-accent bg-accent text-white dark:text-black" : "border-muted/40 text-muted"
+          className={`hit-44 rounded-full border px-3 py-1 text-sm ${
+            view === "labels" ? "border-accent bg-accent text-on-accent" : "border-muted/40 text-muted"
           }`}
         >
           {view === "labels" ? "✓ " : ""}
@@ -165,7 +165,7 @@ export function CellarView({
                 role="tab"
                 aria-selected={on}
                 onClick={() => setFridgeId(f.id)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-white dark:text-black" : "border-muted/40"}`}
+                className={`hit-44 shrink-0 rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-on-accent" : "border-muted/40"}`}
               >
                 <span dir="auto">{f.name}</span>
               </button>

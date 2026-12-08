@@ -35,7 +35,7 @@ export function LinkBox({ link, label }: { link: string; label: string }) {
       <input readOnly value={link} dir="ltr" aria-label={label} className="w-full rounded-lg border border-muted/40 bg-background px-2 py-1 text-xs" />
       <div className="flex gap-2">
         {canShare && (
-          <button type="button" onClick={share} className="rounded-full bg-accent px-4 py-1.5 font-medium text-white dark:text-black">
+          <button type="button" onClick={share} className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent">
             {t.sharing.share}
           </button>
         )}

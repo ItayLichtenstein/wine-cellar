@@ -167,7 +167,7 @@ export function ThemePicker({ heading = true }: { heading?: boolean }) {
             role="radio"
             aria-checked={theme === o.value}
             onClick={() => choose(o.value)}
-            className={`rounded-lg py-2 text-sm ${theme === o.value ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
+            className={`rounded-lg py-2 text-sm ${theme === o.value ? "bg-accent font-medium text-on-accent" : "text-muted"}`}
           >
             {o.label}
           </button>

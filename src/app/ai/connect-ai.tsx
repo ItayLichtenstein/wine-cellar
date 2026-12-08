@@ -47,7 +47,7 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
         <code dir="ltr" className="min-w-0 flex-1 truncate rounded-lg bg-background px-3 py-2 text-sm">
           {url}
         </code>
-        <button type="button" onClick={copy} className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white dark:text-black">
+        <button type="button" onClick={copy} className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
           {copied ? a.copied : a.copy}
         </button>
       </span>
@@ -106,7 +106,7 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
       <ol className="flex flex-col gap-3">
         {steps.map((step, i) => (
           <li key={i} className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white dark:text-black" aria-hidden="true">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent" aria-hidden="true">
               {i + 1}
             </span>
             <span className="flex min-w-0 flex-1 flex-col pt-0.5">

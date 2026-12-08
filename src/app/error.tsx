@@ -22,7 +22,7 @@ export default function Error({ retry }: { error: unknown; retry: () => void }) 
           </span>
         ))}
       </p>
-      <button type="button" onClick={retry} className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+      <button type="button" onClick={retry} className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
         {o.retry}
       </button>
     </main>

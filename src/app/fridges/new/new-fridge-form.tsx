@@ -237,7 +237,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => chooseKind(k)}
-                className={`rounded-lg py-2 text-sm ${kind === k ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
+                className={`rounded-lg py-2 text-sm ${kind === k ? "bg-accent font-medium text-on-accent" : "text-muted"}`}
               >
                 {f.kinds[k]}
               </button>
@@ -338,7 +338,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                   aria-label={f.shelfLayout(i + 1)}
                   value={shelf.preset}
                   onChange={(e) => changeArrangement(i, e.target.value)}
-                  className="max-w-[60%] rounded-lg border border-muted/40 bg-background px-2 py-1 text-sm"
+                  className="max-w-[60%] rounded-lg border border-muted/40 bg-background px-2 py-1 text-base"
                 >
                   {/* An existing stack shelf keeps its own entry, so the select shows the truth. */}
                   {[...new Set([...CHOOSABLE_PRESETS, shelf.preset])].map((key) => (
@@ -395,7 +395,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
       <button
         type="submit"
         disabled={saving}
-        className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black"
+        className="w-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent shadow-md disabled:opacity-60"
       >
         {saving ? f.saving : leaving > 0 && confirmed ? f.yesSave : f.save}
       </button>

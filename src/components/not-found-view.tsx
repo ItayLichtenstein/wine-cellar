@@ -24,7 +24,7 @@ export function NotFoundView() {
           </span>
         ))}
       </p>
-      <Link href="/" className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+      <Link href="/" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
         {o.home}
       </Link>
     </main>

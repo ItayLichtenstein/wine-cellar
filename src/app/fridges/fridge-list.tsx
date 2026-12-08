@@ -63,7 +63,7 @@ export function FridgeList({ fridges, canEdit }: { fridges: FridgeRow[]; canEdit
           </li>
         ))}
       </ul>
-      {failed && <p className="text-sm text-red-700 dark:text-red-400">{f2.orderFailed}</p>}
+      {failed && <p className="text-sm text-danger">{f2.orderFailed}</p>}
     </>
   );
 }

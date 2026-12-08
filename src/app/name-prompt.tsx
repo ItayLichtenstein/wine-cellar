@@ -54,11 +54,11 @@ export function NamePrompt({ userId, initial }: { userId: string; initial: strin
           required
           className={`${inputClass} min-w-0 flex-1`}
         />
-        <button type="submit" disabled={busy || !name.trim()} className="rounded-full bg-accent px-4 font-medium text-white disabled:opacity-60 dark:text-black">
+        <button type="submit" disabled={busy || !name.trim()} className="rounded-full bg-accent px-4 font-medium text-on-accent disabled:opacity-60">
           {t.common.save}
         </button>
       </div>
-      {failed && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t.common.saveFailed}</p>}
+      {failed && <p role="alert" className="text-sm text-danger">{t.common.saveFailed}</p>}
     </form>
   );
 }

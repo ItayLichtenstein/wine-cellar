@@ -25,7 +25,7 @@ export function FriendViews({ fridge, list }: { fridge: React.ReactNode; list: R
             role="radio"
             aria-checked={view === key}
             onClick={() => setView(key)}
-            className={`rounded-lg py-2 ${view === key ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
+            className={`rounded-lg py-2 ${view === key ? "bg-accent font-medium text-on-accent" : "text-muted"}`}
           >
             {label}
           </button>

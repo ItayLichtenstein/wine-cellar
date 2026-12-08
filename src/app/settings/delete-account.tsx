@@ -53,7 +53,7 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
     <details className="group text-sm">
       <summary
         onClick={() => !plan && open()}
-        className="inline-block cursor-pointer list-none rounded-full border border-red-300/40 px-4 py-2 text-red-700 dark:text-red-400 [&::-webkit-details-marker]:hidden"
+        className="inline-block cursor-pointer list-none rounded-full border border-red-300/40 px-4 py-2 text-danger [&::-webkit-details-marker]:hidden"
       >
         {t.account.deleteTitle}
       </summary>
@@ -95,14 +95,14 @@ export function DeleteAccount({ cellarId }: { cellarId: string }) {
               type="button"
               onClick={remove}
               disabled={typed.trim().toLowerCase() !== WORD || busy}
-              className="self-start rounded-full bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-red-500"
+              className="self-start rounded-full bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-50"
             >
               {busy ? t.account.deleting : t.account.deleteForever}
             </button>
           </>
         )}
         {error && (
-          <p role="alert" className="text-red-700 dark:text-red-400">
+          <p role="alert" className="text-danger">
             {error}
           </p>
         )}

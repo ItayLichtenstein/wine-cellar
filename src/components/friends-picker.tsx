@@ -52,7 +52,7 @@ export function FriendsPicker({ friends, currentId }: { friends: FriendEntry[]; 
             href="/sharing"
             className={
               others.length === 0
-                ? "block rounded-full bg-accent px-3 py-2.5 text-center text-sm font-medium text-white dark:text-black"
+                ? "block rounded-full bg-accent px-3 py-2.5 text-center text-sm font-medium text-on-accent"
                 : "block rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-muted/10"
             }
           >
