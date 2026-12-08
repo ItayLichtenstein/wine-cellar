@@ -120,7 +120,9 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
       </ol>
       {setup.tip && (
         <div className="flex flex-col text-sm text-muted">
-          <p>{setup.tip}</p>
+          <p>
+            <MixedText text={setup.tip} />
+          </p>
           {p.permissionsUrl && setup.tipLink && linkButton(p.permissionsUrl, setup.tipLink)}
         </div>
       )}
@@ -142,11 +144,11 @@ export function ConnectAi({ except = [] }: { except?: AiKey[] }) {
  * exactly what to look for on the screen. A "quoted" Hebrew phrase stays on
  * one line.
  */
-function MixedText({ text }: { text: string }) {
+export function MixedText({ text }: { text: string }) {
   // In English the whole sentence is Latin: nothing to isolate, and bolding it
   // would make it one unbreakable line.
   if (!/[֐-׿]/.test(text)) return text;
-  return text.split(/([A-Za-z][A-Za-z+ ]*[A-Za-z]|\+)/).map((part, i) =>
+  return text.split(/([A-Za-z][A-Za-z+ /-]*[A-Za-z]|\+)/).map((part, i) =>
     i % 2 ? (
       <bdi key={i} className="whitespace-nowrap font-semibold">
         {part}

@@ -469,8 +469,8 @@ export const en: Dictionary = {
         ],
         stepLinks: {},
         afterApprove: [],
-        tip: null,
-        tipLink: null,
+        tip: "To stop Claude asking before every action, open Wine Cellar in its settings and, under Tool permissions, choose Always allow for both Read-only and Write/delete",
+        tipLink: "Claude's connector settings",
         chatHint: null,
       },
       chatgpt: {
