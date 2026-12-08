@@ -34,7 +34,7 @@ export function findPageImage(html: string, pageUrl: string): string | null {
  * The same, and whether it came from the page's product data (`product`).
  * A preview tag alone may be the site's own logo, the same on every page.
  */
-export function pageImage(html: string, pageUrl: string): { url: string; product: boolean } | null {
+export function pageImage(html: string, pageUrl: string, words: string[] = []): { url: string; product: boolean } | null {
   const head = html.slice(0, 500_000);
   const found = new Map<string, string>();
   for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
@@ -49,7 +49,7 @@ export function pageImage(html: string, pageUrl: string): { url: string; product
   // The product photo in schema.org data comes first: the preview tags
   // (og:image) are often the shop's or winery's logo, or a marketing photo,
   // and an AI saved those as labels.
-  const ld = ldImage(head);
+  const ld = ldImage(head) ?? namedImage(head, words);
   if (ld) found.set("ld", ld);
   for (const key of ["ld", ...KEYS, "image_src"]) {
     const raw = found.get(key);
@@ -89,4 +89,47 @@ function ldImage(html: string): string | null {
     }
   }
   return products.map(pick).find(Boolean) ?? null;
+}
+
+// Words that say nothing about which wine a picture shows.
+const COMMON = new Set(["wine", "wines", "winery", "vineyards", "vineyard", "estate", "domaine", "chateau", "the", "and", "red", "white", "rose", "dry", "de", "du", "des", "la", "le", "di", "del", "yayin", "יקב", "יין", "אדום", "לבן"]);
+
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** The telling words of a wine's winery and name, for namedImage. */
+export function wineWords(winery: string, name: string): string[] {
+  const words = fold(`${winery} ${name}`).split(/[^\p{L}\p{N}]+/u);
+  return [...new Set(words.filter((w) => w.length >= 3 && !COMMON.has(w)))];
+}
+
+/**
+ * A picture on the page whose alt text or title names this wine: review sites
+ * and some shops (Decanter, for one) mark no product photo for link previews,
+ * but show the bottle with the wine's name as its alt text (8 Dec 2026).
+ * Needs two of the wine's words (one when it has only one), so a picture of
+ * another wine on the same page does not count.
+ */
+function namedImage(html: string, words: string[]): string | null {
+  if (words.length === 0) return null;
+  const need = Math.min(2, words.length);
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    const a = attributes(m[0]);
+    const text = fold(decode(`${a.alt ?? ""} ${a.title ?? ""}`));
+    if (words.filter((w) => text.includes(w)).length < need) continue;
+    const src = largestInSrcset(a.srcset ?? a["data-srcset"]) ?? a["data-src"] ?? a["data-lazy-src"] ?? a.src;
+    if (src && !src.startsWith("data:")) return src;
+  }
+  return null;
+}
+
+/** The widest candidate of a srcset ("a.jpg 300w, b.jpg 800w"), or null. */
+function largestInSrcset(srcset: string | undefined): string | null {
+  if (!srcset) return null;
+  let best: { url: string; w: number } | null = null;
+  for (const part of decode(srcset).split(",")) {
+    const [url, size] = part.trim().split(/\s+/);
+    const w = parseFloat(size ?? "") || 0;
+    if (url && (!best || w > best.w)) best = { url, w };
+  }
+  return best?.url ?? null;
 }

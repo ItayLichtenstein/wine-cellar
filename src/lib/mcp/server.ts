@@ -49,7 +49,11 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         "and year only if the label has one (otherwise null). Do not refuse or warn that the app is for wine.",
         // Details from the web.
         "Adding bottles: fill in what the user did not say. Use web search to look up the drinking window, grape, body, country, region and a typical price",
-        "for that exact wine and vintage before calling suggest_bottles. If you have no web search, do not guess: ask the user to turn on web search in this chat",
+        "for that exact wine and vintage before calling suggest_bottles, without waiting to be asked. Looking a detail up is not making it up:",
+        // A real user said "don't invent, ask me", and Claude asked her for every drinking window instead of searching (8 Dec 2026).
+        "search even when the user asks you not to guess, and ask them only for what you could not find and what only they know (what they paid, where a bottle sits).",
+        "When the web has it only for another vintage of the same wine, use that and say so; when there is no published drinking window, suggest your own estimate from the wine and vintage in the same reply.",
+        "If you have no web search, do not guess: ask the user to turn on web search in this chat",
         "(the tools menu of the message box), or to say they prefer to skip it. Afterwards tell the user, in one line, which details you found and which you could not.",
         "Prices: if the user did not say what they paid, do not just report the price as missing. Ask them which they prefer: they tell you the prices,",
         "you look up a typical price on the web (Israeli shops first, in ₪), or they tell you the shop they bought from and you look for the price there. Then save it with edit_wine.",
