@@ -93,11 +93,13 @@ describe("bottleColumns", () => {
 });
 
 describe("tooSmall", () => {
-  it("refuses a first label narrower than 200px and tells the AI what to look for", () => {
-    expect(tooSmall(150)).toContain("only 150px wide");
-    expect(tooSmall(150)).toContain("larger photo");
+  it("refuses a first label narrower than 100px and tells the AI what to look for", () => {
+    expect(tooSmall(80)).toContain("only 80px wide");
+    expect(tooSmall(80)).toContain("larger photo");
   });
-  it("accepts a first label of 200px, a usual shop photo of the whole bottle", () => {
+  it("accepts a first label of 100px and up: a winery's small photo of the whole bottle (Castel, 109px)", () => {
+    expect(tooSmall(100)).toBeNull();
+    expect(tooSmall(109)).toBeNull();
     expect(tooSmall(200)).toBeNull();
     expect(tooSmall(230)).toBeNull();
   });
