@@ -63,6 +63,18 @@ async function Settings() {
           {t.settings.terms}
         </Link>
       </section>
+      {/* Used once, so here rather than in the computer's side menu (user, 8 Dec). */}
+      <section className="flex flex-col items-start gap-2">
+        <h2 className="text-lg font-semibold">{t.settings.help}</h2>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/guide" className="rounded-full border border-muted/40 px-4 py-2 text-sm">
+            {t.more.links.guide[0]}
+          </Link>
+          <Link href="/install" className="rounded-full border border-muted/40 px-4 py-2 text-sm">
+            {t.more.links.install[0]}
+          </Link>
+        </div>
+      </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t.settings.account}</h2>
         <div>

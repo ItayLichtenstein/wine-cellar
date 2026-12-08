@@ -24,7 +24,7 @@ import { NamePrompt } from "./name-prompt";
 export default async function Home({ searchParams }: { searchParams: Promise<{ fridge?: string }> }) {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl lg:max-w-5xl flex-1 flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl lg:max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
       {/* Everything personal reads the session, so it streams in behind Suspense. */}
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Header />

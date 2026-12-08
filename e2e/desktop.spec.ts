@@ -25,6 +25,8 @@ for (const lang of ["he", "en"] as const) {
     await expect(menu.getByRole("button", { name: lang === "he" ? "עוד" : "More" })).toBeHidden();
     await expect(menu.getByRole("link", { name: lang === "he" ? "הגדרות" : "Settings" })).toBeVisible();
     await expect(menu.getByRole("link", { name: lang === "he" ? "היסטוריה ודירוגים" : "History and ratings" })).toBeVisible();
+    // Used once: in Settings, not in the side menu.
+    await expect(menu.getByRole("link", { name: lang === "he" ? "מדריך למתחילים" : "Beginner's guide" })).toBeHidden();
 
     await page.getByRole("button", { name: /(\d{4}|NV), / }).first().click();
     const card = page.getByRole("dialog");

@@ -38,6 +38,10 @@ const ON = "font-semibold text-foreground md:bg-background [&_svg]:text-gold";
 const OFF = "text-muted md:hover:bg-background/60 md:hover:text-foreground";
 const ON_PHONE_ONLY = "font-semibold text-foreground [&_svg]:text-gold md:font-normal md:text-muted md:[&_svg]:text-current md:hover:bg-background/60";
 
+// Used once and then hardly ever: on a computer they live in Settings, not in
+// the side menu (user, 8 Dec). The phone keeps them in "More".
+const ONCE_ONLY: string[] = ["/guide", "/install"];
+
 const HIDDEN_ON = ["/login", "/privacy", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/oauth"];
 
 /** Bottom tab bar: within thumb reach on a phone, the usual place in mobile apps. */
@@ -99,7 +103,7 @@ export function BottomNav() {
             <section key={group.title} className="flex flex-col gap-1">
               <h2 className="px-3 pb-1 text-xs font-medium text-muted/80">{t.more.groups[group.title]}</h2>
               <ul className="flex flex-col gap-1">
-                {group.links.map((link) => {
+                {group.links.filter((link) => !ONCE_ONLY.includes(link.href)).map((link) => {
                   const active = pathname.startsWith(link.href);
                   return (
                     <li key={link.href}>

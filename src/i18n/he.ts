@@ -21,6 +21,7 @@ export const he = {
     myData: "הנתונים",
     terms: "תנאי שימוש",
     privacy: "מדיניות הפרטיות",
+    help: "עזרה",
     account: "חשבון",
   },
   theme: {
