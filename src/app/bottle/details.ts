@@ -5,6 +5,7 @@ import { LABEL_BUCKET } from "@/lib/label-image";
 import { type PersonalRating, type WineExtra } from "@/lib/wine-extra";
 import { toBottleDetails, type BottleCardJson } from "./card-json";
 import type { BottleSize } from "@/lib/bottle-size";
+import { withOneRetry } from "@/lib/with-timeout";
 
 export type WineType = Database["public"]["Enums"]["wine_type"];
 
@@ -165,12 +166,23 @@ export function prefetchBottleDetails(bottleId: string): void {
 export function takeBottleDetails(bottleId: string): Promise<BottleDetails> {
   const hit = early.get(bottleId);
   early.delete(bottleId);
-  if (hit && Date.now() - hit.at < EARLY_FOR_MS) return hit.details;
-  return loadBottleDetails(bottleId).then(async (d) => {
-    if (d.labelUrl) await preloadImage(d.labelUrl);
-    return d;
-  });
+  const load = () =>
+    loadBottleDetails(bottleId).then(async (d) => {
+      if (d.labelUrl) await preloadImage(d.labelUrl);
+      return d;
+    });
+  // A request that never answers (a computer tab back from sleep) is tried
+  // once more, then the card says it could not load instead of waiting forever.
+  let first = true;
+  return withOneRetry(() => {
+    const fresh = first && hit && Date.now() - hit.at < EARLY_FOR_MS ? hit.details : load();
+    first = false;
+    return fresh;
+  }, LOAD_LIMIT_MS);
 }
+
+/** How long one try at loading a card may take before it is tried again. */
+const LOAD_LIMIT_MS = 8000;
 
 /** How long the card waits for a photo before it opens without it. */
 export const PHOTO_WAIT_MS = 700;
