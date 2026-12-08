@@ -142,38 +142,19 @@ test("pulling the card down claims the gesture from the first move, and a long p
   await expect(card).toBeHidden();
 });
 
-// Where a sheet's panel is drawn, frame by frame, from the next touch on:
-// the panel is the open dialog's first child (More) or the dialog itself (a bottle's card).
-async function watchPanel(page: import("@playwright/test").Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as { frames: { top: number; t: number; seen: boolean }[] };
-    w.frames = [];
-    document.addEventListener("touchstart", () => {
-      const t0 = performance.now();
-      const tick = () => {
-        const d = [...document.querySelectorAll("dialog")].find((x) => x.open)?.firstElementChild ?? document.querySelector('[role="dialog"]');
-        w.frames.push({ top: d ? d.getBoundingClientRect().top : NaN, t: performance.now() - t0, seen: !!d });
-        if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { capture: true, once: true });
-  });
-}
-const framesOf = (page: import("@playwright/test").Page) =>
-  page.evaluate(() => (window as unknown as { frames: { top: number; t: number; seen: boolean }[] }).frames);
-
 test("a bottle's card rises gradually, like More", async ({ page }) => {
   await signIn(page, "he", "friend");
-  await watchPanel(page);
+  // The card's own animation as the browser holds it, not sampled frames
+  // (a slow CI machine skips frames, and measured 296ms on a 500ms rise).
   await page.getByRole("button", { name: /(\d{4}|NV), / }).first().tap();
-  await page.waitForTimeout(1700);
-  const frames = (await framesOf(page)).filter((f) => f.seen);
-  expect(frames.length).toBeGreaterThan(3);
-  const final = frames.at(-1)!.top;
-  // From its first frame on screen (the card waits for its data first).
-  const t0 = frames[0].t;
-  const arrived = frames.find((f) => f.top <= final + 2)!;
-  expect(arrived.t - t0, "the card is still rising 300ms after it appears").toBeGreaterThan(300);
+  const card = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  const rise = await card.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return { name: css.animationName, ms: parseFloat(css.animationDuration) * 1000 };
+  });
+  expect(rise.name, "the card rises (its animation runs)").toBe("sheet-up");
+  expect(rise.ms, "slowly, like More").toBeGreaterThan(300);
 });
 
 for (const which of ["card", "more"] as const) {

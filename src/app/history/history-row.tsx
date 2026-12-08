@@ -60,7 +60,7 @@ export function HistoryRow({ entry: e, date, score, canEdit }: { entry: HistoryE
 function EditButton({ onClick }: { onClick: () => void }) {
   const t = useT();
   return (
-    <button type="button" onClick={onClick} className="underline underline-offset-2">
+    <button type="button" onClick={onClick} className="hit-44 -mx-1.5 rounded-full px-1.5 font-medium text-accent hover:bg-accent/10">
       {t.bottle.edit}
     </button>
   );

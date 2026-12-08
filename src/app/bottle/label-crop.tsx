@@ -123,7 +123,7 @@ export function LabelCrop({
         <button type="button" disabled={busy} onClick={save} className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black">
           {busy ? t.bottle.photo.uploading : t.bottle.photo.editSave}
         </button>
-        <button type="button" disabled={busy} onClick={onCancel} className="text-sm underline underline-offset-2">
+        <button type="button" disabled={busy} onClick={onCancel} className="rounded-full border border-white/50 px-5 py-2 text-sm">
           {t.bottle.photo.cancel}
         </button>
       </div>
