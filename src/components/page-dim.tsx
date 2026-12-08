@@ -25,7 +25,7 @@ export function PageDim() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ABOVE = 200; // px over the top of the screen: the rubber band at the top (also in globals.css, .page-dim)
+    const ABOVE = 200; // px over the top of the screen: the rubber band at the top
     const place = () => {
       el.style.top = `${window.scrollY - ABOVE}px`;
       el.style.height = `${window.innerHeight + ABOVE}px`;
