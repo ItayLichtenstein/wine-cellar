@@ -19,6 +19,7 @@ export const en: Dictionary = {
     myData: "Data",
     terms: "Terms of use",
     privacy: "Privacy policy",
+    help: "Help",
     account: "Account",
   },
   theme: {

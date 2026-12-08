@@ -136,16 +136,8 @@ export function CellarView({
       )}
       <ErrorNote message={error} />
 
-      {/* On a phone "what to drink now" sits above the fridge; on a wide screen
-          it is a column beside it (decision 5ב), so the fridge stays near the top. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
       {/* Stays while moving, so the fridge below does not jump up. */}
-      {drinkNow.length > 0 && (
-        <div className="lg:sticky lg:top-8 lg:col-start-2 lg:row-start-1">
-          <DrinkNow rows={drinkNow} onOpen={(id) => !movingId && setOpenId(id)} />
-        </div>
-      )}
-      <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
+      {drinkNow.length > 0 && <DrinkNow rows={drinkNow} onOpen={(id) => !movingId && setOpenId(id)} />}
 
       <div className="flex items-center justify-end">
         {/* One on/off button: labels are on unless the user turns them off. */}
@@ -236,9 +228,6 @@ export function CellarView({
         </Link>
       )}
 
-      </div>
-      </div>
-
       {/* Room for the banner, so the lowest shelves can still be reached. */}
       {movingId && <div className="h-24" aria-hidden="true" />}
       {openId && sheet && sheet(openId, closeSheet)}
@@ -321,7 +310,7 @@ function DrinkNow({ rows, onOpen }: { rows: ListRow[]; onOpen: (id: string) => v
           ×
         </button>
       </div>
-      <ul className="grid grid-cols-3 gap-2 lg:grid-cols-1">
+      <ul className="grid grid-cols-3 gap-2">
         {rows.map(({ key, first: b, bottles }) => (
           <li key={key}>
             <button
