@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { dimColor } from "@/lib/dim-color";
+import { pageColor } from "@/lib/theme-color";
 
 /**
  * The dimming behind an open sheet (a bottle's card, "More").
@@ -40,11 +41,16 @@ export function PageDim() {
 
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const el = ref.current;
     if (!meta) return;
     const before = meta.content;
-    meta.content = dimColor(before);
+    meta.content = dimColor(pageColor());
     return () => {
-      meta.content = before;
+      // Another sheet still open: its dimming stays. The last one brings back
+      // the page's colour as it is now (the look may have changed meanwhile).
+      const others = [...document.querySelectorAll(".page-dim")].some((d) => d !== el);
+      if (others) meta.content = before;
+      else meta.content = pageColor();
     };
   }, []);
 
