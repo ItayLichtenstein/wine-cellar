@@ -14,6 +14,8 @@
   /* Deleting, errors: Tailwind's red-700 by day, red-400 by night (4.5:1+ both). */
   --danger: oklch(50.5% 0.213 27.518);
   --on-danger: #ffffff;
+  /* A thin gold touch: the line under page titles, the active tab's icon. */
+  --gold: #9a7536;
   /* The fridge drawing is dark in both themes, like a real wine fridge. */
   --fridge: #1c1716;
   /* A cabinet instead of a fridge: a dark wooden frame around the same shelves. */
@@ -35,6 +37,7 @@
   --on-accent: #000000;
   --danger: oklch(70.4% 0.191 22.216);
   --on-danger: #000000;
+  --gold: #c9a96e;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
@@ -46,6 +49,7 @@
     --on-accent: #000000;
     --danger: oklch(70.4% 0.191 22.216);
     --on-danger: #000000;
+    --gold: #c9a96e;
   }
 }
 
@@ -75,7 +79,9 @@
   --color-shelf: var(--shelf);
   --color-slot: var(--slot);
   --color-on-fridge: var(--on-fridge);
+  --color-gold: var(--gold);
   --font-sans: var(--font-heebo);
+  --font-serif: var(--font-frank-ruhl);
 }
 
 :root {
@@ -120,6 +126,20 @@ fieldset {
    avoid a lone word on the last line. */
 h1, h2, h3 {
   text-wrap: balance;
+}
+/* Classic headings (decision 1א): page titles and card titles in a Hebrew
+   serif, the rest of the page in Heebo. Every page title gets a short gold
+   line under it. */
+h1, h2 {
+  font-family: var(--font-frank-ruhl), Georgia, serif;
+}
+h1::after {
+  content: "";
+  display: block;
+  width: 1.5rem;
+  height: 1px;
+  margin-top: 0.375rem;
+  background: var(--gold);
 }
 p, li {
   text-wrap: pretty;
