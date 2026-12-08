@@ -347,6 +347,20 @@ test("the More sheet's backdrop keeps off the top, and the page dims behind it",
 // Android paints its status bar in the theme colour: it stayed bright burgundy
 // above the dimmed screen (user's screenshots). While a sheet is open the theme
 // colour is the dimmed one, and it comes back when the sheet closes.
+// The same in the dark look: body's colour (the status bar's tint on iPhone)
+// is the dimmed one while a sheet is open, More included (theme.spec.ts: light).
+test("the page's colour dims with a sheet, for the iPhone status bar", async ({ page }) => {
+  await signIn(page, "en", "friend");
+  const color = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(await color()).toBe("rgb(42, 11, 18)");
+  await page.locator('nav button[aria-haspopup="dialog"]').tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await color()).toBe("rgb(21, 6, 9)");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect.poll(color).toBe("rgb(42, 11, 18)");
+});
+
 test("the theme colour dims while a sheet is open, and comes back after", async ({ page }) => {
   await signIn(page, "en", "friend");
   const theme = () => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);

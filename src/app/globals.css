@@ -6,6 +6,9 @@
   /* Burgundy theme (from the link-preview picture): a rosy, wine-tinted pink by
      day, deep burgundy by night, and the dark fridge in both. */
   --background: #ecd3ce;
+  /* The background under a sheet's dimming (black at 50%): the colour Safari
+     tints its status bar with while a sheet is open (body, below). */
+  --background-dim: #766a67;
   --foreground: #2a0b12;
   --muted: #765660; /* 4.5:1 on the background */
   --surface: #f8ebe8;
@@ -30,6 +33,7 @@
    "Automatic" follows the phone (data-theme on <html>, from localStorage). */
 :root:not([data-theme="light"], [data-theme="system"]) {
   --background: #2a0b12;
+  --background-dim: #150609;
   --foreground: #f4e4c1;
   --muted: #c4ad8a;
   --surface: #3a131c;
@@ -42,6 +46,7 @@
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     --background: #2a0b12;
+    --background-dim: #150609;
     --foreground: #f4e4c1;
     --muted: #c4ad8a;
     --surface: #3a131c;
@@ -92,8 +97,15 @@
   --nav-safe: max(0px, calc(env(safe-area-inset-bottom) - 1.125rem));
 }
 
+/* iPhone Safari (iOS 26) tints its see-through status bar with the page's
+   background colour: measured on the user's screenshots, the bar is 41% the
+   page under it and 59% this colour, in both looks. So the colour is set
+   apart from what is drawn: the page is painted by the image layer, and
+   while a sheet dims the page the colour turns dim too (body:has below), so
+   the bar is exactly as dark as the dimmed screen. The page looks the same. */
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: linear-gradient(var(--background), var(--background));
   color: var(--foreground);
   font-family: var(--font-heebo), system-ui, sans-serif;
   /* viewport-fit=cover (layout.tsx): keep the page out of the notch and the
@@ -306,20 +318,13 @@ dialog.sheet-closing::backdrop { animation: backdrop-out 300ms ease-in forwards;
   inset-inline: 0;
   z-index: 45; /* over the bottom bar (z-40), under the sheets (z-50) */
   background-color: rgb(0 0 0 / 0.5);
-  /* Under the status bar, a little darker still: iPhone's glass over the bar
-     lightens what is under it, and the bar came out a shade lighter than the
-     dimmed screen (user, 5 Dec 2026). 0.4 more black over the 0.5 is 0.7 in
-     all, fading out a little below the bar. The layer starts 200px above the
-     screen (page-dim.tsx, ABOVE). With no status bar over the page (inset 0)
-     both stops fall above the screen, so nothing changes there. */
-  background-image: linear-gradient(
-    rgb(0 0 0 / 0.4) calc(200px + env(safe-area-inset-top)),
-    transparent calc(200px + 1.5 * env(safe-area-inset-top))
-  );
+  /* No extra darkness under the status bar any more: the bar takes its tint
+     from body's colour, which turns dim with this layer (body:has below). */
   animation: backdrop-in 250ms ease-out;
   transition: opacity 300ms ease-in;
 }
 body:has(.sheet-closing.sheet-backdrop, dialog.sheet-closing) .page-dim { opacity: 0; }
+body:has(.page-dim) { background-color: var(--background-dim); }
 @media (prefers-reduced-motion: reduce) {
   .sheet-up, .page-dim { animation: none; }
   dialog.sheet-gentle-dialog[open]::backdrop { animation: none; }
