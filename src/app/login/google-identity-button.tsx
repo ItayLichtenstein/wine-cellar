@@ -70,7 +70,7 @@ export function GoogleIdentityButton({ clientId }: { clientId: string }) {
       {/* Google draws its button here; the height is kept so the page does not jump. */}
       <div ref={box} className="flex min-h-11 w-full justify-center" />
       {failed && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {t.login.startFailed}
         </p>
       )}

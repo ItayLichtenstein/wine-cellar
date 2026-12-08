@@ -195,7 +195,7 @@ export function LabelPhoto({
       {canEdit && current && asking && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
           <span>{t.bottle.photo.deleteAsk}</span>
-          <button type="button" disabled={busy} onClick={remove} className="font-medium text-red-700 underline underline-offset-2 dark:text-red-400">
+          <button type="button" disabled={busy} onClick={remove} className="font-medium text-danger underline underline-offset-2">
             {busy ? t.bottle.photo.deleting : t.bottle.photo.deleteYes}
           </button>
           <button type="button" disabled={busy} onClick={() => setAsking(false)} className="underline underline-offset-2">
@@ -206,7 +206,7 @@ export function LabelPhoto({
       {fresh && <LabelCrop image={fresh} initial={null} onCancel={() => setFresh(null)} onSave={(cut, frame) => upload(fresh, cut, frame)} />}
       {editing && current && <LabelCrop image={editing} initial={frameOf(current)} onCancel={() => setEditing(null)} onSave={saveEdit} />}
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

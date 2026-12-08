@@ -33,7 +33,7 @@ export function LanguagePicker() {
               }
             })
           }
-          className={`rounded-lg py-2 text-sm ${locale === l ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
+          className={`rounded-lg py-2 text-sm ${locale === l ? "bg-accent font-medium text-on-accent" : "text-muted"}`}
         >
           {t.language[l]}
         </button>

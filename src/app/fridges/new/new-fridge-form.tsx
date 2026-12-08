@@ -236,7 +236,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => chooseKind(k)}
-                className={`rounded-lg py-2 text-sm ${kind === k ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
+                className={`rounded-lg py-2 text-sm ${kind === k ? "bg-accent font-medium text-on-accent" : "text-muted"}`}
               >
                 {f.kinds[k]}
               </button>
@@ -398,7 +398,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
       <button
         type="submit"
         disabled={saving}
-        className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black"
+        className="w-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent shadow-md disabled:opacity-60"
       >
         {saving ? f.saving : leaving > 0 && confirmed ? f.yesSave : f.save}
       </button>

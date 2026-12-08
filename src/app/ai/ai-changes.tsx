@@ -76,7 +76,7 @@ export function AiChanges({ changes }: { changes: AiChange[] }) {
           {c.title}
         </span>
         {failed === c.id && (
-          <span className="text-xs text-red-700 dark:text-red-400">
+          <span className="text-xs text-danger">
             {a.undoFailed}
           </span>
         )}

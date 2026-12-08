@@ -130,7 +130,7 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
           </button>
         </span>
       </p>
-      {failed && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t.account.exportFailed}</p>}
+      {failed && <p role="alert" className="text-sm text-danger">{t.account.exportFailed}</p>}
     </div>
   );
 }

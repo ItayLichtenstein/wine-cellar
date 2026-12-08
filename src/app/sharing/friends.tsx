@@ -42,7 +42,7 @@ export function Friends({ friends, canEdit }: { friends: Friend[]; canEdit: bool
 
   const inviteCard = canEdit && (
     <div className="flex flex-col gap-3 rounded-xl bg-surface p-3 text-sm shadow-sm">
-      <button type="button" onClick={invite} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+      <button type="button" onClick={invite} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
         {s.inviteFriend}
       </button>
       <label className="flex items-center gap-2">
@@ -109,7 +109,7 @@ export function Friends({ friends, canEdit }: { friends: Friend[]; canEdit: bool
                       <button
                         type="button"
                         onClick={() => run(createClient().rpc("remove_friend", { p_friend_cellar: f.cellarId }))}
-                        className="rounded-full bg-red-700 px-3 py-1 font-medium text-white dark:bg-red-400 dark:text-black"
+                        className="rounded-full bg-danger px-3 py-1 font-medium text-on-danger"
                       >
                         {s.removeYes}
                       </button>
@@ -129,7 +129,7 @@ export function Friends({ friends, canEdit }: { friends: Friend[]; canEdit: bool
         </ul>
       )}
       {inviteCard}
-      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </section>
   );
 }

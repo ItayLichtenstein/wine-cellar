@@ -67,7 +67,7 @@ export function ConnectedAis({ ais }: { ais: ConnectedAi[] }) {
           </li>
         ))}
       </ul>
-      {failed && <p className="text-sm text-red-700 dark:text-red-400">{a.disconnectFailed}</p>}
+      {failed && <p className="text-sm text-danger">{a.disconnectFailed}</p>}
     </>
   );
 }

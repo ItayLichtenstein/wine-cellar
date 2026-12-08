@@ -149,11 +149,11 @@ export function GuideTour() {
           </button>
         )}
         {!last ? (
-          <button type="button" onClick={() => setI(i + 1)} className="flex-1 rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+          <button type="button" onClick={() => setI(i + 1)} className="flex-1 rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
             {i === 0 ? g.start : g.next}
           </button>
         ) : (
-          <Link href="/" className="flex-1 rounded-full bg-accent px-5 py-3 text-center font-medium text-white dark:text-black">
+          <Link href="/" className="flex-1 rounded-full bg-accent px-5 py-3 text-center font-medium text-on-accent">
             {g.toFridge}
           </Link>
         )}
@@ -227,7 +227,7 @@ function ArrangementDemo() {
             role="radio"
             aria-checked={k === key}
             onClick={() => setKey(k)}
-            className={`rounded-lg px-1 py-2 text-sm ${k === key ? "bg-accent font-medium text-white dark:text-black" : "text-muted"}`}
+            className={`rounded-lg px-1 py-2 text-sm ${k === key ? "bg-accent font-medium text-on-accent" : "text-muted"}`}
           >
             {options[k].name}
           </button>
@@ -312,7 +312,7 @@ function DrinkDemo() {
         Bodega – Rioja <span className="text-muted">2019</span>
       </p>
       {stage === "card" && (
-        <button type="button" onClick={() => setStage("rate")} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black">
+        <button type="button" onClick={() => setStage("rate")} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
           {g.drank}
         </button>
       )}
@@ -324,7 +324,7 @@ function DrinkDemo() {
             type="button"
             disabled={!score}
             onClick={() => setStage("done")}
-            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-white disabled:opacity-50 dark:text-black"
+            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
           >
             {g.cheers}
           </button>

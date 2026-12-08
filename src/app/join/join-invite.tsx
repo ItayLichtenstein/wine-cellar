@@ -76,7 +76,7 @@ export function JoinInvite() {
     return (
       <>
         <p className="text-muted">{j.signInFirst}</p>
-        <Link href="/login?next=/join" className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+        <Link href="/login?next=/join" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
           {j.signIn}
         </Link>
       </>
@@ -93,7 +93,7 @@ export function JoinInvite() {
             <li>{j.notMoved}</li>
           </ul>
         </div>
-        <button type="button" onClick={() => join(true)} className="rounded-full bg-accent px-5 py-3 font-medium text-white dark:text-black">
+        <button type="button" onClick={() => join(true)} className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
           {j.joinWithBottles}
         </button>
         <Link href="/" className="text-sm text-muted underline underline-offset-2">
@@ -119,7 +119,7 @@ export function JoinInvite() {
         type="button"
         onClick={() => join()}
         disabled={state === "joining"}
-        className="rounded-full bg-accent px-5 py-3 font-medium text-white disabled:opacity-60 dark:text-black"
+        className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent disabled:opacity-60"
       >
         {state === "joining" ? j.joining : j.join}
       </button>

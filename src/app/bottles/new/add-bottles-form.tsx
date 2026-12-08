@@ -307,7 +307,7 @@ export function AddBottlesForm({
         <div className="flex w-full flex-col gap-2">
           <Link
             href="/ai"
-            className="rounded-full bg-accent px-4 py-3 font-medium text-white dark:text-black"
+            className="rounded-full bg-accent px-4 py-3 font-medium text-on-accent"
           >
             {t.bottleForm.savedConnect}
           </Link>
@@ -590,7 +590,7 @@ export function AddBottlesForm({
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
-                className="rounded-full bg-accent px-4 py-2 font-medium text-white dark:text-black"
+                className="rounded-full bg-accent px-4 py-2 font-medium text-on-accent"
               >
                 {t.bottleForm.outsideYes}
               </button>
@@ -613,7 +613,7 @@ export function AddBottlesForm({
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-md disabled:opacity-60 dark:text-black"
+          className="w-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent shadow-md disabled:opacity-60"
         >
           {saving
             ? t.bottleForm.saving

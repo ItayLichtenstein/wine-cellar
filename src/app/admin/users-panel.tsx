@@ -132,7 +132,7 @@ export function UserActions({ user }: { user: AdminUser }) {
               key={c}
               type="button"
               onClick={() => setAsking(c)}
-              className={`rounded-full border px-3 py-1.5 ${c === "delete_user" || c === "ban" ? "border-red-700/50 text-red-700 dark:text-red-400" : "border-muted/40"}`}
+              className={`rounded-full border px-3 py-1.5 ${c === "delete_user" || c === "ban" ? "border-red-700/50 text-danger" : "border-muted/40"}`}
             >
               {a.buttons[c]}
             </button>
@@ -167,7 +167,7 @@ export function UserActions({ user }: { user: AdminUser }) {
               type="button"
               onClick={() => run(asking)}
               disabled={state === "busy" || (asking === "delete_user" && word.trim() !== a.deleteWord)}
-              className="rounded-full bg-accent px-4 py-1.5 font-medium text-white disabled:opacity-50 dark:text-black"
+              className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent disabled:opacity-50"
             >
               {a.buttons[asking]}
             </button>
@@ -178,7 +178,7 @@ export function UserActions({ user }: { user: AdminUser }) {
         </div>
       )}
       {state === "failed" && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
+        <p role="alert" className="text-danger">
           {a.failed}
         </p>
       )}

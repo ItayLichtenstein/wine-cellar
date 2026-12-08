@@ -129,7 +129,7 @@ function EditEntry({ entry: e, onDone }: { entry: HistoryEntry; onDone: () => vo
         </label>
         <ErrorNote message={error} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <button type="submit" disabled={busy} className="rounded-full bg-accent px-4 py-2 font-medium text-white disabled:opacity-60 dark:text-black">
+          <button type="submit" disabled={busy} className="rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-60">
             {t.common.save}
           </button>
           <button type="button" onClick={onDone} className="rounded-full border border-muted/40 px-4 py-2">
@@ -143,7 +143,7 @@ function EditEntry({ entry: e, onDone }: { entry: HistoryEntry; onDone: () => vo
                   type="button"
                   disabled={busy}
                   onClick={() => run([createClient().from("tastings").delete().eq("id", e.id)], t.bottle.deleteFailed)}
-                  className="rounded-full bg-red-700 px-3 py-1 font-medium text-white disabled:opacity-60 dark:bg-red-500 dark:text-black"
+                  className="rounded-full bg-danger px-3 py-1 font-medium text-on-danger disabled:opacity-60"
                 >
                   {t.bottle.deleteYes}
                 </button>
