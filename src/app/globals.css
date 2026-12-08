@@ -139,12 +139,36 @@ p, li {
    lang and dir going together (the language wrapper in i18n/provider.tsx
    sets both). */
 @layer base {
+  /* A visible ring when moving with the keyboard (not on a tap), on every
+     control: none was set, so keyboard users could not see where they were. */
+  /* Only on controls: a sheet or heading focused by code gets no ring. */
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* A field focused near the bottom is scrolled clear of the bottom bar. */
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
   :dir(rtl) > [dir="auto"]:not(input, textarea) {
     text-align: right;
   }
   :dir(ltr) > [dir="auto"]:not(input, textarea) {
     text-align: left;
   }
+}
+
+/* A small control that looks the same but takes a tap of at least 44px
+   (Apple's minimum): an invisible area around it catches the finger. */
+.hit-44 { position: relative; }
+.hit-44::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* Wooden shelf boards. The grain is a real photo of oak veneer
