@@ -167,7 +167,7 @@ export function UserActions({ user }: { user: AdminUser }) {
               type="button"
               onClick={() => run(asking)}
               disabled={state === "busy" || (asking === "delete_user" && word.trim() !== a.deleteWord)}
-              className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent disabled:opacity-50"
+              className="rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent disabled:opacity-60"
             >
               {a.buttons[asking]}
             </button>

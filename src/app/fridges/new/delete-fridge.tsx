@@ -48,7 +48,7 @@ export function DeleteFridge({ id, stored }: { id: string; stored: number }) {
               type="button"
               onClick={remove}
               disabled={busy}
-              className="rounded-full bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-50"
+              className="rounded-full bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-60"
             >
               {busy ? f.deleting : f.yesDelete}
             </button>

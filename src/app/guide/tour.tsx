@@ -324,7 +324,7 @@ function DrinkDemo() {
             type="button"
             disabled={!score}
             onClick={() => setStage("done")}
-            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
+            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-60"
           >
             {g.cheers}
           </button>

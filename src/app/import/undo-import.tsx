@@ -41,7 +41,7 @@ export function UndoImport({ bottles, date }: { bottles: number; date: string })
               type="button"
               onClick={undo}
               disabled={state === "busy"}
-              className="rounded-full bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-50"
+              className="rounded-full bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-60"
             >
               {t.undoYes}
             </button>

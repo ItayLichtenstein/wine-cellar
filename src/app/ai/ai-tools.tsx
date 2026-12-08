@@ -160,7 +160,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
             type="button"
             onClick={importAnswer}
             disabled={busy || !answer.trim()}
-            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
+            className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-60"
           >
             {a.makeDrafts}
           </button>
