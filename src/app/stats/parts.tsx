@@ -25,8 +25,9 @@ export function Bars({ title, slices }: { title: string; slices: Slice[] }) {
       <h2 className="text-lg font-semibold">{title}</h2>
       <ul className="flex flex-col gap-1.5 rounded-xl bg-surface p-3 shadow-sm">
         {slices.map((s) => (
-          <li key={s.label} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-2 text-sm">
-            <span className="truncate" dir="auto">
+          <li key={s.label} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-2 text-sm md:grid-cols-[14rem_1fr_2rem]">
+            {/* The whole name, on two lines if it must, never cut (user, 8 Dec). */}
+            <span className="break-words leading-tight" dir="auto">
               {s.label}
             </span>
             <span className="h-3 rounded-full bg-accent/80" style={{ width: `${(s.count / max) * 100}%` }} />

@@ -346,6 +346,10 @@ test("the page's colour dims with a sheet, for the iPhone status bar", async ({ 
   await page.locator('nav button[aria-haspopup="dialog"]').tap();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await color()).toBe("rgb(21, 6, 9)");
+  // The browser's own backdrop adds no extra shade: it starts 1rem down, so the
+  // bar above it stayed lighter than the page (user's screenshot, 8 Dec).
+  const backdrop = await page.locator("dialog[open]").evaluate((d) => getComputedStyle(d, "::backdrop").backgroundColor);
+  expect(backdrop).toBe("rgba(0, 0, 0, 0)");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect.poll(color).toBe("rgb(42, 11, 18)");
