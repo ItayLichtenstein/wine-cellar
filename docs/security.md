@@ -133,3 +133,14 @@
 - [W3C – Good Practices for Capability URLs](https://www.w3.org/2001/tag/doc/capability-urls)
 - [web.dev – Sign-out best practices](https://web.dev/articles/sign-out-best-practices)
 - [Cloud Security Alliance – Agentic MCP Security Best Practices](https://labs.cloudsecurityalliance.org/research/agentic-mcp-security-best-practices-v1/)
+
+## סריקה חיצונית (9.12)
+- **OWASP ZAP baseline** (`security-scan.yml`, מריצים ידנית): בלי ממצא אמיתי. מה שהסורק העלה, ולמה זה נשאר:
+  - `unsafe-inline` ב־CSP: ‏Next.js מזריק סקריפטים קטנים בתוך העמוד. החלופה היא nonce, שהופך כל עמוד לדינמי (עוד זמן שרת). אין אצלנו `dangerouslySetInnerHTML`, ו־React מנטרל כל טקסט.
+  - `Access-Control-Allow-Origin: *` על קבצים סטטיים ועל עמוד הכניסה: ברירת המחדל של Vercel. בלי `Allow-Credentials` אתר אחר לא יכול לקרוא שום דבר של משתמש מחובר.
+  - בלי SRI על הסקריפט של גוגל: גוגל מעדכנת אותו, אז אי אפשר לנעול אותו ל־hash.
+  - בלי COOP ו־COEP: נמוך. הוספה עלולה לשבור את חלון הכניסה של גוגל.
+- **כותרות האבטחה:** HSTS, ‏CSP, ‏`frame-ancestors 'none'`, ‏nosniff, ‏Referrer-Policy ו־Permissions-Policy קיימות.
+- **CodeQL** (סריקת קוד של GitHub): הופעל, ורץ על כל PR.
+- **`npm audit`:** אין חולשות בספריות.
+- **Supabase Advisors:** אין שגיאות. רק שתי פונקציות פתוחות למי שלא מחובר, של קישור הצפייה, וזה בכוונה.
