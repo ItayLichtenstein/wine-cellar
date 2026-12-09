@@ -5,14 +5,15 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 create function pg_temp.login_as(p_user uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
          set_config('request.jwt.claims', json_build_object('sub', p_user)::text, true);
 $$;
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('f0000000-0000-0000-0000-000000000001', 'fb@example.com', '{"full_name":"מדווח"}');
+  ('f0000000-0000-0000-0000-000000000001', 'fb@example.com', '{"full_name":"מדווח"}'),
+  ('f0000000-0000-0000-0000-000000000002', 'fb2@example.com', '{"full_name":"אחר"}');
 
 select ok((select relrowsecurity from pg_class where oid = 'public.feedback'::regclass), 'feedback has RLS');
 select is((select count(*)::int from pg_policies where tablename = 'feedback'), 0, 'no policies: invisible to the API');
@@ -37,5 +38,9 @@ select is(jsonb_array_length(alert_snapshot() -> 'feedback'), 5, 'the snapshot c
 insert into admin_alerts (key) values ('feedback:' || (select max(id) from feedback));
 select is(jsonb_array_length(alert_snapshot() -> 'feedback'), 0, 'the snapshot drops reports once they were emailed');
 
+-- 200 a day in all, whoever sends them.
+insert into feedback (user_id, message) select null, 'other' from generate_series(1, 195);
+select pg_temp.login_as('f0000000-0000-0000-0000-000000000002');
+select is(report_feedback('a fresh user', '/', 'iPhone', 'abc1234'), false, 'past 200 today in all, even a fresh user is refused');
 select * from finish();
 rollback;

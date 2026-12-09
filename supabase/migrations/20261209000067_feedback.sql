@@ -3,7 +3,8 @@
 -- the page, the device and the version come along. The owner gets an email
 -- from the alert job (alerts.yml, every 10 minutes), like the errors of
 -- migration 65. Rows stay 90 days. A user writes only through
--- report_feedback() (5 an hour each); nobody reads the table through the API.
+-- report_feedback() (5 an hour each, 200 a day
+-- in all); nobody reads the table through the API.
 -- =====================================================================
 
 create table public.feedback (
@@ -20,7 +21,7 @@ create index feedback_created_at on public.feedback (created_at);
 create index feedback_user on public.feedback (user_id, created_at);
 
 -- True when saved; false when the text is empty or the user already sent 5
--- this hour, so the sheet can say "try again later".
+-- this hour (or 200 came in today), so the sheet can say "try again later".
 create function public.report_feedback(p_message text, p_page text, p_device text, p_version text)
 returns boolean
 language plpgsql
@@ -35,8 +36,10 @@ begin
     return false;
   end if;
   if (select count(*) from public.feedback
-       where user_id = v_user and created_at > now() - interval '1 hour') >= 5 then
-    return false;
+       where user_id = v_user and created_at > now() - interval '1 hour') >= 5
+     or (select count(*) from public.feedback
+          where created_at > now() - interval '1 day') >= 200 then
+    return false; -- 5 an hour each, 200 a day in all (many accounts at once)
   end if;
   delete from public.feedback where created_at < now() - interval '90 days';
   insert into public.feedback (user_id, message, page, device, version)
