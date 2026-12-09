@@ -2,7 +2,7 @@
 
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { useLocale, useT } from "@/i18n/provider";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buildPrompt, parseAiAnswer, type BottleDraft, type CellarLine } from "@/lib/drafts";

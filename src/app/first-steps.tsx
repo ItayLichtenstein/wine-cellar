@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/provider";
 import { type FirstStepsState, showFirstSteps, stateOnShow } from "@/lib/first-steps";

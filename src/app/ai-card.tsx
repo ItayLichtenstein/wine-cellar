@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { AiKey } from "@/lib/ai-providers";
 import { AiLogoStack } from "@/components/ai-logos";
 import type { Dictionary } from "@/i18n/dictionaries";

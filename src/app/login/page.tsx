@@ -1,5 +1,5 @@
 import { pageTitle } from "@/i18n/metadata";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { getT } from "@/i18n/server";
 import { AuthError } from "./auth-error";

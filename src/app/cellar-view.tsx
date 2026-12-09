@@ -1,7 +1,7 @@
 "use client";
 
 import { textDir } from "@/lib/text-dir";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";

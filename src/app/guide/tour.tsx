@@ -1,7 +1,7 @@
 "use client";
 
 import { LineIcon, type IconName } from "@/components/line-icon";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { GUIDE_SEEN_COOKIE } from "@/lib/guide-first";
 import { MeaningUnits } from "@/components/meaning-units";

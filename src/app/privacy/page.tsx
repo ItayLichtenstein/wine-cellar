@@ -1,5 +1,5 @@
 import { MeaningUnits } from "@/components/meaning-units";
-import Link from "next/link";
+import Link from "@/components/link";
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
 

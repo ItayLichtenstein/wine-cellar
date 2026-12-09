@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { LineIcon } from "@/components/line-icon";
 import { useT } from "@/i18n/provider";

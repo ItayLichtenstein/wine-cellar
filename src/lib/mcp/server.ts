@@ -364,7 +364,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         if (error) {
           return {
             isError: true,
-            content: [{ type: "text" as const, text: error.hint === "too_many_drafts" ? "50 drafts are already waiting. Ask the user to approve or reject them first." : "Could not save the drafts. Try again." }],
+            content: [{ type: "text" as const, text: error.hint === "too_many_drafts" ? "50 drafts are already waiting. Ask the user to approve or reject them first." : error.hint === "ai_daily_limit" ? "This cellar reached its limit of 5,000 AI changes in 24 hours. Stop and tell the user to try again tomorrow." : "Could not save the drafts. Try again." }],
           };
         }
       }
@@ -408,6 +408,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   const label = (o: { winery: string; name: string; year?: number | null }) => `${o.winery} – ${o.name} ${o.year ?? "NV"}`;
   const notFound = "not found in the cellar (check the exact winery, name and vintage with search_cellar)";
   const tooMany = (error: { hint?: string } | null) => error?.hint === "too_many_drafts";
+  const DAILY_LIMIT = "this cellar reached its limit of 5,000 AI changes in 24 hours; stop and tell the user to try again tomorrow";
 
   /** One drink or move: done at once in edit mode, else saved as a draft. A line for the reply. */
   const oneAction = async (kind: "drink" | "move", input: Record<string, unknown>): Promise<string> => {
@@ -429,7 +430,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     }
     if (!canEdit) {
       const { error } = await db.from("drafts").insert({ cellar_id: cellarId, kind, payload: r.action, source: "mcp" as const });
-      if (error) return `${name}: NOT saved – ${tooMany(error) ? "50 drafts are already waiting; ask the user to approve or reject them first" : "try again"}.`;
+      if (error) return `${name}: NOT saved – ${tooMany(error) ? "50 drafts are already waiting; ask the user to approve or reject them first" : error.hint === "ai_daily_limit" ? DAILY_LIMIT : "try again"}.`;
       return `${name}: waiting for the user's approval.`;
     }
     const res = r.action.kind === "drink" ? await applyDrink(db, bottle.id, r.action) : await applyMove(db, bottle.id, target!);
