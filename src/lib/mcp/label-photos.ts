@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { wineWords } from "../page-image";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH, frameOf, frameRect, frameTag, tooSmall } from "../label-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, boxRect, frameOf, frameTag, tooSmall } from "../label-image";
 import { webpSize } from "../image-header";
 import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageSize as sharpSize, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
@@ -94,7 +94,8 @@ export async function storedLabelWidth(db: Db, path: string | null): Promise<num
   const size = await storedSize(db, path);
   if (size) {
     const frame = frameOf(path);
-    const rect = frame ? frameRect(size.width, size.height, frame) : null;
+    // Only the photo inside the frame: white margins (sheetPad) are not sharpness.
+    const rect = frame ? boxRect(size.width, size.height, frame, 0) : null;
     return rect ? rect.width : size.width;
   }
   const shown = await storedLabel(db, path);
