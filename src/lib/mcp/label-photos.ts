@@ -7,11 +7,13 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { wineWords } from "../page-image";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH, boxRect, composeFrame, frameOf, frameTag } from "../label-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, boxRect, frameOf, frameTag, tooSmall } from "../label-image";
 import { webpSize } from "../image-header";
 import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageSize as sharpSize, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
-import { checkLabel, type WineName } from "../label-check";
+
+/** The wine a photo is for. */
+export type WineName = { winery: string; name: string };
 
 export const IMAGE_MATCHES = ["exact", "other_vintage", "similar"] as const;
 export type ImageMatch = (typeof IMAGE_MATCHES)[number];
@@ -37,7 +39,7 @@ export type SavedLabel = { ok: true; path: string; width: number; thumb: string 
  * photo that is still sharper than that one is accepted (see tooSmall).
  */
 export async function saveWebLabel(db: Db, cellarId: string, wine: WineName, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
-  return storeLabel(db, cellarId, await checked(await fetchLabelImage(link, currentWidth, wineWords(wine.winery, wine.name)), wine), link, match);
+  return storeLabel(db, cellarId, await fetchLabelImage(link, currentWidth, wineWords(wine.winery, wine.name)), link, match);
 }
 
 /**
@@ -49,22 +51,7 @@ export async function cropWebLabel(db: Db, cellarId: string, wine: WineName, cur
   if (labelKind(current) !== "web") return { ok: false, reason: "only a photo an AI found on the web can be cropped (save one with set_label_photo first)" };
   const shown = await storedLabel(db, current!);
   if (!shown) return { ok: false, reason: "storage error" };
-  return storeLabel(db, cellarId, await checked(await cropToBox(shown, box), wine), link, match);
-}
-
-/** The photo only if the server's own look (checkLabel) finds this wine's front label in it. */
-async function checked(img: WebImage, wine: WineName): Promise<WebImage> {
-  if (!img.ok) return img;
-  const verdict = await checkLabel(img.webp, wine);
-  if (!verdict.ok) return verdict;
-  // Cut to the label the check saw: the automatic cut keeps the bottle's
-  // shoulder above a dark label, and the fridge then shows the shoulder.
-  if (verdict.box) {
-    const cut = await cropToBox(img.webp, verdict.box);
-    // The original stays the same; the frame moves to the new cut inside it.
-    if (cut.ok) return { ...cut, original: img.original, frame: img.frame && cut.frame ? composeFrame(img.frame, cut.frame) : undefined };
-  }
-  return img;
+  return storeLabel(db, cellarId, await cropToBox(shown, box), link, match);
 }
 
 /** Stores a fetched or cropped photo in the cellar's folder, with its previews. */
@@ -140,19 +127,6 @@ async function storedSize(db: Db, path: string): Promise<{ width: number; height
 }
 
 
-/**
- * True when the wine's current photo was checked and is not its front label
- * (a logo, a back label, another wine): then a replacement need not be
- * sharper than it. Unknown (no photo, the check is busy) is false.
- */
-export async function currentIsWrong(db: Db, path: string | null, wine: WineName): Promise<boolean> {
-  if (!path) return false;
-  const shown = await storedLabel(db, path);
-  if (!shown) return false;
-  const verdict = await checkLabel(shown, wine);
-  return !verdict.ok && !verdict.reason.startsWith("the photo could not be checked");
-}
-
 /** True when a photo was refused only because it is not sharper than the current one. */
 export const refusedAsSmall = (reason: string) => reason.startsWith("the photo is too small");
 
@@ -221,11 +195,12 @@ export function savedLabels(who: string, saved: { preview: { jpeg: string } | nu
 
 const WRONG_PHOTO =
   "another wine; a logo or brand mark instead of the label; a person, a hand, a phone, a glass or a whole scene; only the neck, capsule or back label; a label cut off, sideways or crooked; a tiny blurry image. " +
-  "Check the fridge view too: it shows only the middle of the photo, so a small bottle on a large background or a whole-bottle photo can show no label there.";
+  "Check the fridge view too: it shows only the middle of the photo, so a small bottle on a large background or a whole-bottle photo can show no label there. " +
+  "Read the winery and the wine's name on the label: if you cannot read them, or they are not this wine's, it is wrong. A bare bottle without a label is wrong too.";
 
 /** What the AI checks in a label it just saved. */
 export const CHECK_SAVED =
-  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at both before telling the user it is done, and if one shows any of these, call set_label_photo again for that wine with another link (a close photo of the front label works best): " + WRONG_PHOTO +
+  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at both before telling the user it is done, and if one shows any of these, call set_label_photo again for that wine with another link and current_is_wrong: true (a close photo of the front label works best): " + WRONG_PHOTO +
   " When the right label is in the photo but small (a whole bottle, a wide background), crop it instead: set_label_photo with the same image_url and label_box around the front label.";
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
@@ -390,16 +365,21 @@ export const PICK_OPTION =
   "Save your pick with set_label_photo and that option's link: it saves exactly what you see here. Set image_match honestly (another vintage on the label = other_vintage). " +
   "If no option fits a wine, find other links and compare again (when a shop blocks its page, send the photo's own link, the image file, instead: sites rarely block their photos); never save an option you would not show the user.";
 
-export type LabelOption = { link: string; ok: true; width: number; jpeg: string } | { link: string; ok: false; reason: string };
+/** `current`: the width of the wine's current photo, when this option is not sharper than it. */
+export type LabelOption = { link: string; ok: true; width: number; jpeg: string; current?: number } | { link: string; ok: false; reason: string };
 
 /** Fetches each link as set_label_photo would save it, without saving anything, for the AI to compare. */
 export async function labelOptions(wine: WineName, links: string[], currentWidth: number | null): Promise<LabelOption[]> {
   const one = async (raw: string): Promise<LabelOption> => {
     const link = raw.trim();
-    const img = await checked(await fetchLabelImage(link, currentWidth, wineWords(wine.winery, wine.name)), wine);
+    // Fetched as a first photo, so the AI also sees one that is not sharper
+    // than the current photo: only it can tell whether the current one is wrong.
+    const img = await fetchLabelImage(link, null, wineWords(wine.winery, wine.name));
     if (!img.ok) return { link, ok: false, reason: img.reason };
     const jpeg = await optionPreview(img.webp);
-    return jpeg ? { link, ok: true, width: img.width, jpeg } : { link, ok: false, reason: "the photo could not be drawn" };
+    if (!jpeg) return { link, ok: false, reason: "the photo could not be drawn" };
+    const notSharper = currentWidth !== null && tooSmall(img.width, currentWidth) !== null;
+    return { link, ok: true, width: img.width, jpeg, ...(notSharper ? { current: currentWidth } : {}) };
   };
   // At most 4 downloads at once, so a call stays within the function's memory.
   const options: LabelOption[] = [];
@@ -449,7 +429,8 @@ export function formatOptions(wines: { who: string; options: LabelOption[] }[]) 
     w.options.forEach((o, i) => {
       const n = `option ${i + 1} (${o.link})`;
       if (o.ok) {
-        lines.push(`- ${n}: works, label ${o.width}px wide – see "${w.who} – option ${i + 1}" below.`);
+        const smaller = o.current ? ` Not sharper than the wine's current photo (${o.current}px): save it only if the current photo is wrong (not this wine's front label), with current_is_wrong: true.` : "";
+        lines.push(`- ${n}: works, label ${o.width}px wide – see "${w.who} – option ${i + 1}" below.${smaller}`);
         shown.push({ who: `${w.who} – option ${i + 1}`, jpeg: o.jpeg });
       } else lines.push(`- ${n}: does not work – ${o.reason}.`);
     });

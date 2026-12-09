@@ -206,6 +206,17 @@ describe("formatOptions", () => {
     expect(lines[2]).toContain("option 2 (https://b.example/w): works, label 281px wide");
     expect(shown).toEqual([{ who: "CVNE – Viña Real – option 2", jpeg: "AAA" }]);
   });
+  it("says when an option is not sharper than the current photo, and how to save it anyway", () => {
+    const { lines, shown } = formatOptions([{ who: "W – N", options: [{ link: "https://b.example/w", ok: true, width: 150, jpeg: "B", current: 300 }] }]);
+    expect(lines[1]).toContain("Not sharper than the wine's current photo (300px)");
+    expect(lines[1]).toContain("current_is_wrong: true");
+    // The AI still sees it: only the AI can tell that the current photo is wrong.
+    expect(shown).toHaveLength(1);
+  });
+  it("asks the AI itself to judge a saved photo (the server no longer does)", () => {
+    expect(CHECK_SAVED).toContain("Read the winery and the wine's name");
+    expect(CHECK_SAVED).toContain("current_is_wrong: true");
+  });
   it("tells the AI to read the label and save its pick with set_label_photo", () => {
     expect(PICK_OPTION).toContain("set_label_photo");
     expect(PICK_OPTION).toContain("vintage");
@@ -299,5 +310,67 @@ describe("keepGoing", () => {
     expect(line).toContain("sites not tried yet");
     expect(line).toContain("Do not answer or ask the user yet");
     expect(keepGoing(0)).toBe("");
+  });
+});
+
+describe("what the AI tells the user", () => {
+  it("says whether searching again may help, without the technical side", async () => {
+    const t = (await import("./label-photos")).tellUser("https://app.example");
+    expect(t).toContain("searching again later may help");
+    expect(t).toContain("searching again will not help");
+    expect(t).toContain("https://app.example/labels");
+    expect(t).toContain("never the technical side");
+    expect(t).toContain("which wines got a photo and which did not");
+  });
+});
+
+describe("tolerant label tool input", () => {
+  it("reads an unknown or missing match as exact", async () => {
+    const { matchFrom } = await import("./label-photos");
+    expect(matchFrom("similar")).toBe("similar");
+    expect(matchFrom("Exact match")).toBe("exact");
+    expect(matchFrom(undefined)).toBe("exact");
+  });
+  it("keeps a label box within 0–1000 and refuses an empty one", async () => {
+    const { boxFrom } = await import("./label-photos");
+    expect(boxFrom({ left: -5, top: 100, right: 1200, bottom: 900 })).toEqual({ left: 0, top: 100, right: 1000, bottom: 900 });
+    expect(boxFrom({ left: 500, top: 100, right: 400, bottom: 900 })).toBeNull();
+    expect(boxFrom({ left: 0, top: 0, right: 10 })).toBeNull();
+    expect(boxFrom(undefined)).toBeNull();
+  });
+  it("tells a photo refused for size apart", async () => {
+    const { refusedAsSmall } = await import("./label-photos");
+    const { tooSmall } = await import("../label-image");
+    expect(refusedAsSmall(tooSmall(150, 300) ?? "")).toBe(true);
+    expect(refusedAsSmall("the photo is not a wine label")).toBe(false);
+  });
+});
+
+describe("several links per wine", () => {
+  it("tries each link once, in order, at most 8", async () => {
+    const { linksToTry } = await import("./label-photos");
+    expect(linksToTry(" https://a/1.jpg ", ["https://b/2.jpg", "https://a/1.jpg", " "])).toEqual(["https://a/1.jpg", "https://b/2.jpg"]);
+    expect(linksToTry("", ["https://b/2.jpg"])).toEqual(["https://b/2.jpg"]);
+    expect(linksToTry("https://x/0", Array.from({ length: 12 }, (_, i) => `https://s${i}/p.jpg`))).toHaveLength(8);
+  });
+  it("says why each site failed, by site", async () => {
+    const { whyNone } = await import("./label-photos");
+    expect(whyNone([{ link: "https://shop.example/p/1", reason: "blocked" }, { link: "not a link", reason: "bad" }])).toBe("shop.example: blocked; not a link: bad");
+  });
+});
+
+describe("the AI keeps searching", () => {
+  it("tells it to go on by itself when wines are left", async () => {
+    const { keepGoing } = await import("./label-photos");
+    expect(keepGoing(0)).toBe("");
+    expect(keepGoing(3)).toContain("3 wine(s) are not saved yet");
+    expect(keepGoing(3)).toContain("Do not answer or ask the user yet");
+  });
+  it("says to search again before answering", async () => {
+    expect((await import("./label-photos")).tellUser("https://x")).toContain("only after searching");
+    const { SEARCH_RULES } = await import("./label-photos");
+    expect(SEARCH_RULES).toContain("up to 3 rounds, before you answer or ask the user");
+    expect(SEARCH_RULES).toContain("several different sites in one call");
+    expect(SEARCH_RULES).toContain("do not send that site again");
   });
 });
