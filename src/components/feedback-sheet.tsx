@@ -35,10 +35,18 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // After a report goes out: a clear "sent" for a moment, then the sheet slides away by itself.
+  useEffect(() => {
+    if (status !== "sent") return;
+    const timer = setTimeout(dismiss, 1800);
+    return () => clearTimeout(timer);
+  }, [status, dismiss]);
+
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const r = toFeedback(text, location.href, navigator.userAgent);
     if (!r) return;
+    (document.activeElement as HTMLElement | null)?.blur(); // closes the phone keyboard
     setStatus("sending");
     const { data, error } = await createClient().rpc("report_feedback", {
       p_message: r.message, p_page: r.page, p_device: r.device, p_version: VERSION,
@@ -49,7 +57,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
     setStatus("sent");
   }
 
-  const note = { idle: null, sending: null, sent: t.feedback.sent, failed: t.feedback.failed, tooMany: t.feedback.tooMany }[status];
+  const note = { idle: null, sending: null, sent: null, failed: t.feedback.failed, tooMany: t.feedback.tooMany }[status];
 
   return (
     <dialog
@@ -68,31 +76,40 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
             ×
           </button>
         </div>
-        <form onSubmit={send} className="flex flex-col gap-3">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            dir="auto"
-            rows={5}
-            maxLength={FEEDBACK_MAX}
-            placeholder={t.feedback.placeholder}
-            aria-label={t.feedback.title}
-            className="rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
-          />
-          <p className="text-xs text-muted">{t.feedback.attached}</p>
-          {note && (
-            <p role="status" className={`text-sm ${status === "sent" ? "text-accent" : "text-danger"}`}>
-              {note}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={!text.trim() || status === "sending"}
-            className="rounded-full bg-accent px-4 py-2.5 font-medium text-on-accent disabled:opacity-50"
-          >
-            {status === "sending" ? t.feedback.sending : t.feedback.send}
-          </button>
-        </form>
+        {status === "sent" ? (
+          <div role="status" className="flex flex-col items-center gap-2 py-8 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-accent text-2xl text-on-accent" aria-hidden="true">
+              ✓
+            </span>
+            <p className="font-medium">{t.feedback.sent}</p>
+          </div>
+        ) : (
+          <form onSubmit={send} className="flex flex-col gap-3">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              dir="auto"
+              rows={5}
+              maxLength={FEEDBACK_MAX}
+              placeholder={t.feedback.placeholder}
+              aria-label={t.feedback.title}
+              className="rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
+            />
+            <p className="text-xs text-muted">{t.feedback.attached}</p>
+            {note && (
+              <p role="status" className="text-sm text-danger">
+                {note}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={!text.trim() || status === "sending"}
+              className="rounded-full bg-accent px-4 py-2.5 font-medium text-on-accent disabled:opacity-50"
+            >
+              {status === "sending" ? t.feedback.sending : t.feedback.send}
+            </button>
+          </form>
+        )}
       </div>
     </dialog>
   );
