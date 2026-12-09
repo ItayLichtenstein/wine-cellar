@@ -2,7 +2,7 @@
 
 import { useLocale, useT } from "@/i18n/provider";
 import { cellarTitle } from "@/lib/cellar-title";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ErrorNote } from "@/app/bottle/error-note";

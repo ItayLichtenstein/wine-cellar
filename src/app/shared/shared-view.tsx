@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { CellarView } from "@/app/cellar-view";
 import { drinkNow } from "@/lib/bottle-list";

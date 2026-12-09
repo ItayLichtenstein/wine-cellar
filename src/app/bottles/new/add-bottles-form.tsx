@@ -7,7 +7,7 @@ import {
   shouldShowAiHint,
   writeAiHintSeen,
 } from "@/lib/ai-hint";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSyncExternalStore } from "react";
 import { AI_PROVIDERS, type AiKey } from "@/lib/ai-providers";
 import { AiLogo } from "@/components/ai-logos";

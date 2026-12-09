@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 
 /**
  * "Up" to the parent screen, at the top of every inner page. A fixed

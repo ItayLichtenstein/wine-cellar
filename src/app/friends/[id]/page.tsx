@@ -1,5 +1,5 @@
 import { pageTitle } from "@/i18n/metadata";
-import Link from "next/link";
+import Link from "@/components/link";
 import { NotFoundView } from "@/components/not-found-view";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";

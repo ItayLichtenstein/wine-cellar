@@ -65,6 +65,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "calls": number,"cellar_id": string,"changes": number,"day": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calls"?: number,"cellar_id": string,"changes"?: number,"day"?: string
+                  }
+                  Update: {
+                    "calls"?: number,"cellar_id"?: string,"changes"?: number,"day"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_cellar_id_fkey"
+      columns: ["cellar_id"]
+isOneToOne: false
+      referencedRelation: "cellars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"app_admins": {
                   Row: {
                     "added_at": string,"user_id": string
@@ -709,6 +729,9 @@ isOneToOne: false
                            },
 "cellar_invite_names":
 { Args: { "p_token": string }; Returns: (string)[]
+                           },
+"count_ai_call":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "create_fridge":
 { Args: { "p_brand"?: string,"p_model"?: string,"p_name": string,"p_shelves": Json }; Returns: string

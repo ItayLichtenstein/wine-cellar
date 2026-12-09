@@ -1,7 +1,9 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createClient } from "@supabase/supabase-js";
+import { after } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { buildMcpServer } from "@/lib/mcp/server";
+import { countToolCalls } from "@/lib/mcp/count-calls";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 /**
@@ -47,6 +49,13 @@ async function handle(request: Request): Promise<Response> {
   const { data: grant } = clientId
     ? await db.from("ai_edit_grants").select("client_id").eq("client_id", clientId).maybeSingle()
     : { data: null };
+
+  // AI usage per cellar per day (ADR 0019, update 1): counted after the
+  // answer is sent, so the AI never waits for it.
+  if (request.method === "POST") {
+    const calls = await request.clone().json().then(countToolCalls, () => 0);
+    if (calls) after(async () => { for (let i = 0; i < calls; i++) await db.rpc("count_ai_call"); });
+  }
 
   const server = buildMcpServer({ db, cellarId, siteUrl: origin, canEdit: grant !== null });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

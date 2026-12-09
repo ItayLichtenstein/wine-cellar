@@ -1,6 +1,6 @@
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
+import Link from "@/components/link";
 import { HistoryList } from "./history-list";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";

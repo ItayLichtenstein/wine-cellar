@@ -2,7 +2,7 @@ import { countryName, grapeNames } from "@/lib/wine-names";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { WINE_TYPES } from "@/app/bottle/details";
