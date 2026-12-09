@@ -50,4 +50,14 @@ describe("dueAlerts", () => {
     expect(one(500)).toHaveLength(1);
   });
 
+
+  it("errors on users' devices go out in one email keyed by the newest id", () => {
+    const e = (id: number) => ({ id, created_at: "2026-12-03T09:00:00Z", kind: "load", message: "Timed\nout", page: "/", device: "iPhone", version: "abc1234", name: "דנה" });
+    const [a] = dueAlerts({ ...quiet, errors: [e(7), e(9)] }, now, site);
+    expect(a.key).toBe("errors:9");
+    expect(a.subject).toContain("2 שגיאות");
+    expect(a.body).toContain("כרטיס שלא נטען");
+    expect(a.body).toContain("Timed out");
+    expect(dueAlerts({ ...quiet, errors: [] }, now, site)).toEqual([]);
+  });
 });

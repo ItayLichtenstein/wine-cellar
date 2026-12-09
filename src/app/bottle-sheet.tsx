@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { reportError } from "@/components/error-reporter";
 import { useT } from "@/i18n/provider";
 import { DragHandle } from "@/components/drag-handle";
 import { PageDim } from "@/components/page-dim";
@@ -46,8 +47,9 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
         setDetails(d);
         setOpen(true);
       })
-      .catch(() => {
+      .catch((e) => {
         if (cancelled) return;
+        reportError("load", e);
         setLoadError(true);
         setOpen(true);
       });

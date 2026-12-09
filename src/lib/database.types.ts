@@ -203,6 +203,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"client_errors": {
+                  Row: {
+                    "created_at": string,"detail": string | null,"device": string | null,"id": number,"kind": string,"message": string,"page": string | null,"user_id": string | null,"version": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"detail"?: string | null,"device"?: string | null,"id"?: never,"kind": string,"message": string,"page"?: string | null,"user_id"?: string | null,"version"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"detail"?: string | null,"device"?: string | null,"id"?: never,"kind"?: string,"message"?: string,"page"?: string | null,"user_id"?: string | null,"version"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"critic_scores": {
                   Row: {
                     "cellar_id": string,"created_at": string,"critic": string,"id": string,"score": number,"vintage_id": string
@@ -221,26 +235,6 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "wine_vintages"
       referencedColumns: ["id","cellar_id"]
-    }
-                  ]
-                },"label_suggestions": {
-                  Row: {
-                    "cellar_id": string,"created_at": string,"id": string,"match": string,"path": string | null,"source": string,"status": string,"thumb": string | null,"wine_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "cellar_id": string,"created_at"?: string,"id"?: string,"match": string,"path"?: string | null,"source": string,"status"?: string,"thumb"?: string | null,"wine_id": string
-                  }
-                  Update: {
-                    "cellar_id"?: string,"created_at"?: string,"id"?: string,"match"?: string,"path"?: string | null,"source"?: string,"status"?: string,"thumb"?: string | null,"wine_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "label_suggestions_wine_id_fkey"
-      columns: ["wine_id"]
-isOneToOne: false
-      referencedRelation: "wines"
-      referencedColumns: ["id"]
     }
                   ]
                 },"drafts": {
@@ -378,6 +372,32 @@ isOneToOne: false
       columns: ["cellar_id"]
 isOneToOne: false
       referencedRelation: "cellars"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"label_suggestions": {
+                  Row: {
+                    "cellar_id": string,"created_at": string,"id": string,"match": string,"path": string | null,"source": string,"status": string,"thumb": string | null,"wine_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cellar_id": string,"created_at"?: string,"id"?: string,"match": string,"path"?: string | null,"source": string,"status"?: string,"thumb"?: string | null,"wine_id": string
+                  }
+                  Update: {
+                    "cellar_id"?: string,"created_at"?: string,"id"?: string,"match"?: string,"path"?: string | null,"source"?: string,"status"?: string,"thumb"?: string | null,"wine_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "label_suggestions_cellar_id_fkey"
+      columns: ["cellar_id"]
+isOneToOne: false
+      referencedRelation: "cellars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "label_suggestions_wine_id_fkey"
+      columns: ["wine_id"]
+isOneToOne: false
+      referencedRelation: "wines"
       referencedColumns: ["id"]
     }
                   ]
@@ -615,12 +635,6 @@ isOneToOne: false
 "add_bottles":
 { Args: { "p_drink_from"?: number,"p_drink_to"?: number,"p_is_gift"?: boolean,"p_name": string,"p_paid"?: number,"p_places"?: Json,"p_quantity": number,"p_regular"?: number,"p_rest_status"?: Database["public"]['Enums']["bottle_status"],"p_type"?: Database["public"]['Enums']["wine_type"],"p_winery": string,"p_year"?: number }; Returns: (string)[]
                            },
-"bottle_card":
-{ Args: { "p_bottle_id": string }; Returns: Json
-                           },
-"approve_label_suggestion":
-{ Args: { "p_id": string }; Returns: string
-                           },
 "add_friend_wine_to_wishlist":
 { Args: { "p_wine_id": string,"p_year"?: number }; Returns: string
                            },
@@ -677,6 +691,12 @@ isOneToOne: false
                            },
 "alert_snapshot":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"approve_label_suggestion":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"bottle_card":
+{ Args: { "p_bottle_id": string }; Returns: Json
                            },
 "can_read_cellar":
 { Args: { "p_cellar_id": string }; Returns: boolean
@@ -776,6 +796,9 @@ isOneToOne: false
                            },
 "remove_member":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"report_client_error":
+{ Args: { "p_detail": string,"p_device": string,"p_kind": string,"p_message": string,"p_page": string,"p_version": string }; Returns: undefined
                            },
 "require_app_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined

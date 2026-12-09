@@ -1,6 +1,8 @@
 # Email alerts for the app owner (ADR 0011, update 1): a free-plan quota
-# past 80%, a user far busier than usual, a burst of sign-ups. Every three
-# hours (GitHub may run it later than that; for alerts that is fine).
+# past 80%, a user far busier than usual, a burst of sign-ups, and errors
+# on users' devices (ADR 0019). Every 10 minutes since 9.12, for the errors
+# (GitHub may run it later than that); quota and activity alerts still go
+# out once a month or a day.
 #
 # Secrets: SUPABASE_DB_PASSWORD (as the backup), ALERT_FROM (the app's Gmail
 # address), ALERT_EMAILS (where to send, comma separated) and
@@ -10,7 +12,7 @@ name: Owner alerts
 
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "*/10 * * * *" # errors on users' devices need minutes, not hours (ADR 0019)
   workflow_dispatch:
     inputs:
       test_email:

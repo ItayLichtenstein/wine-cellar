@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Heebo } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
 import { UndoDrinkBar } from "@/components/undo-drink-bar";
+import { ErrorReporter } from "@/components/error-reporter";
 import { I18nProvider } from "@/i18n/provider";
 import { getLocale, getT } from "@/i18n/server";
 import { splashLinks } from "@/lib/splash";
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <WithLocale>
             {children}
+            <ErrorReporter />
             <UndoDrinkBar />
             <BottomNav />
           </WithLocale>
