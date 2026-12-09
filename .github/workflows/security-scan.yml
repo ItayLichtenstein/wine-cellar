@@ -1,0 +1,22 @@
+# Outside-in security scan of the live site (OWASP ZAP baseline). Passive:
+# it only reads pages and checks headers, cookies and known weak spots; it
+# never attacks. Run by hand (Actions -> Security scan -> Run workflow).
+# The report is kept as a run artifact, not posted as an issue.
+name: Security scan
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: zaproxy/action-baseline@6c5a007541891231cd9e0ddec25d4f25c59c9874 # v0.15.0
+        with:
+          target: https://the-wine-cellar-app.vercel.app
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-report
