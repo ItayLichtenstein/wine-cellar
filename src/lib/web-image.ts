@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, thumbFit, tooSmall, type LabelBox } from "./label-image";
+import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, frameRect, tooSmall, type LabelBox } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -362,27 +362,16 @@ export async function fridgePreview(image: Buffer): Promise<string | null> {
 
 /**
  * The thumbnail, 144×192 and upright, as makeThumb draws it: the middle of
- * the photo, or a tall label whole on its own average colour (thumbFit).
- * Null if it is not an image.
+ * the photo (cover). Null if it is not an image.
  */
 async function fridgeBox(image: Buffer): Promise<Sharp | null> {
   try {
-    const upright = await sharp(image).rotate().toBuffer({ resolveWithObject: true });
-    const { width, height } = upright.info;
-    const tall = thumbFit(width, height) === "contain";
-    const background = tall ? await averageColour(upright.data) : undefined;
-    const box = sharp(upright.data).resize(THUMB.width, THUMB.height, tall ? { fit: "contain", background } : { fit: "cover" });
+    const box = sharp(await sharp(image).rotate().toBuffer()).resize(THUMB.width, THUMB.height, { fit: "cover" });
     await box.clone().metadata();
     return box;
   } catch {
     return null;
   }
-}
-
-/** The photo's average colour (what a one-pixel copy of it is). */
-async function averageColour(image: Buffer): Promise<{ r: number; g: number; b: number }> {
-  const px = await sharp(image).removeAlpha().resize(1, 1, { fit: "fill" }).raw().toBuffer();
-  return { r: px[0], g: px[1], b: px[2] };
 }
 
 /**
@@ -413,13 +402,25 @@ export async function optionPreview(image: Buffer): Promise<string | null> {
 }
 
 
-/** The part of a stored photo its frame shows (the whole photo without one). */
+/**
+ * The part of a stored photo its frame shows (the whole photo without one),
+ * white where the frame reaches past the photo (sheetPad), as cropBlob draws it.
+ */
 export async function framedPart(image: Buffer, box: LabelBox | null): Promise<Buffer> {
   if (!box) return image;
   try {
     const { width = 0, height = 0 } = await sharp(image).metadata();
-    const rect = boxRect(width, height, box, 0);
-    return rect ? await sharp(image).extract(rect).webp({ quality: 85 }).toBuffer() : image;
+    const rect = frameRect(width, height, box);
+    if (!rect) return image;
+    const pad = {
+      left: Math.max(0, -rect.left),
+      top: Math.max(0, -rect.top),
+      right: Math.max(0, rect.left + rect.width - width),
+      bottom: Math.max(0, rect.top + rect.height - height),
+    };
+    // Two steps: sharp would cut before it adds the white in one pipeline.
+    const padded = await sharp(image).extend({ ...pad, background: "#ffffff" }).toBuffer();
+    return await sharp(padded).extract({ left: rect.left + pad.left, top: rect.top + pad.top, width: rect.width, height: rect.height }).webp({ quality: 85 }).toBuffer();
   } catch {
     return image;
   }

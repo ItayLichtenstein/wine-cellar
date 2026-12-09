@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Db } from "../fridges";
 import { wineWords } from "../page-image";
-import { LABEL_BUCKET, MIN_LABEL_WIDTH, boxRect, frameOf, frameTag, tooSmall } from "../label-image";
+import { LABEL_BUCKET, MIN_LABEL_WIDTH, frameOf, frameRect, frameTag, tooSmall } from "../label-image";
 import { webpSize } from "../image-header";
 import { cropToBox, fetchLabelImage, framedPart, fridgePreview, imageSize as sharpSize, imageWidth, labelPreview, optionPreview, serverThumb, type WebImage } from "../web-image";
 import type { LabelBox } from "../label-image";
@@ -94,7 +94,7 @@ export async function storedLabelWidth(db: Db, path: string | null): Promise<num
   const size = await storedSize(db, path);
   if (size) {
     const frame = frameOf(path);
-    const rect = frame ? boxRect(size.width, size.height, frame, 0) : null;
+    const rect = frame ? frameRect(size.width, size.height, frame) : null;
     return rect ? rect.width : size.width;
   }
   const shown = await storedLabel(db, path);
@@ -200,7 +200,7 @@ const WRONG_PHOTO =
 
 /** What the AI checks in a label it just saved. */
 export const CHECK_SAVED =
-  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at both before telling the user it is done, and if one shows any of these, call set_label_photo again for that wine with another link and current_is_wrong: true (a close photo of the front label works best): " + WRONG_PHOTO +
+  "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at each one now, before you tell the user anything: read the winery and the wine's name on the label, and check the fridge view. If one shows any of these, call set_label_photo again for that wine with another link and current_is_wrong: true (a close photo of the front label works best): " + WRONG_PHOTO +
   " When the right label is in the photo but small (a whole bottle, a wide background), crop it instead: set_label_photo with the same image_url and label_box around the front label.";
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
@@ -361,7 +361,7 @@ export async function findSmallLabels(
 /** What the AI looks for when it picks among the options of compare_label_photos. */
 export const PICK_OPTION =
   "Each working option is shown as the app will save it: the photo on the bottle card, and on its right how it looks in the fridge. " +
-  "Pick, for each wine, the option that shows this wine's front label (read the name; read the vintage if you can), upright, not cut off, and readable in the fridge view. " +
+  "Look at every image before you pick, and read the winery and the wine's name on each label. Pick, for each wine, the option that shows this wine's front label (read the name; read the vintage if you can), upright, not cut off, and readable in the fridge view. " +
   "Save your pick with set_label_photo and that option's link: it saves exactly what you see here. Set image_match honestly (another vintage on the label = other_vintage). " +
   "If no option fits a wine, find other links and compare again (when a shop blocks its page, send the photo's own link, the image file, instead: sites rarely block their photos); never save an option you would not show the user.";
 

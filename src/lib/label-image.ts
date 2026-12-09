@@ -87,23 +87,6 @@ export function coverCrop(width: number, height: number, w: number, h: number): 
   return { sx: Math.round((width - sw) / 2), sy: Math.round((height - sh) / 2), sw, sh };
 }
 
-/**
- * How a label fills the fridge thumbnail. A label much taller than the
- * thumbnail (3:4) is shown whole, narrower, on its own colour ("contain"):
- * cut to its middle ("cover"), a tall label kept only its crest and lost
- * the wine's name above or below it. Anything else fills the box (cover).
- */
-export const TALL_LABEL = (THUMB.height / THUMB.width) * 1.15;
-export function thumbFit(width: number, height: number): "cover" | "contain" {
-  return width > 0 && height / width > TALL_LABEL ? "contain" : "cover";
-}
-
-/** Where a whole tall label goes in a (w × h) box: full height, centred across. */
-export function containRect(width: number, height: number, w: number, h: number): { dx: number; dy: number; dw: number; dh: number } {
-  const dw = Math.min(w, Math.round((h * width) / height));
-  return { dx: Math.round((w - dw) / 2), dy: 0, dw, dh: h };
-}
-
 /** Scales (width, height) down so the longer side is at most `max`; never up. */
 export function fitSize(width: number, height: number, max = MAX_SIDE): { width: number; height: number } {
   const scale = Math.min(1, max / Math.max(width, height));
@@ -162,18 +145,8 @@ export async function makeThumb(image: Blob): Promise<string> {
   canvas.width = THUMB.width;
   canvas.height = THUMB.height;
   const ctx = canvas.getContext("2d")!;
-  if (thumbFit(bitmap.width, bitmap.height) === "contain") {
-    // The label's own average colour behind it: the photo shrunk to one pixel.
-    ctx.drawImage(bitmap, 0, 0, 1, 1);
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-    ctx.fillRect(0, 0, THUMB.width, THUMB.height);
-    const { dx, dy, dw, dh } = containRect(bitmap.width, bitmap.height, THUMB.width, THUMB.height);
-    ctx.drawImage(bitmap, dx, dy, dw, dh);
-  } else {
-    const { sx, sy, sw, sh } = coverCrop(bitmap.width, bitmap.height, THUMB.width, THUMB.height);
-    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, THUMB.width, THUMB.height);
-  }
+  const { sx, sy, sw, sh } = coverCrop(bitmap.width, bitmap.height, THUMB.width, THUMB.height);
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, THUMB.width, THUMB.height);
   bitmap.close();
   const webp = canvas.toDataURL("image/webp", 0.8);
   if (webp.startsWith("data:image/webp") && webp.length <= THUMB_MAX_CHARS) return webp;
@@ -315,33 +288,70 @@ export type FrameGrip = "move" | "tl" | "tr" | "bl" | "br";
 const MIN_FRAME = 80;
 
 /**
- * The crop frame after the user drags one grip by dx, dy (thousandths of the
- * photo): kept inside the photo and never smaller than MIN_FRAME.
+ * How far a frame may ever reach past the photo's edges, in thousandths of
+ * the photo (one whole photo on each side). Outside the photo the cut is white.
  */
-export function moveFrame(box: LabelBox, grip: FrameGrip, dx: number, dy: number): LabelBox {
+const LO = -1000, HI = 2000;
+
+/**
+ * The white margin "Edit the photo" shows around a (width × height) photo,
+ * in thousandths of the photo on each side: wide enough that a tall label
+ * framed whole, with white at its sides, has the fridge thumbnail's shape
+ * (3:4), and the same for a wide label above and below; at least 10%.
+ */
+export function sheetPad(width: number, height: number): { x: number; y: number } {
+  const pad = (need: number) => Math.min(-LO, Math.max(100, Math.round(((need - 1) / 2) * 1000) + 50));
+  const portrait = THUMB.width / THUMB.height;
+  return width > 0 && height > 0 ? { x: pad((portrait * height) / width), y: pad(width / (portrait * height)) } : { x: 100, y: 100 };
+}
+
+/**
+ * The crop frame after the user drags one grip by dx, dy (thousandths of the
+ * photo): kept inside the photo and the white margin `pad` around it
+ * (sheetPad; none by default), never smaller than MIN_FRAME.
+ */
+export function moveFrame(box: LabelBox, grip: FrameGrip, dx: number, dy: number, pad = { x: 0, y: 0 }): LabelBox {
+  const LO = { x: -pad.x, y: -pad.y }, HI = { x: 1000 + pad.x, y: 1000 + pad.y };
   if (grip === "move") {
-    const x = Math.min(1000 - box.right, Math.max(-box.left, dx));
-    const y = Math.min(1000 - box.bottom, Math.max(-box.top, dy));
+    const x = Math.min(HI.x - box.right, Math.max(LO.x - box.left, dx));
+    const y = Math.min(HI.y - box.bottom, Math.max(LO.y - box.top, dy));
     return { left: box.left + x, right: box.right + x, top: box.top + y, bottom: box.bottom + y };
   }
   const next = { ...box };
-  if (grip === "tl" || grip === "bl") next.left = Math.min(box.right - MIN_FRAME, Math.max(0, box.left + dx));
-  if (grip === "tr" || grip === "br") next.right = Math.max(box.left + MIN_FRAME, Math.min(1000, box.right + dx));
-  if (grip === "tl" || grip === "tr") next.top = Math.min(box.bottom - MIN_FRAME, Math.max(0, box.top + dy));
-  if (grip === "bl" || grip === "br") next.bottom = Math.max(box.top + MIN_FRAME, Math.min(1000, box.bottom + dy));
+  if (grip === "tl" || grip === "bl") next.left = Math.min(box.right - MIN_FRAME, Math.max(LO.x, box.left + dx));
+  if (grip === "tr" || grip === "br") next.right = Math.max(box.left + MIN_FRAME, Math.min(HI.x, box.right + dx));
+  if (grip === "tl" || grip === "tr") next.top = Math.min(box.bottom - MIN_FRAME, Math.max(LO.y, box.top + dy));
+  if (grip === "bl" || grip === "br") next.bottom = Math.max(box.top + MIN_FRAME, Math.min(HI.y, box.bottom + dy));
   return next;
 }
 
-/** The part of a photo inside the frame, as a new WebP (JPEG on Safari). Browser only. */
+/**
+ * The pixels a frame covers in a (width × height) photo. Unlike boxRect it
+ * is not kept inside the photo: a frame may reach into the white margin
+ * (sheetPad), so left/top can be negative. Null when the frame is upside down.
+ */
+export function frameRect(width: number, height: number, box: LabelBox): { left: number; top: number; width: number; height: number } | null {
+  if (box.right <= box.left || box.bottom <= box.top) return null;
+  const left = Math.round((box.left / 1000) * width), top = Math.round((box.top / 1000) * height);
+  const w = Math.round((box.right / 1000) * width) - left, h = Math.round((box.bottom / 1000) * height) - top;
+  return w > 0 && h > 0 ? { left, top, width: w, height: h } : null;
+}
+
+/** The part of a photo inside the frame (white outside the photo), as a new WebP (JPEG on Safari). Browser only. */
 export async function cropBlob(image: Blob, box: LabelBox): Promise<Blob> {
   const bitmap = await createImageBitmap(image);
-  const rect = boxRect(bitmap.width, bitmap.height, box, 0);
+  const rect = frameRect(bitmap.width, bitmap.height, box);
   if (!rect) throw new Error("frame");
   const { width, height } = fitSize(rect.width, rect.height);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext("2d")!.drawImage(bitmap, rect.left, rect.top, rect.width, rect.height, 0, 0, width, height);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, height);
+  // The whole photo, scaled and shifted so the frame fills the canvas.
+  const scale = width / rect.width;
+  ctx.drawImage(bitmap, -rect.left * scale, -rect.top * scale, bitmap.width * scale, bitmap.height * scale);
   bitmap.close();
   return encode(canvas, 0.85);
 }
@@ -351,12 +361,14 @@ export async function cropBlob(image: Blob, box: LabelBox): Promise<Blob> {
  * show (the label), so "Edit the photo" only moves the frame and a cut that
  * took too much away can grow back. The frame lives in the photo's name:
  *   <stem>-f<l>-<t>-<r>-<b>.<ext>   (thousandths; no tag = show it all)
+ * A value may be below 0 or above 1000 (a frame reaching into the white
+ * margin, sheetPad): -f-540-0-1540-1000 is a tall label with white sides.
  */
-const FRAME_TAG = /-f(\d{1,4})-(\d{1,4})-(\d{1,4})-(\d{1,4})$/;
+const FRAME_TAG = /-f(-?\d{1,4})-(-?\d{1,4})-(-?\d{1,4})-(-?\d{1,4})$/;
 
 /** The tag that records the frame in a photo's name. */
 export function frameTag(box: LabelBox): string {
-  const n = (v: number) => Math.min(1000, Math.max(0, Math.round(v)));
+  const n = (v: number) => Math.min(HI, Math.max(LO, Math.round(v)));
   return `-f${n(box.left)}-${n(box.top)}-${n(box.right)}-${n(box.bottom)}`;
 }
 
@@ -366,7 +378,7 @@ export function frameOf(path: string | null | undefined): LabelBox | null {
   const m = FRAME_TAG.exec(path.replace(/\.[a-z0-9]+$/i, ""));
   if (!m) return null;
   const [left, top, right, bottom] = m.slice(1).map(Number);
-  return right > left && bottom > top && right <= 1000 && bottom <= 1000 ? { left, top, right, bottom } : null;
+  return right > left && bottom > top && left >= LO && top >= LO && right <= HI && bottom <= HI ? { left, top, right, bottom } : null;
 }
 
 /** The same photo under a name with another frame (the file is copied, not cut). */

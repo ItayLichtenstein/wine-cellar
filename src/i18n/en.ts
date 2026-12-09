@@ -195,7 +195,7 @@ export const en: Dictionary = {
       badType: "Only JPEG, PNG or WebP can be uploaded",
       failed: "Uploading didn't work, please try again",
       edit: "Edit the photo",
-      editHint: "Drag the corners so the frame is around the label",
+      editHint: "Drag the corners so the frame is around the label (it can also go into the white)",
       editSave: "Save",
       delete: "Delete the photo",
       deleteAsk: "Delete the label photo?",

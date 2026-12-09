@@ -7,7 +7,8 @@ import { frameOf } from "@/lib/label-image";
  * A stored label photo as the app shows it: only the part its frame marks
  * (the frame is in the photo's name, see frameOf). The photo is stored whole
  * once, so moving the frame later never loses anything. `className` sets the
- * height (e.g. h-56); the width follows the frame's shape.
+ * height (e.g. h-56); the width follows the frame's shape. Where the frame
+ * reaches past the photo (sheetPad) the background shows: white, like the cut.
  */
 export function FramedImg({
   src,
@@ -33,7 +34,7 @@ export function FramedImg({
   const h = frame.bottom - frame.top;
   // The frame's shape is known once the photo's own size is: until then it stays hidden.
   return (
-    <div className={`${className} relative overflow-hidden ${ratio ? "" : "invisible"}`} style={{ aspectRatio: ratio ?? 3 / 4 }}>
+    <div className={`${className} relative overflow-hidden bg-white ${ratio ? "" : "invisible"}`} style={{ aspectRatio: ratio ?? 3 / 4 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
