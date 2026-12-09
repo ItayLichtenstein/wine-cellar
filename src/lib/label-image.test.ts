@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, containRect, coverCrop, thumbFit, fitSize, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
+import { bottleColumns, coverCrop, fitSize, frameRect, sheetPad, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -171,6 +171,12 @@ describe("moveFrame", () => {
     expect(moveFrame(box, "tl", 50, 200)).toEqual({ left: 150, top: 300, right: 900, bottom: 900 });
     expect(moveFrame(box, "br", 300, 300)).toEqual({ left: 100, top: 100, right: 1000, bottom: 1000 });
   });
+  it("lets the frame reach into the white margin, and no further", () => {
+    const pad = { x: 500, y: 100 };
+    expect(moveFrame(box, "tl", -900, -150, pad)).toEqual({ left: -500, top: -50, right: 900, bottom: 900 });
+    expect(moveFrame(box, "br", 900, 900, pad)).toEqual({ left: 100, top: 100, right: 1500, bottom: 1100 });
+    expect(moveFrame(box, "move", -900, 0, pad)).toEqual({ left: -500, top: 100, right: 300, bottom: 900 });
+  });
   it("never makes the frame smaller than a label", () => {
     expect(moveFrame(box, "tr", -900, 900)).toEqual({ left: 100, top: 820, right: 180, bottom: 900 });
   });
@@ -192,28 +198,43 @@ describe("the frame in a photo's name", () => {
     expect(frameOf("c/web-ab.webp")).toBeNull();
     expect(frameOf("c/web-ab-f900-20-10-950.webp")).toBeNull();
   });
+  it("keeps a frame that reaches into the white margin, and no further", async () => {
+    const { frameOf, framedPath } = await import("./label-image");
+    const path = framedPath("c/w1-1733.webp", { left: -150, top: 0, right: 1150, bottom: 1000 });
+    expect(path).toBe("c/w1-1733-f-150-0-1150-1000.webp");
+    expect(frameOf(path)).toEqual({ left: -150, top: 0, right: 1150, bottom: 1000 });
+    expect(framedPath(path, { left: -1900, top: -5, right: 2500, bottom: 900 })).toBe("c/w1-1733-f-1000--5-2000-900.webp");
+    expect(frameOf("c/w1-f-1100-0-1000-1000.webp")).toBeNull();
+    expect(frameOf("c/w1-f0-0-2100-1000.webp")).toBeNull();
+  });
   it("places a box inside a cut back in the original", async () => {
     const { composeFrame } = await import("./label-image");
     expect(composeFrame({ left: 100, top: 200, right: 600, bottom: 700 }, { left: 0, top: 500, right: 1000, bottom: 1000 })).toEqual({ left: 100, top: 450, right: 600, bottom: 700 });
   });
 });
 
-describe("thumbFit", () => {
-  it("fills the box with a label about as tall as the thumbnail", () => {
-    expect(thumbFit(300, 400)).toBe("cover");
-    expect(thumbFit(300, 450)).toBe("cover");
-    expect(thumbFit(800, 600)).toBe("cover");
+describe("frameRect", () => {
+  it("is the frame's pixels, also past the photo's edge (white there)", () => {
+    expect(frameRect(400, 1000, { left: -200, top: 0, right: 1200, bottom: 1000 })).toEqual({ left: -80, top: 0, width: 560, height: 1000 });
+    expect(frameRect(1000, 1000, { left: 100, top: 200, right: 600, bottom: 700 })).toEqual({ left: 100, top: 200, width: 500, height: 500 });
   });
-  it("shows a much taller label whole, so its name is not cut off", () => {
-    expect(thumbFit(300, 700)).toBe("contain");
-  });
-  it("never divides by zero", () => {
-    expect(thumbFit(0, 100)).toBe("cover");
+  it("refuses a frame upside down", () => {
+    expect(frameRect(100, 100, { left: 600, top: 0, right: 500, bottom: 100 })).toBeNull();
   });
 });
 
-describe("containRect", () => {
-  it("puts a tall label at full height, centred across", () => {
-    expect(containRect(300, 800, 144, 192)).toEqual({ dx: 36, dy: 0, dw: 72, dh: 192 });
+describe("sheetPad", () => {
+  it("gives a tall label room for white sides, enough for the thumbnail's shape", () => {
+    // 360 × 1000: framed whole at 3:4 it is 750 wide, so 195 of white each side = 542 thousandths.
+    const pad = sheetPad(360, 1000);
+    expect(pad.x).toBe(592);
+    expect(pad.y).toBe(100);
+    expect(1000 + 2 * pad.x).toBeGreaterThanOrEqual(((1000 * 3) / 4 / 360) * 1000);
+  });
+  it("gives a wide label room above and below, at least 10% everywhere, at most a whole photo", () => {
+    expect(sheetPad(1000, 500).y).toBe(883);
+    expect(sheetPad(300, 400)).toEqual({ x: 100, y: 100 });
+    expect(sheetPad(100, 1000).x).toBe(1000);
+    expect(sheetPad(0, 0)).toEqual({ x: 100, y: 100 });
   });
 });

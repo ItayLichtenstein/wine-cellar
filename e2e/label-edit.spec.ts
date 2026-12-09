@@ -96,3 +96,31 @@ test("Escape closes the photo editor but not the card", async ({ page }) => {
   await expect(editor).toBeHidden();
   await expect(card).toBeVisible();
 });
+
+// A tall label: the frame goes past the photo into the white around it, so the
+// whole label fits the fridge thumbnail with white at its sides (ADR 0016).
+test("the frame can reach into the white around the photo", async ({ page }) => {
+  await signIn(page, "en", "friend");
+  await page.getByRole("button", { name: /(\d{4}|NV), / }).nth(2).tap();
+  const card = page.getByRole("dialog", { name: "Bottle details" });
+  await expect(card).toBeVisible();
+  const photo = await sharp({ create: { width: 300, height: 900, channels: 3, background: "#c8b080" } }).png().toBuffer();
+  await card.locator('input[type="file"]').setInputFiles({ name: "label.png", mimeType: "image/png", buffer: photo });
+  const editor = page.getByRole("dialog", { name: "Edit the photo" });
+  await expect(editor).toBeVisible({ timeout: 15_000 });
+  const img = (await editor.getByRole("img").boundingBox())!;
+  for (const [g, dx] of [["tl", -1], ["br", 1]] as const) {
+    const b = (await editor.locator(`[data-grip="${g}"]`).boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    // Far past the photo: the frame stops at the white's edge (sheetPad: 675 for a 1:3 photo).
+    await page.mouse.move(b.x + b.width / 2 + dx * img.width, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+  }
+  const frame = (await editor.locator("[data-frame]").boundingBox())!;
+  expect(frame.x).toBeLessThan(img.x - img.width * 0.1);
+  expect(frame.x + frame.width).toBeGreaterThan(img.x + img.width * 1.1);
+  await editor.getByRole("button", { name: "Save" }).click();
+  await expect(editor).toBeHidden({ timeout: 15_000 });
+  await expect(card.getByRole("img", { name: "Wine label" })).toHaveAttribute("src", /-f-675-\d+-1675-\d+\.(webp|jpg)/, { timeout: 15_000 });
+});

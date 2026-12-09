@@ -990,8 +990,8 @@ export function registerMoreTools(
     {
       title: "Compare label photo options",
       description:
-        "Look before you save a label photo: give up to 8 links per wine (the photo's own link, or its page at a shop or the winery). " + IMAGE_LINKS + " The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
-        "Then save the right one with set_label_photo. Nothing is saved here, so it works in every mode. Several wines in ONE call. " + SEARCH_RULES,
+        "Always look before you save a label photo: give up to 8 links per wine (the photo's own link, or its page at a shop or the winery). " + IMAGE_LINKS + " The server prepares each one exactly as set_label_photo would save it (a bottle lying on its side is stood up, the label is cut out of a whole-bottle photo) and shows you every one that works, beside how it looks in the fridge, and why the others do not. " +
+        "Then really look at every image in the reply, one by one: read the winery and the wine's name on each label, and save with set_label_photo only an option where you read both and they are this wine's. Nothing is saved here, so it works in every mode. Several wines in ONE call. " + SEARCH_RULES,
       inputSchema: {
         wines: z
           .array(
@@ -1040,12 +1040,12 @@ export function registerMoreTools(
       title: "Add or replace label photos",
       description:
         "Gives wines already in the cellar a label photo, or replaces the one they have. It shows at once, and the user can undo it on the site. " +
-        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works, so put the link you trust most first. The reply shows you what was saved: look at it and fix a wrong one. " +
+        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works, so put the link you trust most first. " +
+        "Look at the photos before you save: compare_label_photos first is the best way, and there read the winery and the wine's name on the label. After you save, look at every image in the reply (the photo and the fridge view) before you say anything to the user, and fix a wrong one at once. " +
         SEARCH_RULES + " " +
         "Good links: the image file itself (sites rarely block their photos), else the wine's page at the winery's own site first, then Israeli shops and foreign shops. " +
         "Not Vivino (refused), and never a home page, an article or a social post (their image is a logo or a marketing photo). A shop's normal product photo is big enough, a thumbnail link too. " +
         "When the user asks to replace a photo, they found it bad even if it is sharp (a home snapshot, an angle, a busy background): look for a clean shop or winery photo, do not argue. " +
-        "When unsure, look first with compare_label_photos and save the option you picked. " +
         `Photos sent in the chat cannot be passed on: the user takes those at ${labelsPage(siteUrl)}. Needs the user's OK for changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
