@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { aiDisplayName } from "@/lib/ai-providers";
 import { BusyPanel } from "./busy-panel";
 import { UsersPanel } from "./users-panel";
+import { ServerPanel } from "./server-panel";
 
 // No page title of its own: the browser tab would tell anyone that the page exists.
 
@@ -43,7 +44,7 @@ async function AdminData() {
   const { data: isAdmin } = await supabase.rpc("is_app_admin");
   if (!isAdmin) return <NotFoundView />;
 
-  const [t, locale, overview, users, busy, aiByClient, actions] = await Promise.all([
+  const [t, locale, overview, users, busy, aiByClient, actions, serverUsage, aiToday] = await Promise.all([
     getT(),
     getLocale(),
     supabase.rpc("admin_overview"),
@@ -51,6 +52,8 @@ async function AdminData() {
     supabase.rpc("admin_top_users"),
     supabase.rpc("admin_ai_by_client"),
     supabase.from("admin_actions").select("id, action, target_name, reason, created_at").order("id", { ascending: false }).limit(50),
+    supabase.rpc("admin_server_usage"),
+    supabase.rpc("admin_ai_usage_today"),
   ]);
   const o = overview.data as Overview | null;
   if (!o) return <p role="alert">{t.admin.loadFailed}</p>;
@@ -134,6 +137,8 @@ async function AdminData() {
           <UsageLink href={SUPABASE_USAGE} label={a.usageSupabase} />
         </div>
       </section>
+
+      <ServerPanel routes={serverUsage.data ?? []} aiToday={aiToday.data ?? []} />
 
       <BusyPanel busy={busy.data ?? []} users={users.data ?? []} />
 
