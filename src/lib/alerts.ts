@@ -12,6 +12,19 @@ export type AlertSnapshot = {
   busy: { user_id: string; name: string; bottles_added: number; photos: number; ai_changes: number }[];
   /** Keys of the alerts already sent (last 40 days). */
   sent: string[];
+  /** Errors on users' devices not emailed yet, newest 20 (migration 65). */
+  errors?: ClientError[];
+};
+
+export type ClientError = {
+  id: number;
+  created_at: string;
+  kind: string;
+  message: string;
+  page: string | null;
+  device: string | null;
+  version: string | null;
+  name: string;
 };
 
 export type Alert = { key: string; subject: string; body: string };
@@ -71,8 +84,31 @@ export function dueAlerts(s: AlertSnapshot, now: Date, siteUrl: string): Alert[]
     });
   }
 
+  const errors = s.errors ?? [];
+  if (errors.length) {
+    // One email for all of them; the key is the newest id, the cursor for the next run.
+    const newest = Math.max(...errors.map((e) => e.id));
+    alerts.push({
+      key: `errors:${newest}`,
+      subject: `מרתף יין – ${errors.length === 1 ? "שגיאה אחת" : `${errors.length} שגיאות`} אצל משתמשים`,
+      body: [...errors.map(errorLine), "", "הפרטים המלאים נשמרים 30 יום בטבלה client_errors"].join("\n"),
+    });
+  }
+
   const sent = new Set(s.sent);
   return alerts.filter((a) => !sent.has(a.key));
+}
+
+const KIND = { error: "קריסה", rejection: "פעולה שנכשלה", boundary: "עמוד שלא נטען", load: "כרטיס שלא נטען" } as Record<string, string>;
+
+function errorLine(e: ClientError): string {
+  const time = new Date(e.created_at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", dateStyle: "short", timeStyle: "short" });
+  const oneLine = (x: string | null) => (x ?? "").replace(/\s+/g, " ").trim();
+  return [
+    `• ${time} – ${oneLine(e.name)} – ${KIND[e.kind] ?? e.kind} בעמוד ${oneLine(e.page) || "?"}`,
+    `  ${oneLine(e.message)}`,
+    `  ${oneLine(e.device)} · גרסה ${oneLine(e.version) || "?"}`,
+  ].join("\n");
 }
 
 function mb(bytes: number): string {

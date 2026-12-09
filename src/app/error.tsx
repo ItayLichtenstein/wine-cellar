@@ -1,5 +1,7 @@
 "use client"; // Error boundaries must be Client Components
 
+import { useEffect } from "react";
+import { reportError } from "@/components/error-reporter";
 import { useT } from "@/i18n/provider";
 
 /**
@@ -8,8 +10,10 @@ import { useT } from "@/i18n/provider";
  * server log (security rule: error messages reveal nothing internal).
  * retry() re-fetches the page's data and renders it again.
  */
-export default function Error({ retry }: { error: unknown; retry: () => void }) {
+export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
   const o = useT().oops;
+  // The owner hears of it (ADR 0019); the user still sees no details.
+  useEffect(() => reportError("boundary", error), [error]);
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-12 text-center">
       <div className="text-5xl" aria-hidden="true">🍷</div>
