@@ -13,11 +13,12 @@ function attributes(tag: string): Record<string, string> {
   return out;
 }
 
+// &amp; last, so "&amp;#47;" stays the text "&#47;" and is not decoded twice.
 const decode = (s: string) =>
   s
-    .replace(/&amp;/g, "&")
     .replace(/&#x2F;/gi, "/")
     .replace(/&#47;/g, "/")
+    .replace(/&amp;/g, "&")
     .trim();
 
 /**

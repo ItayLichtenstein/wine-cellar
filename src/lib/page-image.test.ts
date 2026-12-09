@@ -4,6 +4,9 @@ import { findPageImage, pageImage, wineWords } from "./page-image";
 const page = "https://shop.example.com/wines/alon-2022";
 
 describe("findPageImage", () => {
+  it("decodes an entity once, not twice", () => {
+    expect(findPageImage('<meta property="og:image" content="https://cdn.example.com/a.jpg?x=1&amp;y=&amp;#47;">', page)).toBe("https://cdn.example.com/a.jpg?x=1&y=&#47;");
+  });
   it("reads og:image", () => {
     expect(findPageImage('<head><meta property="og:image" content="https://cdn.example.com/a.jpg"></head>', page)).toBe("https://cdn.example.com/a.jpg");
   });
