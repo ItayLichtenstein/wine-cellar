@@ -60,4 +60,14 @@ describe("dueAlerts", () => {
     expect(a.body).toContain("Timed out");
     expect(dueAlerts({ ...quiet, errors: [] }, now, site)).toEqual([]);
   });
+
+  it("problem reports go out in one email keyed by the newest id, the user's words in full", () => {
+    const f = (id: number) => ({ id, created_at: "2026-12-03T09:00:00Z", message: "The fridge\nis empty", page: "/fridges/3", device: "iPhone", version: "abc1234", name: "דנה" });
+    const [a] = dueAlerts({ ...quiet, feedback: [f(4), f(6)] }, now, site);
+    expect(a.key).toBe("feedback:6");
+    expect(a.subject).toContain("2 דיווחים");
+    expect(a.body).toContain("  The fridge\n  is empty");
+    expect(a.body).toContain("/fridges/3");
+    expect(dueAlerts({ ...quiet, feedback: [f(6)], sent: ["feedback:6"] }, now, site)).toEqual([]);
+  });
 });

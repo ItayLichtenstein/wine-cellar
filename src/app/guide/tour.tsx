@@ -387,7 +387,7 @@ function MoveDemo() {
 function MoreDemo() {
   const g = useT().guide;
   const m = g.moreItems;
-  const icons: IconName[] = ["list", "wish", "stats", "people", "sparkle", "moon", "phone"];
+  const icons: IconName[] = ["list", "wish", "stats", "people", "sparkle", "moon", "phone", "chat"];
   const items: [IconName, string, string, string | undefined][] = icons.map((icon) => [icon, m[icon][0], m[icon][1], g.desk[icon]]);
   return (
     // A plain list, not cards: testers took boxed rows for buttons.

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
 import { ThemePicker } from "@/components/more-sheet";
+import { FeedbackButton } from "@/components/feedback-sheet";
 import { LanguagePicker } from "@/i18n/language-picker";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -73,6 +74,7 @@ async function Settings() {
           <Link href="/install" className="rounded-full border border-muted/40 px-4 py-2 text-sm">
             {t.more.links.install[0]}
           </Link>
+          <FeedbackButton />
         </div>
       </section>
       <section className="flex flex-col gap-2">
