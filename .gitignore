@@ -48,3 +48,4 @@ CLAUDE.local.md
 ai-eval-*.json
 label-eval-out/
 /readme-preview-both.jpg
+.claude/hooks/
