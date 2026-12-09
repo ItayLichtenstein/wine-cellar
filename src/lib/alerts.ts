@@ -14,12 +14,24 @@ export type AlertSnapshot = {
   sent: string[];
   /** Errors on users' devices not emailed yet, newest 20 (migration 65). */
   errors?: ClientError[];
+  /** Problem reports from users not emailed yet, newest 20 (migration 67). */
+  feedback?: Feedback[];
 };
 
 export type ClientError = {
   id: number;
   created_at: string;
   kind: string;
+  message: string;
+  page: string | null;
+  device: string | null;
+  version: string | null;
+  name: string;
+};
+
+export type Feedback = {
+  id: number;
+  created_at: string;
   message: string;
   page: string | null;
   device: string | null;
@@ -95,6 +107,17 @@ export function dueAlerts(s: AlertSnapshot, now: Date, siteUrl: string): Alert[]
     });
   }
 
+  const reports = s.feedback ?? [];
+  if (reports.length) {
+    // Same cursor idea as the errors: one email, keyed by the newest id.
+    const newest = Math.max(...reports.map((f) => f.id));
+    alerts.push({
+      key: `feedback:${newest}`,
+      subject: `מרתף יין – ${reports.length === 1 ? "דיווח אחד" : `${reports.length} דיווחים`} על בעיה`,
+      body: [...reports.map(feedbackLines), "הדיווחים נשמרים 90 יום בטבלה feedback"].join("\n"),
+    });
+  }
+
   const sent = new Set(s.sent);
   return alerts.filter((a) => !sent.has(a.key));
 }
@@ -102,12 +125,27 @@ export function dueAlerts(s: AlertSnapshot, now: Date, siteUrl: string): Alert[]
 const KIND = { error: "קריסה", rejection: "פעולה שנכשלה", boundary: "עמוד שלא נטען", load: "כרטיס שלא נטען" } as Record<string, string>;
 
 function errorLine(e: ClientError): string {
-  const time = new Date(e.created_at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", dateStyle: "short", timeStyle: "short" });
+  const time = when(e.created_at);
   const oneLine = (x: string | null) => (x ?? "").replace(/\s+/g, " ").trim();
   return [
     `• ${time} – ${oneLine(e.name)} – ${KIND[e.kind] ?? e.kind} בעמוד ${oneLine(e.page) || "?"}`,
     `  ${oneLine(e.message)}`,
     `  ${oneLine(e.device)} · גרסה ${oneLine(e.version) || "?"}`,
+  ].join("\n");
+}
+
+function when(iso: string): string {
+  return new Date(iso).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", dateStyle: "short", timeStyle: "short" });
+}
+
+function feedbackLines(f: Feedback): string {
+  const oneLine = (x: string | null) => (x ?? "").replace(/\s+/g, " ").trim();
+  return [
+    `• ${when(f.created_at)} – ${oneLine(f.name)} – בעמוד ${oneLine(f.page) || "?"}`,
+    // The user's own words keep their line breaks, indented under the header.
+    ...f.message.trim().split(/\r?\n/).map((line) => `  ${line}`),
+    `  ${oneLine(f.device)} · גרסה ${oneLine(f.version) || "?"}`,
+    "",
   ].join("\n");
 }
 

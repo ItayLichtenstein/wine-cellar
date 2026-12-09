@@ -38,7 +38,7 @@ export const MORE_GROUPS = [
  * one tap shows every less-used place, grouped, plus the look of the app.
  * A native <dialog> gives focus handling, Esc and the backdrop for free.
  */
-export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose: () => void; onReport: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const t = useT();
   const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose, open);
@@ -104,6 +104,20 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
                   </Link>
                 </li>
               ))}
+              {/* Not a page: it closes this sheet and opens the report sheet. */}
+              {group.title === "help" && (
+                <li>
+                  <button type="button" onClick={onReport} className="flex w-full items-center gap-3 px-3 py-2.5 text-start">
+                    <span className="text-accent">
+                      <LineIcon name="chat" />
+                    </span>
+                    <span className="flex flex-1 flex-col">
+                      <span className="font-medium">{t.feedback.row[0]}</span>
+                      <span className="text-xs text-muted">{t.feedback.row[1]}</span>
+                    </span>
+                  </button>
+                </li>
+              )}
             </ul>
           </section>
         ))}

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { LineIcon } from "./line-icon";
 import { MORE_GROUPS, MoreSheet } from "./more-sheet";
+import { FeedbackSheet } from "./feedback-sheet";
 import { RealtimeRefresh } from "./realtime-refresh";
 
 // Line icons (shared with "More"). Emoji were used before, but every emoji
@@ -48,6 +49,7 @@ const HIDDEN_ON = ["/login", "/privacy", "/auth", "/dev-login", "/join", "/frien
 export function BottomNav() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const t = useT();
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
@@ -119,7 +121,15 @@ export function BottomNav() {
           ))}
         </div>
       </nav>
-      <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
+      <MoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        onReport={() => {
+          setMoreOpen(false);
+          setReportOpen(true);
+        }}
+      />
+      <FeedbackSheet open={reportOpen} onClose={() => setReportOpen(false)} />
     </>
   );
 }

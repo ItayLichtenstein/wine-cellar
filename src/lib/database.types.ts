@@ -823,6 +823,9 @@ isOneToOne: false
 "report_client_error":
 { Args: { "p_detail": string,"p_device": string,"p_kind": string,"p_message": string,"p_page": string,"p_version": string }; Returns: undefined
                            },
+"report_feedback":
+{ Args: { "p_device": string,"p_message": string,"p_page": string,"p_version": string }; Returns: boolean
+                           },
 "require_app_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
