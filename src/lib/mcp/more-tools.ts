@@ -27,7 +27,6 @@ import {
   PICK_OPTION,
   imageMatchSchema,
   boxFrom,
-  currentIsWrong,
   matchFrom,
   refusedAsSmall,
   SEARCH_RULES,
@@ -1027,10 +1026,7 @@ export function registerMoreTools(
         const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
         // A replacement must be sharper than the photo the wine has now, as set_label_photo checks.
         const current = await storedLabelWidth(db, wine?.label_image_path ?? null);
-        let options = await labelOptions(w, w.links, current);
-        // A wrong photo (a logo, a back label) never blocks its own replacement for being sharp.
-        if (options.some((o) => !o.ok && refusedAsSmall(o.reason)) && wine && (await currentIsWrong(db, wine.label_image_path, w)))
-          options = await labelOptions(w, w.links, null);
+        const options = await labelOptions(w, w.links, current);
         compared.push({ who: label(w), options });
       }
       const { lines, shown } = formatOptions(compared);
@@ -1044,12 +1040,12 @@ export function registerMoreTools(
       title: "Add or replace label photos",
       description:
         "Gives wines already in the cellar a label photo, or replaces the one they have. It shows at once, and the user can undo it on the site. " +
-        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works and shows this wine's front label. " +
+        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works, so put the link you trust most first. The reply shows you what was saved: look at it and fix a wrong one. " +
         SEARCH_RULES + " " +
         "Good links: the image file itself (sites rarely block their photos), else the wine's page at the winery's own site first, then Israeli shops and foreign shops. " +
         "Not Vivino (refused), and never a home page, an article or a social post (their image is a logo or a marketing photo). A shop's normal product photo is big enough, a thumbnail link too. " +
         "When the user asks to replace a photo, they found it bad even if it is sharp (a home snapshot, an angle, a busy background): look for a clean shop or winery photo, do not argue. " +
-        "compare_label_photos lets you look first when unsure. " +
+        "When unsure, look first with compare_label_photos and save the option you picked. " +
         `Photos sent in the chat cannot be passed on: the user takes those at ${labelsPage(siteUrl)}. Needs the user's OK for changes; otherwise the reply says so. ` +
         ONE_CALL,
       inputSchema: {
@@ -1070,6 +1066,10 @@ export function registerMoreTools(
                   `More links to the same wine's photo, each from a different site (up to ${MAX_LINKS} in all with image_url). Always send several.`,
                 ),
               image_match: imageMatchSchema,
+              current_is_wrong: z
+                .boolean()
+                .optional()
+                .describe("true when the wine's current photo is not its front label (another wine, a logo, a back label, a bare bottle): then the new photo need not be sharper than it"),
               label_box: z
                 .object({ left: z.number(), top: z.number(), right: z.number(), bottom: z.number() })
                 .partial()
@@ -1163,21 +1163,14 @@ export function registerMoreTools(
           lines.push(`${name}: not tried yet (this call ran out of time) – send it again in the next call.`);
           continue;
         }
-        let before = await storedLabelWidth(db, wine.label_image_path);
-        let wrongChecked = false;
+        // A wrong photo (a logo, a back label) never blocks its own replacement
+        // for being sharp: the AI looked at it and says so.
+        const before = w.current_is_wrong ? null : await storedLabelWidth(db, wine.label_image_path);
         const failed: { link: string; reason: string }[] = [];
         let saved: Awaited<ReturnType<typeof saveWebLabel>> | null = null;
         // Each link in turn until one works: one blocked site never leaves the wine without a photo.
         for (const link of links) {
-          let tried = await saveWebLabel(db, cellarId, wine, link, match, before);
-          // A wrong photo (a logo, a back label) never blocks its own replacement for being sharp.
-          if (!tried.ok && refusedAsSmall(tried.reason) && before !== null && !wrongChecked) {
-            wrongChecked = true;
-            if (await currentIsWrong(db, wine.label_image_path, wine)) {
-              before = null;
-              tried = await saveWebLabel(db, cellarId, wine, link, match, null);
-            }
-          }
+          const tried = await saveWebLabel(db, cellarId, wine, link, match, before);
           if (tried.ok) {
             saved = tried;
             break;
@@ -1190,6 +1183,8 @@ export function registerMoreTools(
           unsaved++;
           lines.push(notSavedLine(name, failed));
           // ChatGPT sent one or two links a wine (6 Dec 2026), so most wines came back empty.
+          if (before !== null && failed.some((f) => refusedAsSmall(f.reason)))
+            lines.push(`${name}: a photo was refused for not being sharper than the current one. If the current photo is wrong (not this wine's front label), send it again with current_is_wrong: true.`);
           if (links.length < 4) lines.push(`${name}: you sent only ${links.length} link(s). Send 4–8 links from different sites in ONE call for it, so one blocked or small photo does not leave it without a photo.`);
           continue;
         }

@@ -206,6 +206,17 @@ describe("formatOptions", () => {
     expect(lines[2]).toContain("option 2 (https://b.example/w): works, label 281px wide");
     expect(shown).toEqual([{ who: "CVNE – Viña Real – option 2", jpeg: "AAA" }]);
   });
+  it("says when an option is not sharper than the current photo, and how to save it anyway", () => {
+    const { lines, shown } = formatOptions([{ who: "W – N", options: [{ link: "https://b.example/w", ok: true, width: 150, jpeg: "B", current: 300 }] }]);
+    expect(lines[1]).toContain("Not sharper than the wine's current photo (300px)");
+    expect(lines[1]).toContain("current_is_wrong: true");
+    // The AI still sees it: only the AI can tell that the current photo is wrong.
+    expect(shown).toHaveLength(1);
+  });
+  it("asks the AI itself to judge a saved photo (the server no longer does)", () => {
+    expect(CHECK_SAVED).toContain("Read the winery and the wine's name");
+    expect(CHECK_SAVED).toContain("current_is_wrong: true");
+  });
   it("tells the AI to read the label and save its pick with set_label_photo", () => {
     expect(PICK_OPTION).toContain("set_label_photo");
     expect(PICK_OPTION).toContain("vintage");
