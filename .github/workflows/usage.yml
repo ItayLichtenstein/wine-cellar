@@ -1,0 +1,103 @@
+# Server time per route (ADR 0020). Vercel Hobby keeps the per-route
+# breakdown for 30 minutes only, so every 15 minutes this job reads the last
+# 30 minutes with `vercel metrics` and saves them in server_usage (one row
+# per route per minute; a minute seen twice is replaced, not added).
+# Once a day it also deletes old deployments (scripts/prune-deployments.ts).
+# If Vercel refuses the token, one email a day goes out through the alert
+# mail step, and the run stays green (no failure email every 15 minutes).
+#
+# Secrets: VERCEL_TOKEN (a Vercel access token, valid a year),
+# SUPABASE_DB_PASSWORD (as in alerts.yml), and for the token email
+# ALERT_FROM, ALERT_EMAILS and GMAIL_APP_PASSWORD. Until the first two are
+# set the job skips itself. The repo is public: the log shows counts only.
+# The project and team are given by ID, not by name.
+name: Server usage
+
+on:
+  schedule:
+    - cron: "*/15 * * * *" # inside Vercel's 30-minute window, with overlap
+    - cron: "7 3 * * *" # once a day: also delete old deployments
+  workflow_dispatch:
+    inputs:
+      prune:
+        description: "Also delete old deployments now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: usage
+  cancel-in-progress: false
+
+jobs:
+  usage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_SCOPE: team_BL1yOxkBgKl6fMDQBisOvgm7
+      VERCEL_PROJECT: prj_dF9x4PQled7xxEsZvhePX3bGjyZ0
+      DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      ALERT_FROM: ${{ secrets.ALERT_FROM }}
+      ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+    steps:
+      - name: Skip until the secrets are set
+        id: gate
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$DB_PASSWORD" ]; then
+            echo "Usage secrets not set yet, skipping"; echo "run=false" >> "$GITHUB_OUTPUT"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Database address
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          # Session pooler, as in alerts.yml. The password is URL-encoded.
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["DB_PASSWORD"],safe=""))')
+          echo "::add-mask::$pw"
+          echo "DB_URL=postgresql://postgres.ethqfevmpulthrcnqgkc:${pw}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres" >> "$GITHUB_ENV"
+      - name: Read the last 30 minutes from Vercel
+        id: metrics
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          query='{"metrics":{"invocations":{"metric":"vercel.function_invocation.count","aggregation":"count"},"cpu_ms":{"metric":"vercel.function_invocation.function_cpu_time_ms","aggregation":"sum"},"duration_ms":{"metric":"vercel.function_invocation.function_duration_ms","aggregation":"sum"}},"outputs":["invocations","cpu_ms","duration_ms"],"groupBy":["route"],"bucketSeconds":60,"seriesSelection":{"limit":100,"mode":"exact","rankBy":[{"metric":"cpu_ms","direction":"desc"}]}}'
+          if npx --yes vercel@68.9.0 metrics --project "$VERCEL_PROJECT" --scope "$VERCEL_SCOPE" \
+               --since 30m --json --data "$query" > metrics.json 2> metrics.err; then
+            echo "refused=false" >> "$GITHUB_OUTPUT"
+          else
+            # Exits 1 (the run fails) unless the token was refused.
+            node --experimental-strip-types scripts/vercel-token-alert.ts due.json metrics.json metrics.err
+            echo "refused=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save to the database
+        if: steps.gate.outputs.run == 'true' && steps.metrics.outputs.refused == 'false'
+        run: |
+          # The JSON goes in as a psql variable (quoted by psql), never pasted into the SQL.
+          n=$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -v data="$(cat metrics.json)" <<'SQL'
+          select public.record_server_usage(:'data'::jsonb);
+          SQL
+          )
+          echo "$n busy route-minute(s) saved"
+      - name: Delete old deployments
+        if: steps.gate.outputs.run == 'true' && steps.metrics.outputs.refused == 'false' && (github.event.schedule == '7 3 * * *' || inputs.prune)
+        run: node --experimental-strip-types scripts/prune-deployments.ts
+      - name: Email that the token stopped working (once a day)
+        if: steps.gate.outputs.run == 'true' && steps.metrics.outputs.refused == 'true' && env.GMAIL_APP_PASSWORD != ''
+        run: |
+          key=$(python3 -c 'import json;print(json.load(open("due.json"))[0]["key"])')
+          sent=$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -v key="$key" <<'SQL'
+          select exists (select 1 from public.admin_alerts where key = :'key');
+          SQL
+          )
+          if [ "$sent" = "t" ]; then echo "Already emailed today"; exit 0; fi
+          python3 scripts/send-alerts.py due.json sent.json
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v key="$key" <<'SQL'
+          insert into public.admin_alerts (key) values (:'key') on conflict (key) do nothing;
+          SQL

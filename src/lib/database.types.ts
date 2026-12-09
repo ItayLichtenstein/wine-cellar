@@ -666,6 +666,11 @@ isOneToOne: false
               "changes": number,"client_name": string
             }[]
                            },
+"admin_ai_usage_today":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "calls": number,"cellar_name": string,"changes": number
+            }[]
+                           },
 "admin_delete_user":
 { Args: { "p_reason"?: string,"p_user": string }; Returns: undefined
                            },
@@ -674,6 +679,11 @@ isOneToOne: false
                            },
 "admin_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_server_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cpu_ms_1d": number,"cpu_ms_7d": number,"invocations_1d": number,"invocations_7d": number,"route": string
+            }[]
                            },
 "admin_set_admin":
 { Args: { "p_on": boolean,"p_user": string }; Returns: undefined
