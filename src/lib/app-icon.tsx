@@ -16,12 +16,15 @@ export const ART_URL = `data:image/svg+xml;base64,${Buffer.from(ART).toString("b
  * The app icon, drawn in code (no image files to keep in sync). Few, large
  * shapes, so it still reads as a fridge with a bottle at a 16px browser tab.
  * `padding` leaves the safe zone Android needs for maskable icons.
+ * `rounded`: transparent corners, for a browser tab. Safari drew a square
+ * icon on its own white plate, and the white showed at the corners (user,
+ * 10 Dec). Home screen icons stay square: the phone rounds them itself.
  */
-export function appIcon(size: number, padding = 0.12): ImageResponse {
+export function appIcon(size: number, padding = 0.12, rounded = false): ImageResponse {
   const inner = Math.round(size * (1 - padding * 2));
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#8c2539" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#8c2539", borderRadius: rounded ? "22%" : 0 }}>
         {/* A data URI drawn by the image renderer, not a page image, so next/image does not apply. */}
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         <img src={ART_URL} width={inner} height={inner} />
