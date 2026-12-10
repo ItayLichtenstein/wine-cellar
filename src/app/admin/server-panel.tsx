@@ -12,7 +12,7 @@ export async function ServerPanel({ routes, aiToday }: { routes: Route[]; aiToda
   const a = (await getT()).admin;
   return (
     <>
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2 lg:col-span-2">
         <h2 className="text-lg font-semibold">{a.serverTitle}</h2>
         <p className="text-xs text-muted">
           <MeaningUnits text={a.serverNote} />

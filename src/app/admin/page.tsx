@@ -23,7 +23,7 @@ import { ServerPanel } from "./server-panel";
 export default async function AdminPage() {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 lg:max-w-7xl">
       {/* The heading comes with the data: someone who is not an admin sees only "not found". */}
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <AdminData />
@@ -95,6 +95,7 @@ async function AdminData() {
     },
   ];
 
+  // A phone: one column. A computer: a dashboard across the screen (user, 10 Dec).
   return (
     <>
       <header className="flex flex-col gap-1">
@@ -104,6 +105,7 @@ async function AdminData() {
           <MeaningUnits text={a.intro} />
         </p>
       </header>
+      <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
       {groups.map((g) => (
         <section key={g.title} className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{g.title}</h2>
@@ -186,6 +188,7 @@ async function AdminData() {
           </ul>
         )}
       </section>
+      </div>
     </>
   );
 }

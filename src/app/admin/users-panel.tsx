@@ -37,7 +37,7 @@ export function UsersPanel({ users }: { users: AdminUser[] }) {
   const shown = q ? users.filter((u) => `${u.display_name} ${u.cellar_name ?? ""}`.toLowerCase().includes(q)) : users;
 
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2 lg:col-span-2">
       <h2 className="text-lg font-semibold">{a.usersTitle(users.length)}</h2>
       <input
         type="search"
