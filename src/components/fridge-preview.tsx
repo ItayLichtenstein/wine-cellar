@@ -117,7 +117,7 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
     // w-fit: the fridge is as wide as its widest shelf, not the whole page.
     <ol className={`mx-auto flex w-fit min-w-72 max-w-full touch-manipulation flex-col gap-2 ${cabinet ? "rounded-md bg-cabinet" : "rounded-2xl bg-fridge"} p-3 select-none [-webkit-touch-callout:none]`} aria-label={t.fridge.drawing}>
       {shown.map(({ shelf, no }) => (
-        <li key={no} className="wood flex items-center gap-2 rounded-lg p-2">
+        <li key={no} className="wood relative flex items-center gap-2 rounded-lg p-2">
           <span className="w-5 shrink-0 text-center text-xs text-on-fridge/80" aria-hidden="true">
             {no}
           </span>
@@ -219,6 +219,8 @@ function ZoneLine({
   const where = isStack
     ? `${zoneName || t.fridge.pile}, ${t.fridge.shelf(shelfNo)}`
     : [t.fridge.shelf(shelfNo), zoneName, t.fridge.place].filter(Boolean).join(", ");
+  // Invisible room for the shelf-edge label, so it never covers a bottle.
+  const spacer = zoneName ? <span className="invisible shrink-0 px-1 text-[10px]" aria-hidden="true">{zoneName}</span> : null;
   const layerClass =
     layer === "lower" ? "-mt-1" : front || secondPile ? "mt-0.5 border-t border-dashed border-on-fridge/30 pt-1.5" : "";
 
@@ -227,6 +229,8 @@ function ZoneLine({
       className={`flex flex-nowrap items-center gap-1 ${shifted ? HALF_STEP[view] : ""} ${layerClass}`}
       title={zoneName}
     >
+      {/* The row is drawn right to left: in English the label's room comes first, on the right. */}
+      {locale !== "he" && view === "dots" && spacer}
       {cells.map(({ bottle, picked: isPicked, place, slot }) => {
         if (!bottle && hideEmpty) return null;
         if (bottle) {
@@ -276,8 +280,15 @@ function ZoneLine({
         );
       })}
       {/* In the labels view the slots fill the row; the back row is always drawn first. */}
-      {/* At the far end of the shelf, not beside the last bottle (user, 8 Dec). */}
-      {zoneName && view === "dots" && <span className="ms-auto ps-2 text-[10px] text-on-fridge/50">{zoneName}</span>}
+      {/* At the shelf's own edge, across from the shelf number (user, 8 and 10 Dec): the left in Hebrew,
+          the right in English. Absolute against the shelf, so a centered row does not carry it inward; it
+          keeps its row's height. */}
+      {zoneName && view === "dots" && (
+        <>
+          {locale === "he" && spacer}
+          <span className={`absolute text-[10px] text-on-fridge/50 ${locale === "he" ? "left-2" : "right-2"}`}>{zoneName}</span>
+        </>
+      )}
     </div>
   );
 }
