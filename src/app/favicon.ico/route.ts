@@ -6,7 +6,7 @@ import { appIcon } from "@/lib/app-icon";
  * at this address) replaces the scaffold's Next.js icon there too.
  */
 export function GET() {
-  const res = appIcon(64, 0.08);
+  const res = appIcon(64, 0.08, true);
   res.headers.set("Cache-Control", "public, max-age=86400");
   return res;
 }

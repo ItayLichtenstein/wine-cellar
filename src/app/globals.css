@@ -133,12 +133,16 @@ body {
   }
 }
 
-/* A wide computer screen: a page sits next to the side menu, not in the
-   middle of the free space, where a narrow column looked lost (user, 10 Dec). */
+/* A wide computer screen: the page sits in the middle of the whole screen,
+   not of the space left of the menu (user, 10 Dec). The side across from the
+   menu gets the same room as the menu, as far as the screen allows: never
+   less than 48rem for the page (the widest column, max-w-3xl). */
 @media (min-width: 64rem) {
-  body:has(.app-nav) main {
-    margin-inline: 2rem auto;
-    width: calc(100% - 2rem); /* w-full plus the margin would run off the screen */
+  body:has(.app-nav) {
+    padding-left: clamp(0rem, calc(100vw - 62rem), 14rem);
+  }
+  body:has([dir="ltr"] .app-nav) {
+    padding-right: clamp(0rem, calc(100vw - 62rem), 14rem);
   }
 }
 
