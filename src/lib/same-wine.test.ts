@@ -8,6 +8,8 @@ describe("soundKey", () => {
     expect(soundKey("Domaine du Castel", true)).toBe(soundKey("קסטל", true));
     expect(soundKey("Tel Winery", true)).toBe(soundKey("יקב תל", true));
     expect(soundKey("Eliad")).toBe(soundKey("אליעד"));
+    expect(soundKey("Carignan")).toBe(soundKey("קריניאן"));
+    expect(soundKey("Bourgogne")).toBe(soundKey("בורגון"));
   });
   it("different names stay apart", () => {
     expect(soundKey("Grand Vin")).not.toBe(soundKey("Petit Castel"));
@@ -24,6 +26,16 @@ describe("findSameWine", () => {
   it("finds the wine written in the other language", () => {
     expect(findSameWine(cellar, "Vortman", "Petit Shfeya")?.id).toBe("1");
     expect(findSameWine(cellar, "קסטל", "גרנד וין")?.id).toBe("2");
+  });
+  it("finds it when the cellar writes the winery both ways (11 Dec 2026)", () => {
+    const both = [
+      { id: "1", winery: "וורטמן", name: "פטי שפיה" },
+      { id: "2", winery: "Vortman", name: "Levant" },
+      { id: "3", winery: "וורטמן", name: "קריניאן" },
+    ];
+    expect(findSameWine(both, "Vortman", "Carignan")?.id).toBe("3");
+    expect(findSameWine(both, "ורטמן", "Petit Shfeya")?.id).toBe("1");
+    expect(findSameWine(both, "Vortman", "Rosé")).toBeNull();
   });
   it("prefers the exact name and finds nothing for a new wine", () => {
     expect(findSameWine(cellar, "domaine du castel", "petit castel")?.id).toBe("3");
@@ -51,9 +63,14 @@ describe("findSameWinery", () => {
     expect(findSameWinery(cellar, "Vortman")).toBe("וורטמן");
     expect(findSameWinery(cellar, "צרעה")).toBe("Tzora Vineyards");
   });
-  it("nothing when it is written the same, is new, or is written in two ways already", () => {
+  it("nothing when it is written the same or is new", () => {
     expect(findSameWinery(cellar, "וורטמן")).toBeNull();
     expect(findSameWinery(cellar, "Castel")).toBeNull();
-    expect(findSameWinery([...cellar, { winery: "Vortman" }], "ורטמן")).toBeNull();
+  });
+  it("written both ways already: the spelling in the language the AI wrote", () => {
+    const both = [...cellar, { winery: "Vortman" }];
+    expect(findSameWinery(both, "ורטמן")).toBe("וורטמן");
+    expect(findSameWinery(both, "Wortman")).toBe("Vortman");
+    expect(findSameWinery([...both, { winery: "Vortmann" }], "Wortman")).toBeNull();
   });
 });
