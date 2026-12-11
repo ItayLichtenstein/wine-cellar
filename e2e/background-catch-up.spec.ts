@@ -24,6 +24,8 @@ test("a change made while the app was in the background shows up on return", asy
   // The same user adds a wine elsewhere (another tab, the AI).
   const other = await context.newPage();
   await other.goto("/wishlist");
+  // Typing before the page is live (a cold CI server) would be lost.
+  await other.waitForLoadState("networkidle");
   await other.getByLabel("יקב").fill("Test winery");
   await other.getByLabel("שם היין").fill(wine);
   await other.getByRole("button", { name: "הוספה", exact: true }).click();
