@@ -211,14 +211,14 @@ isOneToOne: true
                   ]
                 },"cellars": {
                   Row: {
-                    "created_at": string,"custom_name": string | null,"id": string,"name": string,"name_is_custom": boolean,"updated_at": string
+                    "changed_at": string,"created_at": string,"custom_name": string | null,"id": string,"name": string,"name_is_custom": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"custom_name"?: string | null,"id"?: string,"name": string,"name_is_custom"?: boolean,"updated_at"?: string
+                    "changed_at"?: string,"created_at"?: string,"custom_name"?: string | null,"id"?: string,"name": string,"name_is_custom"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"custom_name"?: string | null,"id"?: string,"name"?: string,"name_is_custom"?: boolean,"updated_at"?: string
+                    "changed_at"?: string,"created_at"?: string,"custom_name"?: string | null,"id"?: string,"name"?: string,"name_is_custom"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     
