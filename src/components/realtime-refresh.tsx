@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { changedSince, newerTime } from "@/lib/cellar-version";
 import { isForeignChange, refreshedJustNow, sessionTag } from "@/lib/own-change";
 
 /**
@@ -12,6 +13,12 @@ import { isForeignChange, refreshedJustNow, sessionTag } from "@/lib/own-change"
  * channel (migration 55); the message is only a signal, and the data itself
  * is re-read through the normal RLS-protected queries. Many changes at once
  * (adding 6 bottles) are batched into one refresh.
+ *
+ * A phone closes the connection while the app is in the background, and the
+ * messages sent meanwhile are lost (the AI adding bottles while the user is
+ * in the chat app). So back on screen, the app reads the cellar's last change
+ * time (a few bytes, migration 70) and reloads only if it is newer than the
+ * last change it knows of.
  */
 export function RealtimeRefresh() {
   const router = useRouter();
@@ -33,9 +40,25 @@ export function RealtimeRefresh() {
 
     const channels: ReturnType<typeof supabase.channel>[] = [];
     let stopped = false;
+    let cellar: string | null = null;
+    let known: string | null = null; // the newest cellar change this screen has
+
+    const readChangedAt = async (id: string) =>
+      (await supabase.from("cellars").select("changed_at").eq("id", id).maybeSingle()).data?.changed_at ?? null;
+
+    const onVisible = async () => {
+      if (document.visibilityState !== "visible" || !cellar) return;
+      const latest = await readChangedAt(cellar);
+      if (stopped || !changedSince(latest, known)) return;
+      known = latest;
+      refresh(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     (async () => {
       const [{ data: cellarId }, { data: auth }] = await Promise.all([supabase.rpc("my_cellar_id"), supabase.auth.getClaims()]);
       if (stopped || !cellarId) return;
+      cellar = cellarId;
+      known = newerTime(known, await readChangedAt(cellarId));
       const sessionId = auth?.claims.session_id;
       const mine = typeof sessionId === "string" ? await sessionTag(sessionId) : null;
       // A private channel needs the user's token; only the cellar's members may join it.
@@ -44,7 +67,10 @@ export function RealtimeRefresh() {
       channels.push(
         supabase
           .channel(`cellar:${cellarId}`, { config: { private: true } })
-          .on("broadcast", { event: "change" }, ({ payload }) => refresh(isForeignChange(payload?.by, mine)))
+          .on("broadcast", { event: "change" }, ({ payload }) => {
+            known = newerTime(known, payload?.at);
+            refresh(isForeignChange(payload?.by, mine));
+          })
           .subscribe(),
         // A new friend or a friend request (not tied to one cellar; RLS decides who hears it).
         supabase
@@ -57,6 +83,7 @@ export function RealtimeRefresh() {
     return () => {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
       for (const channel of channels) supabase.removeChannel(channel);
     };
   }, [router]);
