@@ -41,10 +41,10 @@ export const WINES: Wine[] = [
   { shelf: 3, slot: 5, winery: "Biondi-Santi", name: "Brunello di Montalcino", type: "red", year: 2015, from: 0, to: 20, country: "Italy", region: "Tuscany", grape: "Sangiovese", photo: "biondi-santi" },
 
   { shelf: 4, slot: 2, winery: "Recanati", name: "Sauvignon Blanc", type: "white", year: 2024, from: -1, to: 1, country: "Israel", region: "Galilee", grape: "Sauvignon Blanc", photo: "recanati" },
-  { shelf: 4, slot: 4, winery: "Marqués de Riscal", name: "Rioja Reserva", type: "red", year: 2018, from: -2, to: 6, country: "Spain", region: "Rioja", grape: "Tempranillo", photo: "marques-de-riscal" },
+  { shelf: 4, slot: 4, winery: "Marqués de Riscal", name: "Rioja Gran Reserva", type: "red", year: 2015, from: -2, to: 8, country: "Spain", region: "Rioja", grape: "Tempranillo", photo: "marques-de-riscal" },
   { shelf: 4, slot: 5, winery: "Château Musar", name: "Rouge", type: "red", year: 1999, from: -10, to: 8, country: "Lebanon", region: "Bekaa Valley", grape: "Cabernet Sauvignon, Cinsault, Carignan", photo: "chateau-musar" },
 
-  { shelf: 5, slot: 1, winery: "Château d'Yquem", name: "Sauternes", type: "dessert", year: 1986, from: -10, to: 30, country: "France", region: "Bordeaux", grape: "Sémillon, Sauvignon Blanc", photo: "yquem" },
+  { shelf: 5, slot: 1, winery: "Château d'Yquem", name: "Sauternes", type: "dessert", year: 1999, from: -10, to: 30, country: "France", region: "Bordeaux", grape: "Sémillon, Sauvignon Blanc", photo: "yquem" },
   { shelf: 5, slot: 2, winery: "Moët & Chandon", name: "Dom Pérignon", type: "sparkling", year: 2013, from: -2, to: 10, country: "France", region: "Champagne", grape: "Chardonnay, Pinot Noir", photo: "dom-perignon" },
   { shelf: 5, slot: 3, winery: "Veuve Clicquot", name: "Brut", type: "sparkling", year: null, from: null, to: null, country: "France", region: "Champagne", grape: "Pinot Noir, Chardonnay", photo: "veuve-clicquot" },
   { shelf: 5, slot: 4, winery: "Dr. Loosen", name: "Riesling Beerenauslese", type: "dessert", year: 2006, from: -8, to: 15, country: "Germany", region: "Mosel", grape: "Riesling", photo: "dr-loosen" },

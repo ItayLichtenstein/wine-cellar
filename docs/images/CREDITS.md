@@ -10,10 +10,10 @@
 - [Chateau-Margaux 1947](https://commons.wikimedia.org/wiki/File:Chateau-Margaux_1947.JPG) – CC BY 3.0
 - [ChateauMusar1999](https://commons.wikimedia.org/wiki/File:ChateauMusar1999.jpg) – CC BY-SA 3.0
 - [Chateau Latour 1985](https://commons.wikimedia.org/wiki/File:Chateau_Latour_1985.jpg) – CC BY-SA 4.0
-- [Chateau YQUEM (1986) - Bild 001](https://commons.wikimedia.org/wiki/File:Chateau_YQUEM_(1986)_-_Bild_001.jpg) – CC BY-SA 4.0
+- [Chateau Yquem 1999](https://commons.wikimedia.org/wiki/File:Chateau_Yquem_1999.jpg) – CC BY-SA 3.0
 - [DrLoosen BA 2006](https://commons.wikimedia.org/wiki/File:DrLoosen_BA_2006.jpg) – CC BY-SA 3.0
-- [HK Shatin 沙田明星畫舫 Star Seafood Floating Restaurant 酒櫃 aircon wine Cloudy Bay Sauvignon Blanc](https://commons.wikimedia.org/wiki/File:HK_Shatin_%E6%B2%99%E7%94%B0%E6%98%8E%E6%98%9F%E7%95%AB%E8%88%AB_Star_Seafood_Floating_Restaurant_%E9%85%92%E6%AB%83_aircon_wine_Cloudy_Bay_Sauvignon_Blanc.jpg) – CC BY-SA 3.0
-- [Knoten 004 2024 02 20](https://commons.wikimedia.org/wiki/File:Knoten_004_2024_02_20.jpg) – CC BY-SA 4.0
+- [NZ Sauvignon Blanc wines](https://commons.wikimedia.org/wiki/File:NZ_Sauvignon_Blanc_wines.jpg) – CC BY-SA 4.0
+- [Marqués de Riscal Rioja Gran Reserva 2015](https://commons.wikimedia.org/wiki/File:Marqu%C3%A9s_de_Riscal_Rioja_Gran_Reserva_2015.jpg) – CC BY-SA 4.0
 - [Mouton Rothschild 1991](https://commons.wikimedia.org/wiki/File:Mouton_Rothschild_1991.jpg) – Public domain
 - [Opus One 1997](https://commons.wikimedia.org/wiki/File:Opus_One_1997.jpg) – CC BY 2.0
 - [Ornellaia](https://commons.wikimedia.org/wiki/File:Ornellaia.JPG) – CC BY-SA 2.0
