@@ -63,7 +63,7 @@ export function BottomNav() {
         aria-label={t.nav.main}
         // From 768px (a computer or a tablet) it is a side menu at the start of
         // the page, right in Hebrew (decision 5ב); body makes room for it (globals.css).
-        className="app-nav fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background/95 pb-[var(--nav-safe)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] backdrop-blur md:inset-x-auto md:inset-y-0 md:start-0 md:flex md:w-56 md:flex-col md:gap-6 md:overflow-y-auto md:border-t-0 md:border-e md:bg-surface/60 md:px-3 md:py-8"
+        className="app-nav fixed inset-x-0 bottom-0 z-40 border-t border-muted/20 bg-background pb-[var(--nav-safe)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] md:backdrop-blur md:inset-x-auto md:inset-y-0 md:start-0 md:flex md:w-56 md:flex-col md:gap-6 md:overflow-y-auto md:border-t-0 md:border-e md:bg-surface/60 md:px-3 md:py-8"
       >
         <p className="hidden px-3 text-xl font-bold md:block">{t.titles.app}</p>
         <ul className="mx-auto flex max-w-xl md:mx-0 md:max-w-none md:flex-col md:gap-1">
