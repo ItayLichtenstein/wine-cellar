@@ -7,7 +7,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { existsSync, readFileSync } from "node:fs";
 
-function readEnv(path: string): Record<string, string> {
+export function readEnv(path: string): Record<string, string> {
   if (!existsSync(path)) return {};
   return Object.fromEntries(
     readFileSync(path, "utf8")

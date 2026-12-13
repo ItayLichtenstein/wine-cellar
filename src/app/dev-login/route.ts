@@ -15,6 +15,9 @@ import { supabaseUrl } from "@/lib/supabase/env";
  *                         already a friend of dev@example.com (never reset).
  *                         Sign in as dev on localhost:3000 and as friend on
  *                         127.0.0.1:3000 – each host keeps its own cookies.
+ *   /dev-login?as=demo  → demo@example.com, the demo cellar for screenshots
+ *                         ("Dana"). Exists only after
+ *                         scripts/demo-cellar/build.ts has run once.
  *
  * Two independent guards keep it out of production:
  * 1. It answers 404 unless Next.js runs in development mode.
@@ -27,10 +30,11 @@ const USERS = {
   dev: "dev@example.com",
   new: "new@example.com",
   friend: "friend@example.com",
+  demo: "demo@example.com",
 } as const;
 
 function pickUser(as: string | null): keyof typeof USERS {
-  return as === "new" || as === "friend" ? as : "dev";
+  return as === "new" || as === "friend" || as === "demo" ? as : "dev";
 }
 
 export async function GET(request: NextRequest) {
