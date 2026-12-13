@@ -71,6 +71,7 @@
 - **משתמש בדיקה מקומי**: `http://localhost:3000/dev-login` (מ־`supabase/seed.sql`).
 - **משתמש חדש וריק**: `http://localhost:3000/dev-login?as=new` – המרתף שלו מתרוקן בכל כניסה.
 - **חבר בדיקה** (לבדיקות של שני משתמשים): `http://127.0.0.1:3000/dev-login?as=friend` – מרתף קטן משלו, וכבר חבר של משתמש הבדיקה. ב־127.0.0.1 העוגיות נפרדות מ־localhost, אז אפשר להיות מחוברים כשני המשתמשים בבת אחת, בשתי לשוניות.
+- **מרתף הדמו** (לצילומי מסך, "המרתף של דנה"): `node --experimental-strip-types scripts/demo-cellar/build.ts` (או `--en` לאנגלית) בונה אותו מחדש במסד המקומי, ואז `http://localhost:3000/dev-login?as=demo`. צילום אייפון בהיר: `node scripts/demo-cellar/screenshot.mjs he out.png`. התמונות של התוויות מוויקימדיה, והקרדיטים ב־`scripts/demo-cellar/CREDITS.md`.
 - **כל שינוי נבדק בשני מצבים**: על המרתף המיובא (נתונים אמיתיים ומורכבים) ועל המשתמש הריק (הרשמה, מקרר ראשון, בקבוק ראשון). שום דבר לא נבנה סביב מקרר מסוים.
 - **ייבוא המרתף מהאפליקציה הקודמת** (למשתמש הבדיקה, אחרי `supabase db reset`): `node --experimental-strip-types scripts/import-old-app.ts <קובץ הייצוא>`.
 - **ייבוא תמונות התוויות** (אחרי ייבוא המרתף): `node --experimental-strip-types scripts/import-label-photos.ts <קובץ הייצוא>`. מוחק EXIF לפני העלאה, ובטוח להריץ פעמיים.
