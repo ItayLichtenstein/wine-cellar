@@ -54,7 +54,7 @@ async function main() {
     .update({
       display_name: english ? "Dana" : "דנה",
       locale: english ? "en" : "he",
-      theme: "light",
+      theme: "system", // the screenshot picks light or dark
       onboarded_at: new Date().toISOString(),
       first_steps: "closed",
     })
