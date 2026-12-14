@@ -69,3 +69,7 @@ npm run test:e2e      # iPhone checks (Playwright, WebKit)
 ```
 
 Google sign-in is not needed locally: open [`/dev-login`](http://localhost:3000/dev-login) to sign in as a seeded test user (`/dev-login?as=new` for an empty account). The route answers 404 outside development and against a non-local database.
+
+## License
+
+The code is under the [MIT License](LICENSE). The label photos in the screenshots and in `scripts/demo-cellar/` keep their own Wikimedia Commons licenses ([credits](docs/images/CREDITS.md)).
