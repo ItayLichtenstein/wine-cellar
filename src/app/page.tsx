@@ -96,7 +96,7 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
           <Link href="/fridges/new" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
             {t.home.setUpFirst}
           </Link>
-          <Link href="/guide" className="text-sm text-muted underline underline-offset-2">
+          <Link href="/guide" className="rounded-full border border-muted/40 px-5 py-3 text-sm font-medium">
             {t.home.guideLink}
           </Link>
         </section>
