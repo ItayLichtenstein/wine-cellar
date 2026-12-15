@@ -113,15 +113,22 @@ export type FoundBottle = { id: string; where: string };
 /**
  * Finds the bottle an action draft means: same wine (winery – name, any
  * case) and vintage; if the AI said where it is, the one there. Bottles in
- * the fridge first, then the ones outside it. Null = not found.
+ * the fridge first, then the ones outside it. A move without a place is the
+ * other way round: it puts away the bottle waiting outside, and must not
+ * shuffle the same wine already in the fridge (15 Dec 2026). Null = not found.
  */
 export function findBottle(
   fridges: Fridge[],
-  loose: { id: string; title: string; year: number | null }[],
-  ref: { winery: string; name: string; year: number | null; at: DraftPlace | null },
+  loose: { id: string; title: string; year: number | null; status?: "unplaced" | "in_transit" }[],
+  ref: { kind?: string; winery: string; name: string; year: number | null; at: DraftPlace | null; outside?: boolean },
 ): FoundBottle | null {
   const title = `${ref.winery} – ${ref.name}`.toLowerCase();
   const same = (b: { title?: string; year?: number | null }) => b.title?.toLowerCase() === title && (b.year ?? null) === ref.year;
+  const waiting = loose.find((b) => same(b) && b.status !== "in_transit");
+  const outside = waiting ?? loose.find(same);
+  const found = (b: { id: string }) => ({ id: b.id, where: "מחוץ למקרר" });
+  if (!ref.at && ref.outside) return outside ? found(outside) : null;
+  if (!ref.at && ref.kind === "move" && waiting) return found(waiting);
   const multi = fridges.length > 1;
   for (const f of fridges) {
     for (const [si, shelf] of f.shelves.entries()) {
@@ -138,8 +145,7 @@ export function findBottle(
     }
   }
   if (ref.at) return null; // it was supposed to be in the fridge, at that place
-  const outside = loose.find(same);
-  return outside ? { id: outside.id, where: "מחוץ למקרר" } : null;
+  return outside ? found(outside) : null;
 }
 
 /**
