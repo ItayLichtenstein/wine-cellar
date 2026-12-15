@@ -12,7 +12,6 @@ import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } fr
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
 import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, sameWineryNote, savedDifferently, sizeInNote, toWineFacts } from "./format";
-import { fridgeJson, placesBefore } from "../fridge-edit";
 import { planTogether } from "../row-moves";
 import { findSameWine, findSameWinery, writtenTwice } from "../same-wine";
 import { BOTTLE_SIZES, type BottleSize } from "../bottle-size";
@@ -459,13 +458,10 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     }
     const plan = planTogether(fridges, loose, moves);
     if (!plan) return null;
-    const { fridge: f, places } = plan;
-    const same = { p_fridge_id: f.id, p_name: f.name, p_shelves: fridgeJson(f), p_brand: f.brand ?? undefined, p_model: f.model ?? undefined };
-    const { error } = await db.rpc("update_fridge", { ...same, p_places: places });
+    const { error } = await db.rpc("move_bottles", { p_moves: plan.moves });
     if (error) return null;
-    const moved = new Set(places.map((p) => p.bottle));
-    await logChange("fridge", { fridge: f.name, moved: places.length }, { fridge: f.id, name: f.name, brand: f.brand, model: f.model, shelves: fridgeJson(f), places: placesBefore(f, places).filter((p) => moved.has(p.bottle)) });
-    return [...moves.map((m) => `${label(m)}: moved.`), "All of them moved together, as one change (one undo)."];
+    await logChange("fridge", { fridge: pickFridge(fridges, moves[0].to.fridge)?.name, moved: moves.length }, { moves: plan.back });
+    return [...moves.map((m, i) => `${label(m)}: moved (it was ${wasAt(fridges, plan.moves[i].bottle)}).`), "All of them moved together, as one change (one undo)."];
   };
 
   const replyFor = (lines: string[]) =>

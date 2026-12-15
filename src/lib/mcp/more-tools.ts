@@ -897,6 +897,8 @@ export function registerMoreTools(
         return text(
           "NOT changed – the database refused it (check the numbers with fridge_layout).",
         );
+      // The shelves as they are after it: an undo is refused once they were changed again.
+      const { data: after } = await db.rpc("fridge_shape", { p_fridge_id: f.id });
       await logChange(
         "fridge",
         { fridge: r.name },
@@ -908,6 +910,7 @@ export function registerMoreTools(
           shelves: fridgeJson(f),
           // Bottles that changed place: an undo puts their whole shelves back as they were.
           ...(r.places.length && { places: placesBefore(f, r.places) }),
+          ...(after && { after }),
         },
       );
       return done([

@@ -198,7 +198,7 @@ export const labelYearSchema = z
 
 /** Said when the server could not tell where the label is: the photo is a close-up of it, or a whole scene. */
 export const notFoundNote = (who: string) =>
-  `${who}: CHECK THIS ONE – the app could not find the label in this photo by itself, so it shows the photo whole. If you see more than the front label (a whole bottle, a box, a hand, a shelf, a table, two bottles), fix it now, before you answer: set_label_photo again with the same image_url and label_box around the front label, or with a link to a plain shop photo of the bottle alone.`;
+  `${who}: CHECK THIS ONE – the app could not find the label in this photo by itself, so it shows the photo whole. If you see more than the front label (a whole bottle, a box, a hand, a shelf, a table, two bottles), fix it now, before you answer: set_label_photo again with the same image_url and label_box around the front label, or with a link to a plain shop photo of the bottle alone. One more try is enough: if it is still not only the label, leave it and tell the user they can crop it on the site.`;
 
 /** A label box as the AI sent it, kept within 0–1000; null when a side is missing or it is empty. */
 export function boxFrom(box: Partial<Record<"left" | "top" | "right" | "bottom", number>> | undefined) {

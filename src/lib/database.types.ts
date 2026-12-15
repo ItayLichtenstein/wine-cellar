@@ -761,6 +761,9 @@ isOneToOne: false
 "drink_bottle":
 { Args: { "p_bottle_id": string,"p_notes"?: string,"p_tasted_on"?: string }; Returns: string
                            },
+"fridge_shape":
+{ Args: { "p_fridge_id": string }; Returns: string
+                           },
 "friend_cellar_names":
 { Args: Record<PropertyKey, never>; Returns: {
               "cellar_id": string,"custom_name": string
@@ -806,6 +809,9 @@ isOneToOne: false
                            },
 "move_bottle":
 { Args: { "p_bottle_id": string,"p_slot"?: number,"p_zone_id": string }; Returns: undefined
+                           },
+"move_bottles":
+{ Args: { "p_moves": Json }; Returns: undefined
                            },
 "move_cellar_data":
 { Args: { "p_from": string,"p_to": string }; Returns: undefined
