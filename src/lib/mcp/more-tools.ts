@@ -349,6 +349,12 @@ export function registerMoreTools(
           );
           continue;
         }
+        // A database without migration 72 ignores the year: never report it as saved.
+        if ("year" in changes && !(undo as Record<string, unknown>).year) {
+          delete changes.year;
+          lines.push(`${name}: the vintage was NOT changed – the app cannot do it yet; the user can change it on the bottle's card on the site.`);
+          if (Object.keys(changes).length === 0) continue;
+        }
         await logChange(
           "edit",
           { winery: w.winery, name: w.name, year },
