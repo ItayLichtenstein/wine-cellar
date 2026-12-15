@@ -12,9 +12,8 @@ test("a bottle taken out of the fridge waits outside, and goes back in", async (
   const before = await inside.count();
   const first = inside.first();
   const [id, zone, slot] = [await first.getAttribute("data-bottle"), await first.getAttribute("data-zone"), await first.getAttribute("data-slot")];
-  const move = () => page.getByRole("dialog").getByRole("button", { name: "Move", exact: true }).click();
   await first.click();
-  await move();
+  await page.getByRole("dialog").getByRole("button", { name: "Move", exact: true }).click();
   await page.getByRole("button", { name: "Take out of the fridge" }).click();
   await expect(inside).toHaveCount(before - 1);
   await page.reload();
@@ -23,7 +22,7 @@ test("a bottle taken out of the fridge waits outside, and goes back in", async (
 
   // Back to its place, so the next checks find the cellar as it was.
   await outside.getByRole("button").first().click();
-  await move();
+  await page.getByRole("dialog").getByRole("button", { name: "Put in the fridge" }).click();
   await page.locator(`button[data-zone="${zone}"][data-slot="${slot}"]`).click();
   await expect(page.locator(`button[data-bottle="${id}"]`)).toHaveAttribute("data-zone", zone!);
 });
