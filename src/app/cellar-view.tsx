@@ -91,7 +91,8 @@ export function CellarView({
     }
     const { error: rpcError } = await createClient().rpc("move_bottle", {
       p_bottle_id: bottleId,
-      p_zone_id: place?.zoneId as string, // null = out of the fridge
+      // null = out of the fridge. Said outright: undefined is left out of the request, and it fails.
+      p_zone_id: (place?.zoneId ?? null) as string,
       p_slot: place?.slot ?? undefined,
     });
     if (rpcError) {
@@ -121,6 +122,8 @@ export function CellarView({
             <span className="font-medium">
               <MeaningUnits text={t.cellar.moving} />
             </span>
+            {/* Here, not only at the top of the page, which is scrolled out of sight. */}
+            <ErrorNote message={error} />
             <span className="flex gap-2 text-sm">
               {/* Only a bottle in a fridge can be taken out of it. */}
               {!loose.some((b) => b.id === movingId) && (
@@ -135,7 +138,7 @@ export function CellarView({
           </div>
         </div>
       )}
-      <ErrorNote message={error} />
+      {!movingId && <ErrorNote message={error} />}
 
       {/* Stays while moving, so the fridge below does not jump up. */}
       {drinkNow.length > 0 && <DrinkNow rows={drinkNow} onOpen={(id) => !movingId && setOpenId(id)} />}
