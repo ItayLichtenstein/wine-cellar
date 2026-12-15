@@ -96,6 +96,19 @@ describe("planBottles", () => {
     expect(leaving).toBe(1);
     expect(places.map((p) => p.slot)).toEqual([1, 2, 3, 4, 5, 6]);
   });
+  it("one row deep and back to two leaves every bottle in the fridge, the back ones at the back", () => {
+    const before = [{ id: "b", kind: "row" as const, bottles: bottles(6, "b") }, { id: "f", kind: "row" as const, bottles: bottles(6, "f") }];
+    const after = setParts(setParts([row(6, "אחורי", "b"), row(6, "קדמי", "f")], 1), 2);
+    const { places, leaving } = planBottles(before, [after]);
+    expect(leaving).toBe(0);
+    expect(places.map((p) => [p.bottle, p.zone, p.slot])).toEqual([1, 2, 3, 4, 5, 6].map((n) => [`b${n}`, 1, n]));
+  });
+  it("uses free places elsewhere on the shelf before a bottle leaves", () => {
+    const before = [{ id: "p", kind: "stack" as const, bottles: bottles(9, "p", false) }];
+    const { places, leaving } = planBottles(before, [[row(5, "אחורי"), { ...row(5, "קדמי"), from: ["p"] }]]);
+    expect(leaving).toBe(0);
+    expect([1, 2].map((z) => places.filter((p) => p.zone === z).length)).toEqual([4, 5]);
+  });
   it("a shorter row lets its last bottles out; a removed shelf all of them", () => {
     const before = [{ id: "a", kind: "row" as const, bottles: bottles(5, "a") }, { id: "b", kind: "row" as const, bottles: bottles(2, "b") }];
     expect(planBottles(before, [[row(3, "שורה", "a")]])).toEqual({ places: [], leaving: 4 });

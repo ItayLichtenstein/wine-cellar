@@ -101,7 +101,10 @@ export function setParts(zones: LevelZone[], count: 1 | 2): LevelZone[] {
   if (parts.length === count) return zones;
   if (count === 1) return build([[...parts[1].slice(0, -1), take(parts[1].at(-1)!, parts[0])]], front);
   if (zones.length >= LIMITS.zonesPerShelf.max) return zones;
-  return build([[{ kind: "row", capacity: parts[0].at(-1)!.capacity, label: "" }], parts[0]], front);
+  // Back to two parts: bottles of a back part taken off a moment ago return to the back.
+  const { from, ...bottom } = parts[0].at(-1)!;
+  const back: LevelZone = { kind: "row", capacity: bottom.capacity, label: "", ...(from && { from }) };
+  return build([[back], [...parts[0].slice(0, -1), bottom]], front);
 }
 
 /**
@@ -129,8 +132,8 @@ export type EditPlace = { bottle: string; shelf: number; zone: number; slot: num
 
 /**
  * Where the bottles go when a shelf is rearranged: a bottle that lost its
- * place takes a free one in the same part, from the bottom level up. Those
- * with no room leave the fridge (counted, for the warning). A row that only
+ * place takes a free one in the same part, from the bottom level up, or else
+ * anywhere on the same shelf. Those with no room leave the fridge (counted, for the warning). A row that only
  * got shorter lets its last bottles out, as before.
  */
 export function planBottles(before: OldZone[], after: LevelZone[][]): { places: EditPlace[]; leaving: number } {
@@ -138,6 +141,8 @@ export function planBottles(before: OldZone[], after: LevelZone[][]): { places: 
   const places: EditPlace[] = [];
   let kept = 0;
   after.forEach((zones, s) => {
+    const homeless: string[] = [];
+    const room: Omit<EditPlace, "bottle">[] = [];
     for (const part of shelfParts(zones)) {
       const waiting: string[] = [];
       const seated: EditPlace[] = [];
@@ -161,7 +166,12 @@ export function planBottles(before: OldZone[], after: LevelZone[][]): { places: 
       kept += seated.length + moved.length;
       // The ones that stay are sent too: which bottles a smaller level keeps is decided here, once.
       if (waiting.length) places.push(...seated, ...moved);
+      homeless.push(...waiting.slice(free.length));
+      room.push(...free.slice(moved.length));
     }
+    const elsewhere = homeless.slice(0, room.length).map((bottle, i) => ({ bottle, ...room[i] }));
+    kept += elsewhere.length;
+    places.push(...elsewhere);
   });
   return { places, leaving: before.reduce((n, z) => n + z.bottles.length, 0) - kept };
 }
