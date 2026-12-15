@@ -19,16 +19,28 @@ const move = (name: string, from: ReturnType<typeof at> | null, to: ReturnType<t
 describe("planTogether", () => {
   it("swaps two rows in one step, with two bottles of one wine", () => {
     const r = planTogether([fridge], [], [move("A", at(1, 1), at(2, 1)), move("B", at(1, 2), at(2, 2)), move("C", at(2, 1), at(1, 1)), move("D", at(2, 2), at(1, 2)), move("D", at(2, 3), at(1, 3))]);
-    expect(r?.places.map((p) => `${p.bottle}>${p.zone}.${p.slot}`)).toEqual(["a>2.1", "b>2.2", "c>1.1", "d1>1.2", "d2>1.3"]);
+    expect(r?.moves.map((p) => `${p.bottle}>${p.zone}.${p.slot}`)).toEqual(["a>front.1", "b>front.2", "c>back.1", "d1>back.2", "d2>back.3"]);
+    expect(r?.back.map((p) => `${p.bottle}>${p.zone}.${p.slot}`)).toEqual(["a>back.1", "b>back.2", "c>front.1", "d1>front.2", "d2>front.3"]);
   });
   it("a bottle named without its place never takes one named with it", () => {
     const r = planTogether([fridge], [], [move("D", null, at(2, 2)), move("D", at(2, 2), at(2, 3))]);
-    expect(r?.places).toEqual([{ bottle: "d1", shelf: 1, zone: 2, slot: 3 }, { bottle: "d2", shelf: 1, zone: 2, slot: 2 }]);
+    expect(r?.moves).toEqual([{ bottle: "d2", zone: "front", slot: 2 }, { bottle: "d1", zone: "front", slot: 3 }]); // in the list's order
   });
-  it("never takes a bottle from inside when the same wine waits outside", () => {
+  it("a bottle from outside takes the place another one leaves, never its twin from inside", () => {
     const loose = [{ id: "d3", title: "W – D", year: 2020, status: "unplaced" as const }];
-    expect(planTogether([fridge], loose, [move("D", null, at(2, 1)), move("C", at(2, 1), at(1, 3))])).toBeNull();
+    expect(planTogether([fridge], loose, [move("D", null, at(2, 1)), move("C", at(2, 1), at(1, 3))])).toEqual({
+      moves: [{ bottle: "d3", zone: "front", slot: 1 }, { bottle: "c", zone: "back", slot: 3 }],
+      back: [{ bottle: "d3", zone: null, slot: null }, { bottle: "c", zone: "front", slot: 1 }],
+    });
     expect(planTogether([fridge], loose, [move("D", at(2, 2), at(2, 1)), move("C", at(2, 1), at(2, 2))])).not.toBeNull();
+  });
+  it("works between two fridges", () => {
+    const other = { name: "Small", shelves: [{ zones: [{ id: "s", kind: "row" as const, capacity: 1, label: "", bottles: [bottle("x", "W – X", 1)] }] }] };
+    const place = (f: string, slot: number) => ({ fridge: f, shelf: 1, zone: 1, slot });
+    expect(planTogether([fridge, other], [], [move("X", place("Small", 1), place("Big", 1)), move("A", place("Big", 1), place("Small", 1))])?.moves).toEqual([
+      { bottle: "x", zone: "back", slot: 1 },
+      { bottle: "a", zone: "s", slot: 1 },
+    ]);
   });
   it("leaves plain moves, and lists it cannot do at once, to run one by one", () => {
     expect(planTogether([fridge], [], [move("A", at(1, 1), at(1, 3)), move("B", at(1, 2), at(1, 1))])).not.toBeNull(); // B takes A's place

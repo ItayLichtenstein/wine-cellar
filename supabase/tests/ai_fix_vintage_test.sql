@@ -74,7 +74,7 @@ select is((select count(*)::int from shelf_zones where shelf_id = 'e9000000-5555
 -- Undo of an older record, without places, still works.
 select set_config('test.id', pg_temp.logged('{"fridge":"e9000000-4444-0000-0000-000000000001","name":"G","shelves":[{"zones":[{"kind":"row","capacity":2,"label":"שורה"}]}]}')::text, true);
 update drafts set kind = 'fridge' where id = current_setting('test.id')::uuid;
-select lives_ok($$select undo_ai_change(current_setting('test.id')::uuid)$$, 'an older undo record (no places) still works');
+select throws_ok($$select undo_ai_change(current_setting('test.id')::uuid)$$, '23514', null, 'an undo that would push bottles out of the fridge is refused');
 
 select * from finish();
 rollback;
