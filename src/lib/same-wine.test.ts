@@ -74,3 +74,19 @@ describe("findSameWinery", () => {
     expect(findSameWinery([...both, { winery: "Vortmann" }], "Wortman")).toBeNull();
   });
 });
+
+describe("the same words in another order", () => {
+  const cellar = [
+    { winery: "Domaine Santa Duc", name: "Vacqueyras Les Aubes" },
+    { winery: "Poderi Aldo Conterno", name: "Conca Tre Pile Barbera d'Alba" },
+    { winery: "Santa Duc", name: "Cuvée 1 Rouge" },
+  ];
+  it("is one wine (15 Dec 2026: both were entered twice)", () => {
+    expect(findSameWine(cellar, "Domaine Santa Duc", "Les Aubes Vacqueyras")).toBe(cellar[0]);
+    expect(findSameWine(cellar, "Poderi Aldo Conterno", "Barbera d'Alba Conca Tre Pile")).toBe(cellar[1]);
+  });
+  it("another word or another number is another wine", () => {
+    expect(findSameWine(cellar, "Domaine Santa Duc", "Vacqueyras")).toBeNull();
+    expect(findSameWine(cellar, "Santa Duc", "Rouge Cuvée 2")).toBeNull();
+  });
+});

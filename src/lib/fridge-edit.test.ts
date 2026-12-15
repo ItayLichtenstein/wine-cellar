@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFridgeEdit, buildNewFridge, fridgeJson } from "./fridge-edit";
+import { applyFridgeEdit, buildNewFridge, fridgeJson, makeShelf, placesBefore } from "./fridge-edit";
 
 const fridge = {
   name: "Kitchen",
@@ -87,5 +87,59 @@ describe("front rows", () => {
   it("fills in the brand and model later", () => {
     const r = applyFridgeEdit({ ...fridge, brand: "Landers", model: null }, { model: "JC-43" });
     expect(r).toMatchObject({ ok: true, brand: "Landers", model: "JC-43", summary: ["model: Landers JC-43"] });
+  });
+});
+
+describe("applyFridgeEdit: reshape", () => {
+  const row = (id: string, label: string, n: number, from = 1) => ({ id, kind: "row" as const, capacity: n, label, bottles: Array.from({ length: n }, (_, i) => ({ id: `${id}-${i + from}`, slot: i + from })) });
+  // A real user's shelves: 16 bottles in one back row, and a pile of 5 on 6 with nothing behind it.
+  const real = {
+    name: "Big",
+    shelves: [
+      { id: "s7", zones: [row("back", "אחורי", 16), { ...row("front", "קדמי", 6) }] },
+      {
+        id: "s8",
+        zones: [
+          { id: "top", kind: "stack" as const, capacity: 5, label: "שכבה עליונה", bottles: [1, 2, 3, 4, 5].map((n) => ({ id: `t${n}`, slot: null })) },
+          { id: "low", kind: "stack" as const, capacity: 6, label: "שכבה תחתונה", bottles: [1, 2, 3, 4, 5, 6].map((n) => ({ id: `l${n}`, slot: null })) },
+        ],
+      },
+    ],
+  };
+  it("turns a long row into three levels and keeps all 16 bottles behind the front row", () => {
+    const r = applyFridgeEdit(real, { reshape: [{ shelf: 1, levels: [6], back_levels: [6, 5, 5] }] });
+    expect(r.ok && r.shelves[0].zones.map((z) => [z.label, z.kind, z.capacity])).toEqual([["אחורית עליונה", "stack", 5], ["אחורית אמצעית", "stack", 5], ["אחורית תחתונה", "stack", 6], ["קדמי", "row", 6]]);
+    expect(r.ok && r.places.filter((p) => p.bottle.startsWith("back")).length).toBe(16);
+    expect(r.ok && new Set(r.places.map((p) => p.shelf))).toEqual(new Set([1]));
+  });
+  it("adds a pile of three behind a pile of two, which stays as it is", () => {
+    const r = applyFridgeEdit(real, { reshape: [{ shelf: 2, levels: [6, 5], back_levels: [6, 6, 5] }] });
+    expect(r.ok && r.shelves[1].zones.map((z) => [z.id ?? "new", z.label, z.capacity])).toEqual([
+      ["new", "אחורית עליונה", 5], ["new", "אחורית אמצעית", 6], ["new", "אחורית תחתונה", 6], ["top", "קדמית עליונה", 5], ["low", "קדמית תחתונה", 6],
+    ]);
+    expect(r.ok && r.places).toEqual([]);
+  });
+  it("refuses a shape without room for the bottles, too many levels, or too many zones", () => {
+    expect(applyFridgeEdit(real, { reshape: [{ shelf: 1, levels: [6], back_levels: [6, 5] }] })).toMatchObject({ ok: false });
+    expect(applyFridgeEdit(real, { reshape: [{ shelf: 2, levels: [6, 6, 6, 6] }] })).toMatchObject({ ok: false });
+    expect(applyFridgeEdit(real, { reshape: [{ shelf: 9, levels: [6] }] })).toMatchObject({ ok: false });
+  });
+  it("arranges an old kind of shelf (three rows) and keeps its bottles", () => {
+    const old = { name: "Old", shelves: [{ id: "s", zones: [row("a", "א", 2), row("b", "ב", 2), row("c", "ג", 2)] }] };
+    const r = applyFridgeEdit(old, { reshape: [{ shelf: 1, levels: [3, 3] }] });
+    expect(r.ok && r.places.length).toBe(6);
+  });
+  it("from three levels at the back to three at the front, within 6 zones", () => {
+    const r = applyFridgeEdit({ name: "x", shelves: [{ id: "s", zones: makeShelf({ levels: [4], back_levels: [4, 3, 2], front: 2 }).zones.map((z, i) => ({ ...z, id: `z${i}`, bottles: [] })) }] }, { reshape: [{ shelf: 1, levels: [4, 3, 2], back_levels: [4] }] });
+    expect(r.ok && r.shelves[0].zones.map((z) => z.capacity)).toEqual([4, 2, 3, 4, 2]);
+  });
+  it("a new shelf can be given by its levels", () => {
+    expect(makeShelf({ levels: [6, 5, 4] }).zones.map((z) => z.capacity)).toEqual([4, 5, 6]);
+  });
+  it("an undo knows where every bottle of the changed shelves was", () => {
+    const r = applyFridgeEdit(real, { reshape: [{ shelf: 1, levels: [6], back_levels: [6, 5, 5] }] });
+    const was = r.ok ? placesBefore(real, r.places) : [];
+    expect(was).toHaveLength(22);
+    expect(was[3]).toEqual({ bottle: "back-4", shelf: 1, zone: 1, slot: 4 });
   });
 });

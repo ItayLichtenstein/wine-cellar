@@ -41,7 +41,7 @@ const MODEL = env.GEMINI_MODEL || "gemini-flash-latest";
 const SITE = "http://localhost:3000";
 
 /** Signs in as the local test user and empties its cellar, then adds the fixture with the tools themselves. */
-async function freshCellar(): Promise<{ db: Db; cellarId: string; client: Client }> {
+async function freshCellar(s: Scenario): Promise<{ db: Db; cellarId: string; client: Client }> {
   const db = createClient(SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } }) as unknown as Db;
   const { error } = await db.auth.signInWithPassword({ email: "new@example.com", password: "local-dev-password" });
   if (error) throw new Error("sign-in failed (is `supabase start` running and seeded?)");
@@ -54,6 +54,7 @@ async function freshCellar(): Promise<{ db: Db; cellarId: string; client: Client
   const client = new Client({ name: "ai-eval", version: "1" });
   await Promise.all([server.connect(a), client.connect(b)]);
   await client.callTool({ name: "suggest_bottles", arguments: { bottles: FIXTURE } });
+  await s.setup?.(client);
   return { db, cellarId, client };
 }
 
@@ -123,12 +124,12 @@ async function talk(client: Client, prompt: string): Promise<{ reply: string; ca
 async function selfTest(s: Scenario): Promise<string> {
   const lines: string[] = [];
   if (s.reference) {
-    const { db, cellarId, client } = await freshCellar();
+    const { db, cellarId, client } = await freshCellar(s);
     await s.reference(client);
     const c = await s.check(db, cellarId, "");
     lines.push(`  done right   → ${c.pass ? "pass" : "FAIL (the check or the reference is wrong)"}: ${c.detail}`);
   }
-  const { db, cellarId } = await freshCellar();
+  const { db, cellarId } = await freshCellar(s);
   const nothing = await s.check(db, cellarId, s.readOnly ? "Tignanello" : "");
   const want = !!s.readOnly;
   lines.push(`  nothing done → ${nothing.pass === want ? "ok" : "WRONG"} (${nothing.pass ? "pass" : "fail"}, want ${want ? "pass" : "fail"}): ${nothing.detail}`);
@@ -149,7 +150,7 @@ const report: { id: string; runs: (Check & { calls: string[]; reply: string })[]
 for (const s of chosen) {
   const runs: (Check & { calls: string[]; reply: string })[] = [];
   for (let i = 0; i < RUNS; i++) {
-    const { db, cellarId, client } = await freshCellar();
+    const { db, cellarId, client } = await freshCellar(s);
     try {
       const { reply, calls } = await talk(client, s.prompt);
       runs.push({ ...(await s.check(db, cellarId, reply)), calls, reply });

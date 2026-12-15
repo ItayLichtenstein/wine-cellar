@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, THUMB, THUMB_MAX_CHARS, frameRect, tooSmall, type LabelBox } from "./label-image";
+import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, standsAlone, THUMB, THUMB_MAX_CHARS, frameRect, tooSmall, type LabelBox } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -42,8 +42,10 @@ export const GUESSED =
  * A label photo ready to store. `original`: the whole photo it was cut from
  * (upright, background trimmed), and `frame`: where the cut sits in it, in
  * thousandths, so the user can widen the cut later ("Edit the photo").
+ * `found`: the label was found on a bottle standing alone. False = the photo
+ * is kept whole (a close-up of a label, or a scene: a shelf, a box, a hand).
  */
-export type WebImage = { ok: true; webp: Buffer; width: number; original?: Buffer; frame?: LabelBox } | { ok: false; reason: string };
+export type WebImage = { ok: true; webp: Buffer; width: number; original?: Buffer; frame?: LabelBox; found?: boolean } | { ok: false; reason: string };
 
 /**
  * DNS lookup that refuses private addresses. It runs at connect time, so a
@@ -242,7 +244,7 @@ export async function processImage(body: Buffer, currentWidth: number | null = n
       right: Math.round(((x0 + (window?.width ?? base.info.width)) / tw) * 1000),
       bottom: Math.round(((y0 + (window?.height ?? base.info.height)) / th) * 1000),
     };
-    return { ok: true, webp, width, original, frame };
+    return { ok: true, webp, width, original, frame, found: !!window && standsAlone(baseGrey.data, base.info.width, base.info.height) };
   } catch {
     return { ok: false, reason: "the file is not a readable image" };
   }

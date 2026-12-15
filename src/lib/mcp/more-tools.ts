@@ -9,7 +9,7 @@ import { z } from "zod";
 import { BODIES } from "../wine-extra";
 import { DRAFT_TYPES } from "../drafts";
 import { findBottle, guessYear, pickFridge } from "../draft-places";
-import { applyFridgeEdit, buildNewFridge, fridgeJson } from "../fridge-edit";
+import { applyFridgeEdit, buildNewFridge, fridgeJson, placesBefore } from "../fridge-edit";
 import { CATALOG } from "../fridge-catalog";
 import { CHOOSABLE_PRESETS } from "../fridge-layout";
 import {
@@ -43,13 +43,19 @@ import {
   stillSmallNote,
   tellUser,
   storedLabelWidth,
-  saveWebLabel,
+  storeLabel,
+  bestLink,
+  checkedMatch,
+  labelYearSchema,
+  notFoundNote,
   savedLabels,
   withLabels,
   type ShownLabel,
 } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
-import { APPROVE_ALL, NOTE, NOTE_REMINDER, REGION, optionalLeft, sameWineNote, savedDifferently } from "./format";
+import { fetchLabelImage } from "../web-image";
+import { wineWords } from "../page-image";
+import { APPROVE_ALL, NOTE, NOTE_REMINDER, REGION, optionalLeft, sameWineNote, savedDifferently, sizeInNote } from "./format";
 import { cleanGrape } from "@/lib/grape-text";
 import { findSameWine } from "@/lib/same-wine";
 import { BOTTLE_SIZES } from "@/lib/bottle-size";
@@ -144,7 +150,7 @@ export function registerMoreTools(
     {
       title: "Fix a wine's details",
       description:
-        "Changes details of wines already in the cellar: its winery or name (new_winery, new_name, only when the user asks), drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the bottle size, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the size, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
+        "Changes details of wines already in the cellar: its winery or name (new_winery, new_name, only when the user asks), its vintage (new_year), drinking window, peak, grape, country, region, type, body, kosher, bottle shape, alcohol, the price paid, the bottle size, the user's note on the bottles, or a link for them (a shop or the winery page, only when the user asks). Window, alcohol and wine details apply to every bottle of that wine and vintage; the price, the size, the note and the link to every bottle of that vintage, or only the one at `at`. Only the fields passed change. Available when the user lets the AI make changes; otherwise the reply says so. " +
         ONE_CALL,
       inputSchema: {
         wines: z
@@ -174,6 +180,16 @@ export function registerMoreTools(
                   "Only when the user asks: the winery written another way (e.g. וורטמן for Vortman). Changes this wine in every vintage; to change a winery everywhere, send each of its wines (search_cellar lists them)",
                 ),
               new_name: z.string().min(1).max(100).optional().describe("Only when the user asks: the wine's name written another way, in every vintage"),
+              new_year: z
+                .number()
+                .int()
+                .min(1900)
+                .max(2100)
+                .nullable()
+                .optional()
+                .describe(
+                  "Corrects the vintage, e.g. a bottle saved without a year whose year the user now gives or shows: `year` is the one saved now, new_year the right one (null = no vintage). Every bottle of that vintage, or only the one at `at`. Save it at once when you learn the year; never only say it in the chat",
+                ),
               drink_from: z
                 .number()
                 .int()
@@ -315,8 +331,9 @@ export function registerMoreTools(
         );
         if (w.new_winery?.trim()) changes.winery = w.new_winery.trim();
         if (w.new_name?.trim()) changes.name = w.new_name.trim();
+        if (w.new_year !== undefined && w.new_year !== year) changes.year = w.new_year;
         if (Object.keys(changes).length === 0) {
-          lines.push(`${name}: NOT changed – nothing to change was given.`);
+          lines.push(w.new_year !== undefined ? `${name}: already saved with this vintage; nothing to change.` : `${name}: NOT changed – nothing to change was given.`);
           continue;
         }
         const { data: undo, error } = await db.rpc("ai_edit_wine", {
@@ -332,14 +349,21 @@ export function registerMoreTools(
           );
           continue;
         }
+        // A database without migration 72 ignores the year: never report it as saved.
+        if ("year" in changes && !(undo as Record<string, unknown>).year) {
+          delete changes.year;
+          lines.push(`${name}: the vintage was NOT changed – the app cannot do it yet; the user can change it on the bottle's card on the site.`);
+          if (Object.keys(changes).length === 0) continue;
+        }
         await logChange(
           "edit",
           { winery: w.winery, name: w.name, year },
           undo as Record<string, unknown>,
         );
         lines.push(
-          `${name}: updated ${Object.keys(changes).join(", ")}${"price" in changes || "size" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
+          `${name}: updated ${Object.keys(changes).map((k) => (k === "year" ? `the vintage to ${changes.year ?? "NV"}` : k)).join(", ")}${"price" in changes || "size" in changes || "note" in changes || "link_url" in changes ? ` (${bottleIds.length} bottle(s))` : ""}.`,
           typeof changes.grape === "string" ? savedDifferently(name, "grape", w.grape, changes.grape) : "",
+          sizeInNote(name, w.note, w.size),
         );
       }
       // Said once, after the wines, when any note was sent.
@@ -713,9 +737,16 @@ export function registerMoreTools(
     },
   );
 
+  const levelsSchema = z.array(z.number().int().min(1).max(50)).min(1).max(3);
+  const LEVELS =
+    "How many bottles lie on each level, the bottom level first: [6] is a plain row of 6, [6,5] a pile of two levels, [6,6,5] a pile of three. Any numbers, an upper level may even hold more";
+  const BACK_LEVELS = "The same for the bottles behind them, when the shelf is two rows deep; leave out when it is one row deep";
   const shelfSchema = z.object({
+    levels: levelsSchema.optional().describe(`${LEVELS}. On a shelf two rows deep: the front ones. Instead of arrangement and size`),
+    back_levels: levelsSchema.optional().describe(BACK_LEVELS),
     arrangement: z
       .enum(CHOOSABLE_PRESETS as [string, ...string[]])
+      .optional()
       .describe(
         "twoRows (back and front row), oneRow, doubleStack (a pile, two layers) or twoStacks (two piles, back and front)",
       ),
@@ -724,6 +755,7 @@ export function registerMoreTools(
       .int()
       .min(1)
       .max(50)
+      .optional()
       .describe("Bottles in the back row / the bottom layer"),
     front: z
       .number()
@@ -740,13 +772,27 @@ export function registerMoreTools(
     {
       title: "Change the fridge's layout",
       description:
-        "Changes a fridge's shelves as the site's fridge settings do: the number of bottles a zone holds (e.g. one more slot on shelf 5), bottles lying across the front of a shelf, new shelves at the bottom, removing an empty shelf, its name, brand or model. The numbers are the ones fridge_layout shows. A change that would take bottles out of the fridge is refused. Available when the user lets the AI make changes; otherwise the reply says so.",
+        "Changes a fridge's shelves as the site's fridge settings do: the number of bottles a zone holds (e.g. one more slot on shelf 5), bottles lying across the front of a shelf, another arrangement for a shelf (reshape: one or two rows deep, piles of up to three levels, how many bottles on each; its bottles stay on it), new shelves at the bottom, removing an empty shelf, its name, brand or model. The numbers are the ones fridge_layout shows. A change that would take bottles out of the fridge is refused. Available when the user lets the AI make changes; otherwise the reply says so.",
       inputSchema: {
         fridge: z
           .string()
           .optional()
           .describe(
             "Fridge name or number from fridge_layout; needed when there are several",
+          ),
+        reshape: z
+          .array(
+            z.object({
+              shelf: z.number().int().min(1).describe("Shelf number from the top"),
+              levels: levelsSchema.describe(`${LEVELS}. On a shelf two rows deep: the front ones`),
+              back_levels: levelsSchema.optional().describe(BACK_LEVELS),
+            }),
+          )
+          .min(1)
+          .max(30)
+          .optional()
+          .describe(
+            "Arranges shelves another way: give the whole shelf as it should be (bottles lying across the very front are kept, see front). The bottles on it stay on it, in the closest free place; afterwards fix single ones with suggest_move",
           ),
         resize: z
           .array(
@@ -811,6 +857,7 @@ export function registerMoreTools(
     },
     async ({
       fridge,
+      reshape,
       resize,
       add_shelves,
       front,
@@ -829,6 +876,7 @@ export function registerMoreTools(
             : "NOT changed – there is no fridge yet: set one up with create_fridge.",
         );
       const r = applyFridgeEdit(f, {
+        reshape,
         resize,
         add_shelves: add_shelves as never,
         front,
@@ -844,6 +892,7 @@ export function registerMoreTools(
         p_shelves: r.shelves,
         p_brand: r.brand ?? undefined,
         p_model: r.model ?? undefined,
+        ...(r.places.length && { p_places: r.places }),
       });
       if (error)
         return text(
@@ -858,9 +907,14 @@ export function registerMoreTools(
           brand: f.brand,
           model: f.model,
           shelves: fridgeJson(f),
+          // Bottles that changed place: an undo puts their whole shelves back as they were.
+          ...(r.places.length && { places: placesBefore(f, r.places) }),
         },
       );
-      return done([`"${f.name}": ${r.summary.join("; ")}.`]);
+      return done([
+        `"${f.name}": ${r.summary.join("; ")}.${reshape?.length ? " Every bottle stayed on its shelf." : ""}`,
+        reshape?.length ? "Call fridge_layout for the new zone numbers before you place or move bottles there." : "",
+      ].filter(Boolean));
     },
   );
   server.registerTool(
@@ -1007,7 +1061,7 @@ export function registerMoreTools(
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     async ({ wines }) => {
-      const { data: all } = await db.from("wines").select("winery, name, label_image_path").eq("cellar_id", cellarId);
+      const { data: all } = await db.from("wines").select("winery, name, label_image_path, wine_vintages(year)").eq("cellar_id", cellarId);
       // One wine at a time (its links together): at most 4 downloads at once, so a call stays within the function's memory.
       const compared = [];
       const later: string[] = [];
@@ -1026,7 +1080,7 @@ export function registerMoreTools(
         const wine = (all ?? []).find((x) => x.winery.toLowerCase() === w.winery.toLowerCase() && x.name.toLowerCase() === w.name.toLowerCase());
         // A replacement must be sharper than the photo the wine has now, as set_label_photo checks.
         const current = await storedLabelWidth(db, wine?.label_image_path ?? null);
-        const options = await labelOptions(w, w.links, current);
+        const options = await labelOptions(w, w.links, current, wine?.wine_vintages.map((v) => v.year) ?? []);
         compared.push({ who: label(w), options });
       }
       const { lines, shown } = formatOptions(compared);
@@ -1040,7 +1094,7 @@ export function registerMoreTools(
       title: "Add or replace label photos",
       description:
         "Gives wines already in the cellar a label photo, or replaces the one they have. It shows at once, and the user can undo it on the site. " +
-        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first that works, so put the link you trust most first. " +
+        "Send up to 8 links per wine (image_url and more_links), each from a different site: the server tries them in order and saves the first where it finds the label on the bottle, so put the link you trust most first (after compare_label_photos, send only the link you picked). " +
         "Look at the photos before you save: compare_label_photos first is the best way, and there read the winery and the wine's name on the label. After you save, look at every image in the reply (the photo and the fridge view) before you say anything to the user, and fix a wrong one at once. " +
         SEARCH_RULES + " " +
         "Good links: the image file itself (sites rarely block their photos), else the wine's page at the winery's own site first, then Israeli shops and foreign shops. " +
@@ -1066,6 +1120,7 @@ export function registerMoreTools(
                   `More links to the same wine's photo, each from a different site (up to ${MAX_LINKS} in all with image_url). Always send several.`,
                 ),
               image_match: imageMatchSchema,
+              label_year: labelYearSchema,
               current_is_wrong: z
                 .boolean()
                 .optional()
@@ -1094,7 +1149,7 @@ export function registerMoreTools(
         // No label_thumb here: ~10KB a wine, for the whole cellar on every
         // call, was most of a fill-in day's traffic. Only the changed wine's
         // thumbnail is read, for its undo (put, below).
-        .select("id, winery, name, label_image_path")
+        .select("id, winery, name, label_image_path, wine_vintages(year)")
         .eq("cellar_id", cellarId);
       const lines: string[] = [];
       const shown: ShownLabel[] = [];
@@ -1166,18 +1221,15 @@ export function registerMoreTools(
         // A wrong photo (a logo, a back label) never blocks its own replacement
         // for being sharp: the AI looked at it and says so.
         const before = w.current_is_wrong ? null : await storedLabelWidth(db, wine.label_image_path);
-        const failed: { link: string; reason: string }[] = [];
-        let saved: Awaited<ReturnType<typeof saveWebLabel>> | null = null;
         // Each link in turn until one works: one blocked site never leaves the wine without a photo.
-        for (const link of links) {
-          const tried = await saveWebLabel(db, cellarId, wine, link, match, before);
-          if (tried.ok) {
-            saved = tried;
-            break;
-          }
-          failed.push({ link, reason: tried.reason });
-          if (Date.now() - started > TIME_BUDGET_MS) break;
-        }
+        const { best, failed } = await bestLink(
+          links,
+          (link) => fetchLabelImage(link, before, wineWords(wine.winery, wine.name)),
+          () => Date.now() - started > TIME_BUDGET_MS,
+        );
+        const real = best ? checkedMatch(match, best.link, best.link === links[0] ? w.label_year : null, wine.wine_vintages.map((v) => v.year)) : { match, year: null };
+        const saved = best ? await storeLabel(db, cellarId, best.img, best.link, real.match) : null;
+        if (saved && !saved.ok) failed.push({ link: best!.link, reason: saved.reason });
         console.log(`label photo: ${saved?.ok ? "saved" : "none"} after ${failed.length + (saved?.ok ? 1 : 0)} of ${links.length} link(s)${failed.length ? ` – ${whyNone(failed).slice(0, 400)}` : ""}`);
         if (!saved || !saved.ok) {
           unsaved++;
@@ -1192,7 +1244,8 @@ export function registerMoreTools(
           lines.push(`${name}: label image NOT saved – the database refused it.`);
           continue;
         }
-        lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, match, siteUrl)}${stillSmallNote(saved.width, before)}`);
+        lines.push(`${wine.label_image_path ? "Replaced. " : ""}${savedNote(name, real.match, siteUrl, real.year)}${stillSmallNote(saved.width, before)}`);
+        if (!best!.img.found) lines.push(notFoundNote(name));
         shown.push(...savedLabels(name, saved));
       }
       return withLabels(await withTodo(done([keepGoing(unsaved), ...lines, tellUser(siteUrl)].filter(Boolean))), shown, CHECK_SAVED);

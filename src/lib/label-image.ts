@@ -258,18 +258,26 @@ export function lyingTurn(grey: Uint8Array, width: number, height: number, bg = 
 
 /**
  * The columns the bottle itself fills, in a shop photo already trimmed of
- * its plain background: a column counts only if a good part of its height
- * is clearly unlike the background. A soft shadow beside the bottle's foot
- * (common in shop photos) fills only a little height, so it is cut off and
- * the bottle stays centered. `grey` is one byte per pixel; null = keep all.
+ * its plain background: a column counts when what is unlike the background
+ * spans a good part of its height, from its first such pixel to its last (a
+ * white label in between still counts, so a label that reaches the glass's
+ * edge keeps its first and last letters). A soft shadow beside the bottle's
+ * foot (common in shop photos) spans only a little height, so it is cut off
+ * and the bottle stays centered. `grey` is one byte per pixel; null = keep all.
  */
 export function bottleColumns(grey: Uint8Array, width: number, height: number): { left: number; width: number } | null {
   if (width < 10 || height < 10) return null;
   const bg = (grey[0] + grey[width - 1]) / 2; // the top corners, beside the neck
   const isContent = (x: number) => {
-    let n = 0;
-    for (let y = 0; y < height; y++) if (Math.abs(grey[y * width + x] - bg) > 60) n++;
-    return n >= height * 0.25;
+    let n = 0, first = -1, last = -1;
+    for (let y = 0; y < height; y++) {
+      if (Math.abs(grey[y * width + x] - bg) <= 40) continue;
+      n++;
+      if (first < 0) first = y;
+      last = y;
+    }
+    // A few pixels far apart are noise, not a bottle.
+    return n >= height * 0.08 && last - first + 1 >= height * 0.35;
   };
   let left = 0;
   while (left < width && !isContent(left)) left++;
@@ -279,6 +287,27 @@ export function bottleColumns(grey: Uint8Array, width: number, height: number): 
   // Nothing clear found (a pale bottle on white), or nothing to cut: keep it as is.
   if (left >= width || w < width * 0.15 || w > width * 0.95) return null;
   return { left, width: w };
+}
+
+/**
+ * Whether a tall photo is of one bottle on a plain background: the corners
+ * beside its neck are even. A phone photo in a shop is as tall as a bottle
+ * too, but shelves and other bottles fill its corners.
+ */
+export function standsAlone(grey: Uint8Array, width: number, height: number): boolean {
+  const w = Math.max(1, Math.round(width * 0.15));
+  const h = Math.max(1, Math.round(height * 0.1));
+  const spread = (x0: number) => {
+    let sum = 0, squares = 0;
+    for (let y = 0; y < h; y++) for (let x = x0; x < x0 + w; x++) {
+      const v = grey[y * width + x];
+      sum += v;
+      squares += v * v;
+    }
+    const n = w * h;
+    return Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2));
+  };
+  return spread(0) < 20 && spread(width - w) < 20;
 }
 
 /** Which part of the crop frame the user drags: a corner, or the whole frame. */
