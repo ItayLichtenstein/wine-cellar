@@ -369,7 +369,7 @@ describe("the AI keeps searching", () => {
   it("says to search again before answering", async () => {
     expect((await import("./label-photos")).tellUser("https://x")).toContain("only after searching");
     const { SEARCH_RULES } = await import("./label-photos");
-    expect(SEARCH_RULES).toContain("up to 3 rounds, before you answer or ask the user");
+    expect(SEARCH_RULES).toContain("before you answer or ask the user");
     expect(SEARCH_RULES).toContain("several different sites in one call");
     expect(SEARCH_RULES).toContain("do not send that site again");
   });

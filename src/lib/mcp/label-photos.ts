@@ -198,7 +198,7 @@ export const labelYearSchema = z
 
 /** Said when the server could not tell where the label is: the photo is a close-up of it, or a whole scene. */
 export const notFoundNote = (who: string) =>
-  `${who}: CHECK THIS ONE – the app could not find the label in this photo by itself, so it shows the photo whole. If you see more than the front label (a whole bottle, a box, a hand, a shelf, a table, two bottles), fix it now, before you answer: set_label_photo again with the same image_url and label_box around the front label, or with a link to a plain shop photo of the bottle alone. One more try is enough: if it is still not only the label, leave it and tell the user they can crop it on the site.`;
+  `${who}: CHECK THIS ONE – the app could not find the label in this photo by itself, so it shows the photo whole. If you see more than the front label (a whole bottle, a box, a hand, a shelf, a table, two bottles), fix it now, before you answer: set_label_photo again with the same image_url and label_box around the front label, or with a link to a plain shop photo of the bottle alone (usually the better way). If that does not help either, keep the photo: the user can crop it on the site.`;
 
 /** A label box as the AI sent it, kept within 0–1000; null when a side is missing or it is empty. */
 export function boxFrom(box: Partial<Record<"left" | "top" | "right" | "bottom", number>> | undefined) {
@@ -330,13 +330,17 @@ export function tellUser(siteUrl: string): string {
  */
 export const SEARCH_RULES =
   "How to search: run a real web or image search per wine and send links from several different sites in one call; never build or guess a link. " +
+  "The best photo is a shop's: one bottle standing alone on a plain background, where the app finds the label by itself. " +
+  // Two wines sold in every branch of an Israeli chain were "not found": one is listed there only in
+  // Hebrew, and the other's label shows the wine's line, not the winery (15 Dec 2026).
+  "Found little? Search another way: the wine's name in Hebrew (Israeli shops list foreign wines in Hebrew letters), the real winery behind the label (the big name on it may be only the wine's line), the name without the vintage or with the appellation. " +
   "Many sites block our server's downloads, so a failed link says nothing about whether a photo exists: do not send that site again, move on to others. " +
-  "A failed first try is normal: keep going by yourself, up to 3 rounds, before you answer or ask the user.";
+  "A failed first try is normal: keep going by yourself, round after round, as long as you have another way to search, before you answer or ask the user.";
 
 /** The first line of a reply where some wines got no photo: the AI goes on by itself instead of asking the user. */
 export function keepGoing(count: number): string {
   return count
-    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer or ask the user yet: search again now and call again with links from sites not tried yet (up to ${MAX_LINKS} per wine). Up to 3 rounds in all, then answer.`
+    ? `KEEP GOING: ${count} wine(s) are not saved yet. Do not answer or ask the user yet: search again now and call again with links from sites not tried yet (up to ${MAX_LINKS} per wine). Answer only when you have run out of other ways to search.`
     : "";
 }
 

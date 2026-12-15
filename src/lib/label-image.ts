@@ -160,14 +160,14 @@ export async function makeThumb(image: Blob): Promise<string> {
  * Shops show the full bottle, tall and narrow, with the label on its lower
  * body; the fridge thumbnail (3:4, cut from the middle) would show the neck.
  * For a tall photo (after trimming the background) this is a window across
- * the bottle's width, centred on the label when `grey` (one byte per pixel)
- * shows where it is (see labelBand), else at 68% of its height. It is 3:4,
- * or taller when the label is: a tall label (Tignanello) used to lose its
- * name at the top. Otherwise null: the photo is already of the label.
+ * the bottle's width, centred on the label when `pixels` shows where it is
+ * (see labelBand), else at 68% of its height. It is 3:4, or taller when the
+ * label is: a tall label (Tignanello) used to lose its name at the top.
+ * Otherwise null: the photo is already of the label.
  */
-export function labelWindow(width: number, height: number, grey?: Uint8Array): { left: number; top: number; width: number; height: number } | null {
+export function labelWindow(width: number, height: number, pixels?: Uint8Array): { left: number; top: number; width: number; height: number } | null {
   if (width <= 0 || height / width < 1.8) return null;
-  const band = grey ? labelBand(grey, width, height) : null;
+  const band = pixels ? labelBand(pixels, width, height) : null;
   // The whole label and a little margin above and below it.
   const h = Math.min(height, Math.max(Math.round((width * 4) / 3), Math.round(band ? band.length * 1.1 : 0)));
   const centre = band ? band.start + band.length / 2 : height * 0.68;
@@ -175,50 +175,119 @@ export function labelWindow(width: number, height: number, grey?: Uint8Array): {
   return { left: 0, top, width, height: h };
 }
 
-/**
- * The height where the label is, in a photo of a whole bottle: labels are
- * much lighter than the dark glass around them. Looks at the middle half of
- * each row (the glass's edges reflect light), takes the glass's brightness
- * from the shoulders (25%–45% of the height), and returns the middle of the
- * longest run of clearly lighter rows below them. Null when there is no such
- * run (a dark label, or clear glass): the caller guesses instead.
- */
-export function labelCentre(grey: Uint8Array, width: number, height: number): number | null {
-  const band = labelBand(grey, width, height);
+/** The middle of the label's rows (see labelBand), or null. */
+export function labelCentre(pixels: Uint8Array, width: number, height: number): number | null {
+  const band = labelBand(pixels, width, height);
   return band ? band.start + band.length / 2 : null;
 }
 
-/** The rows the label fills (see labelCentre), or null. */
-export function labelBand(grey: Uint8Array, width: number, height: number): { start: number; length: number } | null {
-  const x0 = Math.floor(width * 0.25);
-  const x1 = Math.max(x0 + 1, Math.ceil(width * 0.75));
-  const row = (y: number) => {
-    let sum = 0;
-    for (let x = x0; x < x1; x++) sum += grey[y * width + x];
-    return sum / (x1 - x0);
-  };
-  const rows = Array.from({ length: height }, (_, y) => row(y));
-  const shoulders = rows.slice(Math.floor(height * 0.25), Math.floor(height * 0.45)).sort((a, b) => a - b);
-  const glass = shoulders[Math.floor(shoulders.length / 2)] ?? 255;
-  let best = { start: 0, length: 0 };
-  let start = -1;
-  let gap = 0;
-  const maxGap = Math.max(1, Math.round(height * 0.02)); // a dark line printed across the label
-  for (let y = Math.floor(height * 0.35); y <= height; y++) {
-    const light = y < height && rows[y] > glass + 50;
-    if (light) {
-      if (start < 0) start = y;
+/**
+ * The rows the label fills in a photo of a whole bottle: those where most of
+ * the bottle's width is unlike its glass. The glass's colour is taken from
+ * the shoulders (25%–45% of the height). By colour, not by brightness: a
+ * purple square on a cream label used to split it, and a cream label on pale
+ * green glass was not seen at all. `pixels`: one byte per pixel and channel
+ * (grey or RGB). Null when no such band stands out (a label as dark as the
+ * glass, or a clear bottle): the caller guesses instead.
+ */
+export function labelBand(pixels: Uint8Array, width: number, height: number): { start: number; length: number } | null {
+  const channels = Math.round(pixels.length / (width * height));
+  const at = (x: number, y: number, c: number) => pixels[(y * width + x) * channels + c];
+  // Every few pixels are enough in a large photo.
+  const stepX = Math.max(1, Math.floor(width / 200)), stepY = Math.max(1, Math.floor(height / 800));
+  // The glass: in each channel, a darkish value (30%) over the shoulders' middle half, so a white
+  // medal or vintage sticker there is not taken for it.
+  const glass = Array.from({ length: channels }, (_, c) => {
+    const seen: number[] = [];
+    for (let y = Math.floor(height * 0.25); y < height * 0.45; y += stepY) for (let x = Math.floor(width * 0.25); x < width * 0.75; x += stepX) seen.push(at(x, y, c));
+    return seen.sort((a, b) => a - b)[Math.floor(seen.length * 0.3)] ?? 255;
+  });
+  // The glass's edges reflect light, so the outer tenths do not count.
+  const x0 = Math.floor(width * 0.1);
+  const x1 = Math.max(x0 + 1, Math.ceil(width * 0.9));
+  const find = (apart: number) => {
+    const onLabel = (y: number) => {
+      let n = 0;
+      for (let x = x0; x < x1; x += stepX) if (glass.some((g, c) => Math.abs(at(x, y, c) - g) > apart)) n++;
+      return n * stepX > (x1 - x0) * 0.5;
+    };
+    let best = { start: 0, length: 0 };
+    let start = -1;
+    let gap = 0;
+    const maxGap = Math.max(1, Math.round(height * 0.02)); // a dark line printed across the label
+    for (let y = Math.floor(height * 0.35); y <= height; y++) {
+      if (y < height && onLabel(y)) {
+        if (start < 0) start = y;
+        gap = 0;
+        continue;
+      }
+      if (start < 0) continue;
+      if (++gap <= maxGap && y < height) continue;
+      const length = y - gap + 1 - start;
+      if (length > best.length) best = { start, length };
+      start = -1;
       gap = 0;
-      continue;
     }
-    if (start < 0) continue;
-    if (++gap <= maxGap && y < height) continue;
-    const length = y - gap + 1 - start;
-    if (length > best.length) best = { start, length };
-    start = -1;
-    gap = 0;
+    return best.length >= height * 0.08 ? best : null;
+  };
+  // A label reaches neither the foot of the bottle nor the shoulders where the
+  // search starts: such a band took pale, uneven glass for label, so look more strictly.
+  const tooFar = (b: { start: number; length: number }) => b.start + b.length >= height * 0.985 || b.start <= height * 0.355;
+  const band = find(50);
+  if (!band || !tooFar(band)) return band;
+  for (const apart of [75, 100, 125]) {
+    const stricter = find(apart);
+    if (stricter && !tooFar(stricter)) return stricter;
   }
-  return best.length >= height * 0.08 ? best : null;
+  return band;
+}
+
+/**
+ * The bottle's own part of a photo that shows it beside something else on a
+ * plain background: its gift box, a close-up of the label (pure, tested).
+ * Things count as apart when empty columns separate them. A bottle is at
+ * least twice as tall as wide, with a top (the neck) much thinner than its
+ * body. `grey`: one byte per pixel, trimmed of its background; `bg`: the
+ * background's grey. Null = one thing only, or none of them is a bottle.
+ */
+export function bottleBeside(grey: Uint8Array, width: number, height: number, bg = 255): { left: number; top: number; width: number; height: number } | null {
+  const thing = (x: number, y: number) => Math.abs(grey[y * width + x] - bg) > 40;
+  const filled = Array.from({ length: width }, (_, x) => {
+    let n = 0;
+    for (let y = 0; y < height; y++) if (thing(x, y)) n++;
+    return n > height * 0.02;
+  });
+  const runs: { left: number; right: number }[] = [];
+  for (let x = 0; x < width; x++) {
+    if (!filled[x]) continue;
+    if (x > 0 && filled[x - 1]) runs[runs.length - 1].right = x;
+    else runs.push({ left: x, right: x });
+  }
+  const wide = runs.filter((r) => r.right - r.left + 1 >= width * 0.1);
+  if (wide.length < 2) return null;
+  for (const { left, right } of wide) {
+    const w = right - left + 1;
+    /** How wide the thing is in this row, edge to edge (a white label inside still counts). */
+    const across = (y: number) => {
+      let first = left, last = right;
+      // Three pixels in a row: a lone one is the photo's compression noise.
+      while (first <= right && !(thing(first, y) && thing(first + 1, y) && thing(first + 2, y))) first++;
+      while (last > first && !(thing(last, y) && thing(last - 1, y) && thing(last - 2, y))) last--;
+      return first > right ? 0 : last - first + 1;
+    };
+    let top = 0, bottom = height - 1;
+    while (top < bottom && across(top) < w * 0.05) top++;
+    while (bottom > top && across(bottom) < w * 0.05) bottom--;
+    const h = bottom - top + 1;
+    if (h < w * 2) continue;
+    const mean = (a: number, b: number) => {
+      let sum = 0, n = 0;
+      for (let y = top + Math.floor(h * a); y < top + h * b; y++, n++) sum += across(y);
+      return sum / Math.max(1, n);
+    };
+    if (mean(0.03, 0.15) < mean(0.6, 0.9) * 0.6) return { left, top, width: w, height: h };
+  }
+  return null;
 }
 
 /**
