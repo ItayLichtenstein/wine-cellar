@@ -23,8 +23,8 @@ describe("applyMove", () => {
   });
 
   it("puts a bottle on a pile, and leaves unknown bottles to the refresh", () => {
-    const fs = fridge([{ id: "z1", bottles: [b("a", 1)] }, { id: "z2", bottles: [b("p", null)] }]);
-    expect(where(applyMove(fs, "a", { zoneId: "z2", slot: null }))).toEqual({ a: "z2:null", p: "z2:null" });
+    const fs = fridge([{ id: "z1", bottles: [b("a", 1)] }, { id: "z2", bottles: [b("p", 2)] }]);
+    expect(where(applyMove(fs, "a", { zoneId: "z2", slot: 1 }))).toEqual({ a: "z2:1", p: "z2:2" });
     expect(applyMove(fs, "nope", { zoneId: "z2", slot: 1 })).toBe(fs);
   });
 });

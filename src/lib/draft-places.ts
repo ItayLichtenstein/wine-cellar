@@ -8,7 +8,11 @@ import { zoneLabel } from "./zone-label";
 
 type Zone = { id: string; kind: "row" | "stack"; capacity: number; label: string; bottles: { slot: number | null; id?: string; title?: string; year?: number | null }[] };
 type Fridge = { name: string; kind?: "fridge" | "cabinet"; shelves: { zones: Zone[] }[] };
-export type ResolvedPlace = { zoneId: string; slot: number | null };
+export type ResolvedPlace = { zoneId: string; slot: number };
+
+/** The first free place in a zone, or undefined when it is full. */
+export const firstFree = (capacity: number, isTaken: (slot: number) => boolean): number | undefined =>
+  Array.from({ length: capacity }, (_, k) => k + 1).find((n) => !isTaken(n));
 
 /**
  * The fridge an AI named: by name (any case), or by number ("2", "Fridge 2",
@@ -48,26 +52,23 @@ export function bottlePlaces(fridges: Fridge[]): Map<string, string> {
  * taken (by a bottle already there, or by an earlier place in this batch),
  * is skipped: that bottle goes "out of the fridge" instead of failing.
  * `taken` is shared across a whole batch, so two drafts never get one slot.
+ * A pile's level may come without a slot ("on the pile"): the first one left
+ * free by the places that do name theirs.
  */
 export function resolvePlaces(fridges: Fridge[], places: DraftPlace[], taken: Set<string> = new Set()): ResolvedPlace[] {
   const out: ResolvedPlace[] = [];
-  for (const p of places) {
+  const order = places.map((_, i) => i).sort((a, b) => Number(places[a].slot === null) - Number(places[b].slot === null));
+  for (const i of order) {
+    const p = places[i];
     const zone = pickFridge(fridges, p.fridge)?.shelves[p.shelf - 1]?.zones[p.zone - 1];
     if (!zone) continue;
-    if (zone.kind === "stack") {
-      const used = zone.bottles.length + [...taken].filter((k) => k.startsWith(`${zone.id}:stack`)).length;
-      if (used >= zone.capacity) continue;
-      taken.add(`${zone.id}:stack:${used}`);
-      out.push({ zoneId: zone.id, slot: null });
-      continue;
-    }
-    if (p.slot === null || p.slot > zone.capacity) continue;
-    const key = `${zone.id}:${p.slot}`;
-    if (taken.has(key) || zone.bottles.some((b) => b.slot === p.slot)) continue;
-    taken.add(key);
-    out.push({ zoneId: zone.id, slot: p.slot });
+    const isTaken = (n: number) => taken.has(`${zone.id}:${n}`) || zone.bottles.some((b) => b.slot === n);
+    const slot = p.slot ?? (zone.kind === "stack" ? firstFree(zone.capacity, isTaken) : undefined);
+    if (!slot || slot > zone.capacity || isTaken(slot)) continue;
+    taken.add(`${zone.id}:${slot}`);
+    out[i] = { zoneId: zone.id, slot };
   }
-  return out;
+  return out.filter(Boolean);
 }
 
 /** The fridges as the AI should read them: numbered like the screen, with free slots. */
@@ -77,9 +78,8 @@ export function describeFridges(fridges: Fridge[]): string {
     .map((f, i) => {
       const shelves = f.shelves.map((s, si) => {
         const zones = s.zones.map((z, zi) => {
-          if (z.kind === "stack") return `zone ${zi + 1} "${z.label}" (pile, no slots): ${z.bottles.length}/${z.capacity} used`;
           const free = Array.from({ length: z.capacity }, (_, k) => k + 1).filter((n) => !z.bottles.some((b) => b.slot === n));
-          return `zone ${zi + 1} "${z.label}" (row, slots 1-${z.capacity}, slot 1 = rightmost as seen on the site): free ${free.length ? free.join(",") : "none"}`;
+          return `zone ${zi + 1} "${z.label}" (${z.kind === "stack" ? "a level of a pile" : "row"}, slots 1-${z.capacity}, slot 1 = rightmost as seen on the site): free ${free.length ? free.join(",") : "none"}`;
         });
         return `  shelf ${si + 1} (from the top): ${zones.join("; ")}`;
       });

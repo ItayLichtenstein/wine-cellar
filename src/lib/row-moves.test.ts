@@ -34,6 +34,11 @@ describe("planTogether", () => {
     });
     expect(planTogether([fridge], loose, [move("D", at(2, 2), at(2, 1)), move("C", at(2, 1), at(2, 2))])).not.toBeNull();
   });
+  it("swaps bottles by their places inside a pile; one sent to the pile with no slot takes a free one", () => {
+    const pile = { name: "P", shelves: [{ zones: [{ id: "top", kind: "stack" as const, capacity: 2, label: "", bottles: [bottle("a", "W – A", 1)] }, { id: "low", kind: "stack" as const, capacity: 3, label: "", bottles: [bottle("b", "W – B", 1), bottle("c", "W – C", 2)] }] }] };
+    expect(planTogether([pile], [], [move("B", at(2, 1), at(2, 2)), move("C", at(2, 2), at(2, 1))])?.moves.map((m) => m.slot)).toEqual([2, 1]);
+    expect(planTogether([pile], [], [move("A", null, at(2, null)), move("B", null, at(1, 1))])?.moves.map((m) => `${m.zone}.${m.slot}`)).toEqual(["low.1", "top.1"]);
+  });
   it("works between two fridges", () => {
     const other = { name: "Small", shelves: [{ zones: [{ id: "s", kind: "row" as const, capacity: 1, label: "", bottles: [bottle("x", "W – X", 1)] }] }] };
     const place = (f: string, slot: number) => ({ fridge: f, shelf: 1, zone: 1, slot });

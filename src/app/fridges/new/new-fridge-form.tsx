@@ -1,13 +1,13 @@
 "use client";
 
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { zoneLabel } from "@/lib/zone-label";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FridgePreview } from "@/components/fridge-preview";
 import { DeleteFridge } from "./delete-fridge";
 import { Stepper } from "./stepper";
-import { ShelfCounters } from "./shelf-counters";
-import { addFront, hasLevels, planBottles, setLevels, setParts, shelfParts, type LevelZone } from "@/lib/shelf-levels";
+import { ARRANGEMENTS, addFront, arrange, arrangementOf, planBottles, type Arrangement, type LevelZone } from "@/lib/shelf-levels";
 import type { FridgeView } from "@/lib/fridges";
 import { CATALOG, capacityGroups, estimateShelves, type ModelSpec } from "@/lib/fridge-catalog";
 import { createClient } from "@/lib/supabase/client";
@@ -42,15 +42,10 @@ const OTHER = "other";
 /** The one extra dropdown entry: adds bottles lying across the front. */
 const ADD_FRONT = "add-front";
 
-/** Which dropdown entry a shelf matches: how many parts deep it is. */
-function depthOf(zones: LevelZone[]): "one" | "two" | "old" {
-  if (!hasLevels(zones)) return "old";
-  return shelfParts(withoutFront(zones)).length === 1 ? "one" : "two";
-}
-
 /** The new-fridge form; with `existing` it edits that fridge instead. */
 export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   const router = useRouter();
+  const locale = useLocale();
   const f = useT().fridgeSetup;
   const [kind, setKind] = useState<Kind>(existing?.kind ?? "fridge");
   const [name, setName] = useState(existing?.name ?? f.defaultName);
@@ -134,21 +129,13 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   }
 
   /**
-   * The dropdown picks one row deep or two. Its last entry, "+ בקבוקים
-   * בחזית", adds the front row instead (then it has its own counter; down to
-   * 0 removes it).
+   * The dropdown picks an arrangement; the shelf keeps its bottles and its
+   * front row. Its last entry, "+ בקבוקים בחזית", adds that row instead
+   * (then it has its own counter; down to 0 removes it).
    */
-  function changeDepth(index: number, value: string) {
-    if (value === ADD_FRONT) return changeZones(index, addFront);
-    changeZones(index, (zones) => {
-      if (hasLevels(zones)) return setParts(zones, value === "one" ? 1 : 2);
-      // An old shelf type starts over as rows; its bottles move to them while there is room.
-      const front = frontZone(zones);
-      const gone = withoutFront(zones);
-      const rows: LevelZone[] = [...SHELF_PRESETS[value === "one" ? "oneRow" : "twoRows"].make(DEFAULT_ROW).zones];
-      rows[rows.length - 1] = { ...rows[rows.length - 1], from: gone.flatMap((z) => (z.id ? [z.id] : [])) };
-      return front ? [...rows, front] : rows;
-    });
+  function changeArrangement(index: number, value: string) {
+    if (value === ADD_FRONT) changeZones(index, addFront);
+    else if (value in ARRANGEMENTS) changeZones(index, (zones) => arrange(zones, ARRANGEMENTS[value as Arrangement]));
   }
 
   function changeCapacity(shelfIndex: number, zoneIndex: number, value: number) {
@@ -324,25 +311,35 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                 <span className="font-medium">{f.shelf(i + 1)}</span>
                 <select
                   aria-label={f.shelfLayout(i + 1)}
-                  value={depthOf(shelf.zones)}
-                  onChange={(e) => changeDepth(i, e.target.value)}
+                  value={arrangementOf(shelf.zones)}
+                  onChange={(e) => changeArrangement(i, e.target.value)}
                   className="max-w-[60%] rounded-lg border border-muted/80 bg-surface px-2 py-1 text-base"
                 >
-                  <option value="one">{f.depth.one}</option>
-                  {(depthOf(shelf.zones) !== "one" || shelf.zones.length < LIMITS.zonesPerShelf.max) && <option value="two">{f.depth.two}</option>}
-                  {/* An old shelf type keeps its own entry, so the select shows the truth. */}
-                  {depthOf(shelf.zones) === "old" && <option value="old">{f.depth.old}</option>}
+                  {/* An arrangement the list does not offer keeps its own entry, so the select shows the truth. */}
+                  {[...new Set([...(Object.keys(ARRANGEMENTS) as Arrangement[]), arrangementOf(shelf.zones)])].map((key) => (
+                    <option key={key} value={key}>
+                      {f.presets[key]}
+                    </option>
+                  ))}
                   {!frontZone(shelf.zones) && shelf.zones.length < LIMITS.zonesPerShelf.max && (
                     <option value={ADD_FRONT}>{f.addFront}</option>
                   )}
                 </select>
               </div>
-              <ShelfCounters
-                zones={shelf.zones}
-                shelfNo={i + 1}
-                onLevels={(part, n) => changeZones(i, (zones) => setLevels(zones, part, n))}
-                onCapacity={(zone, n) => changeCapacity(i, zone, n)}
-              />
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {shelf.zones.map((zone, j) => (
+                  <div key={j} className="flex items-center gap-2 text-sm">
+                    <span className="text-muted">{zoneLabel(zone.label, locale)}</span>
+                    <Stepper
+                      value={zone.capacity}
+                      onChange={(v) => changeCapacity(i, j, v)}
+                      min={zone === frontZone(shelf.zones) ? 0 : LIMITS.capacity.min}
+                      max={LIMITS.capacity.max}
+                      label={f.zoneOnShelf(zoneLabel(zone.label, locale), i + 1)}
+                    />
+                  </div>
+                ))}
+              </div>
             </li>
           ))}
         </ol>

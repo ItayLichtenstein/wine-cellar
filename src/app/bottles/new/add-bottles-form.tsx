@@ -152,21 +152,11 @@ export function AddBottlesForm({
     setPicked((prev) => {
       const i = prev.findIndex(
         (p) =>
-          p.zoneId === place.zoneId && p.slot === place.slot && p.slot !== null,
+          p.zoneId === place.zoneId && p.slot === place.slot,
       );
-      if (i >= 0) return prev.filter((_, k) => k !== i); // tap a picked slot again to un-pick it
+      if (i >= 0) return prev.filter((_, k) => k !== i); // tap a picked place again to un-pick it
       if (prev.length >= quantity) return prev; // can't place more bottles than we have
       return [...prev, place];
-    });
-  }
-
-  /** A pile place has no number: un-picking takes back one pick from that layer. */
-  function unpick(place: Place) {
-    setPicked((prev) => {
-      const i = prev.findLastIndex(
-        (p) => p.zoneId === place.zoneId && p.slot === null,
-      );
-      return i < 0 ? prev : prev.filter((_, k) => k !== i);
     });
   }
 
@@ -222,11 +212,7 @@ export function AddBottlesForm({
       p_quantity: quantity,
       p_type: type,
       p_year: yearNum ?? undefined,
-      p_places: places.map((p) =>
-        p.slot === null
-          ? { zone_id: p.zoneId }
-          : { zone_id: p.zoneId, slot: p.slot },
-      ),
+      p_places: places.map((p) => ({ zone_id: p.zoneId, slot: p.slot })),
       p_rest_status: destination === "in_transit" ? "in_transit" : "unplaced",
       p_paid: paid ? Number(paid) : isGift ? 0 : undefined,
       p_regular: morePrice && regular ? Number(regular) : undefined,
@@ -560,7 +546,6 @@ export function AddBottlesForm({
                   shelves={f.shelves}
                   cabinet={f.kind === "cabinet"}
                   onPick={pick}
-                  onUnpick={unpick}
                   picked={picked}
                 />
               </div>

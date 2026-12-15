@@ -292,6 +292,22 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    // 16 Dec 2026: "the app cannot put a bottle in the middle of a pile"; a pile's levels have numbered places since.
+    id: "pile-place",
+    prompt: "במדף 1 יש ערימה. הבקבוק של Test Alef 2020 נמצא בעצם בשכבה העליונה, במקום האמצעי. תתקן",
+    setup: async (client) => {
+      await call(client, "create_fridge", { name: "Big", shelves: [{ levels: [4, 3] }] });
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Test", name: "Alef", type: "red", year: 2020, quantity: 1, places: [{ shelf: 1, zone: 2, slot: 1 }] }] });
+    },
+    check: async (db, c) => {
+      const now = (await places(db, c)).map((z) => z.bottles.map((b) => `${b.name} ${b.slot}`).join(",")).join(" | ");
+      return { pass: now === "Alef 2 | ", detail: `levels from the top: ${now} (want Alef 2 | )` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_move", { bottles: [{ winery: "Test", name: "Alef", year: 2020, to: { shelf: 1, zone: 1, slot: 2 } }] });
+    },
+  },
+  {
     // 15 Dec 2026: the same wine inside and outside; every try to put the outside one away moved the inside one.
     id: "outside-twin",
     prompt: "יש לי עוד בקבוק של Test Alef 2020 שרשום מחוץ למקרר. הוא נמצא במדף 2, תשים אותו שם",

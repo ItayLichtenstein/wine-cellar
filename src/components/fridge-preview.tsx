@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { preload } from "react-dom";
-import { frontZone, type Zone } from "@/lib/fridge-layout";
+import type { Zone } from "@/lib/fridge-layout";
 import { levelOffsets, shelfParts } from "@/lib/shelf-levels";
 import { slotLabel } from "@/lib/slot-label";
 import { DRINK_STATES } from "@/lib/drink-state";
@@ -13,8 +13,8 @@ import { zoneLabel } from "@/lib/zone-label";
 /** A zone as drawn: from the setup form (no id/bottles) or from the database. */
 type DrawnZone = Zone & { id?: string; bottles?: PlacedBottle[] };
 
-/** A place the user picked: a row slot, or a stack (slot = null). */
-export type Place = { zoneId: string; slot: number | null };
+/** A place in the fridge: a zone (a row, or one level of a pile) and the place in it, 1 = rightmost. */
+export type Place = { zoneId: string; slot: number };
 
 /** "labels": wine name + year in each slot (the default). "dots": year only, compact. */
 export type FridgeViewMode = "labels" | "dots";
@@ -36,16 +36,16 @@ export function staggeredZone(zones: { kind: string; capacity: number }[]): numb
   return diff < 0 ? 0 : 1;
 }
 
-type ZoneDrawing = { shift: number; /** Empty room after a level, in half slots: a pile's levels are equally wide, so on a narrow phone they shrink together. */ tail?: number; layer?: "upper" | "lower"; newPart: boolean };
+type ZoneDrawing = { shift: number; /** Empty room after a level, in half slots: a pile's levels are equally wide, so on a narrow phone they shrink together. */ tail?: number; layer?: "upper" | "lower"; /** 0 = the part at the back; a dashed line sets each part apart from the one behind it. */ part: number };
 
 /** How each zone of a shelf is drawn: its shift in half slots, and its place in a pile. */
 export function shelfDrawing(zones: { kind: string; capacity: number; label?: string }[]): ZoneDrawing[] {
   const staggered = staggeredZone(zones);
   const drawn = shelfParts(zones).flatMap((part, p): ZoneDrawing[] => {
-    if (zones[part[0]].kind === "row") return [{ shift: staggered === part[0] ? 1 : 0, newPart: false }];
+    if (zones[part[0]].kind === "row") return [{ shift: staggered === part[0] ? 1 : 0, part: p }];
     const offsets = levelOffsets(part.map((i) => zones[i].capacity));
-    // "lower" = any level resting under another one. A dashed line sets a pile apart from what is behind it.
-    return part.map((_, i) => ({ shift: offsets[i], layer: i === 0 ? "upper" : "lower", newPart: i === 0 && p > 0 }));
+    // "lower" = any level resting under another one.
+    return part.map((_, i) => ({ shift: offsets[i], layer: i === 0 ? "upper" : "lower", part: p }));
   });
   const end = (d: ZoneDrawing, j: number) => d.shift + 2 * zones[j].capacity;
   const width = Math.max(0, ...drawn.map((d, j) => (d.layer ? end(d, j) : 0)));
@@ -61,12 +61,10 @@ const SLOT_SHAPE: Record<FridgeViewMode, string> = {
 
 type Props = {
   shelves: { zones: DrawnZone[] }[];
-  /** When set, empty slots and stacks with room become buttons. */
+  /** When set, empty places become buttons. */
   onPick?: (place: Place) => void;
   /** Places already picked (shown highlighted). */
   picked?: Place[];
-  /** Tapping a picked place in a pile un-picks it (row slots toggle through onPick). */
-  onUnpick?: (place: Place) => void;
   /** When set, bottles become buttons (open the card, or swap while moving). */
   onBottleClick?: (bottle: PlacedBottle, place: Place) => void;
   /** The finger touched a bottle (before the tap ends): a head start for loading its card. */
@@ -85,7 +83,7 @@ type Props = {
  * Bottles are neutral; only the small year badge carries the drink-window
  * color (never red frames – red reads as "bad wine").
  */
-export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottleClick, onBottlePress, activeBottleId, view = "labels", hideEmpty = false, cabinet = false }: Props) {
+export function FridgePreview({ shelves, onPick, picked = [], onBottleClick, onBottlePress, activeBottleId, view = "labels", hideEmpty = false, cabinet = false }: Props) {
   // The shelves are the biggest thing on the screen, and their wood photo is
   // found only once the CSS is read. Asking for it with the HTML shows the
   // fridge about a second sooner on a slow phone (Lighthouse, 30.11).
@@ -113,9 +111,11 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
               drop target or a chosen bottle (4px out) was cut (user's screenshot); same place, room for it. */}
           <div dir="rtl" className="-m-1 flex min-w-0 flex-1 justify-center-safe overflow-x-auto p-1">
             <div className="flex min-w-0 flex-col gap-1.5">
-              {shelfDrawing(shelf.zones).map(({ shift, tail, layer, newPart }, j) => {
-                const zone = shelf.zones[j];
-                return hideEmpty && (zone.bottles ?? []).length === 0 ? null : (
+              {shelfDrawing(shelf.zones)
+                .map((drawing, j) => ({ ...drawing, zone: shelf.zones[j], j }))
+                // Before the lines are placed: a hidden level must not take its part's line with it.
+                .filter(({ zone }) => !hideEmpty || (zone.bottles ?? []).length > 0)
+                .map(({ shift, tail, layer, part, zone, j }, i, drawn) => (
                 <ZoneLine
                   key={zone.id ?? j}
                   zone={zone}
@@ -125,19 +125,16 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
                   tail={hideEmpty ? 0 : tail}
                   // A pile: each level is shifted into the grooves of the one below, and sits close above it.
                   layer={layer}
-                  secondPile={newPart}
-                  front={frontZone(shelf.zones) === zone}
+                  line={i > 0 && drawn[i - 1].part !== part}
                   shelfNo={no}
                   onPick={onPick}
-                  onUnpick={onUnpick}
                   picked={picked}
                   onBottleClick={onBottleClick}
                   onBottlePress={onBottlePress}
                   activeBottleId={activeBottleId}
                   view={view}
                 />
-                );
-              })}
+              ))}
             </div>
           </div>
         </li>
@@ -160,11 +157,9 @@ function ZoneLine({
   shift = 0,
   tail = 0,
   layer,
-  secondPile = false,
-  front = false,
+  line = false,
   shelfNo,
   onPick,
-  onUnpick,
   picked,
   onBottleClick,
   onBottlePress,
@@ -180,13 +175,10 @@ function ZoneLine({
   shift?: number;
   tail?: number;
   layer?: "upper" | "lower";
-  /** The front pile's first level: a line sets it apart from what is behind it. */
-  secondPile?: boolean;
-  /** Bottles lying across the front of the shelf: set apart by a dashed line. */
-  front?: boolean;
+  /** The first line of the shelf's next part (the front row or pile): a dashed line sets it apart from what is behind it. */
+  line?: boolean;
   shelfNo: number;
   onPick?: (p: Place) => void;
-  onUnpick?: (p: Place) => void;
   picked: Place[];
   onBottleClick?: (bottle: PlacedBottle, place: Place) => void;
   /** The finger touched a bottle (before the tap ends): a head start for loading its card. */
@@ -201,23 +193,17 @@ function ZoneLine({
   const shape = layer ? `${SLOT_SHAPE[view]} min-w-0` : `${SLOT_SHAPE[view]} shrink-0`;
   const bottles = zone.bottles ?? [];
   const pickedHere = picked.filter((p) => p.zoneId === zone.id);
-  const isStack = zone.kind === "stack";
 
-  // A row has numbered places. A stack has none: its bottles fill it from
-  // the start, then the places just picked, then empty room.
-  const cells: Cell[] = Array.from({ length: Math.max(zone.capacity, isStack ? bottles.length : 0) }, (_, k) => {
+  const cells: Cell[] = Array.from({ length: zone.capacity }, (_, k) => {
     const slot = k + 1;
-    const place = zone.id ? { zoneId: zone.id, slot: isStack ? null : slot } : null;
-    if (isStack) return { bottle: bottles[k], picked: k >= bottles.length && k < bottles.length + pickedHere.length, place, slot };
+    const place = zone.id ? { zoneId: zone.id, slot } : null;
     return { bottle: bottles.find((b) => b.slot === slot), picked: pickedHere.some((p) => p.slot === slot), place, slot };
   });
-  const where = isStack
-    ? `${zoneName || t.fridge.pile}, ${t.fridge.shelf(shelfNo)}`
-    : [t.fridge.shelf(shelfNo), zoneName, t.fridge.place].filter(Boolean).join(", ");
+  const where = [t.fridge.shelf(shelfNo), zoneName, t.fridge.place].filter(Boolean).join(", ");
   // Invisible room for the shelf-edge label, so it never covers a bottle.
   const spacer = zoneName ? <span className="invisible shrink-0 px-1 text-[10px]" aria-hidden="true">{zoneName}</span> : null;
   const layerClass =
-    layer === "lower" ? "-mt-1" : front || secondPile ? "mt-0.5 border-t border-dashed border-on-fridge/30 pt-1.5" : "";
+    line ? "mt-0.5 border-t border-dashed border-on-fridge/30 pt-1.5" : layer === "lower" ? "-mt-1" : "";
 
   return (
     <div
@@ -240,9 +226,9 @@ function ZoneLine({
               // For drag to move (drag-to-move.tsx): which bottle, and the place it marks as a target.
               data-bottle={bottle.id}
               data-zone={place.zoneId}
-              data-slot={place.slot ?? ""}
+              data-slot={place.slot}
               className={`${shape} select-none [-webkit-touch-callout:none] ${bottle.id === activeBottleId ? "ring-2 ring-on-fridge ring-offset-2 ring-offset-shelf" : ""}`}
-              aria-label={`${bottle.title} ${bottle.year ?? "NV"}, ${isStack ? where : `${where} ${slot}`}`}
+              aria-label={`${bottle.title} ${bottle.year ?? "NV"}, ${where} ${slot}`}
             >
               <BottleSlot bottle={bottle} view={view} shape={`${shape} !w-full`} />
             </button>
@@ -250,18 +236,16 @@ function ZoneLine({
             <BottleSlot key={slot} bottle={bottle} view={view} shape={shape} />
           );
         }
-        // Un-picking: a row slot toggles through onPick; a pile place has no number, so it needs onUnpick.
-        const action = !place ? undefined : isPicked ? (isStack ? onUnpick : onPick) : onPick;
-        if (action && place) {
+        if (onPick && place) {
           return (
             <button
               key={slot}
               type="button"
-              onClick={() => action(place)}
+              onClick={() => onPick(place)}
               data-zone={place.zoneId}
-              data-slot={place.slot ?? ""}
+              data-slot={place.slot}
               aria-pressed={isPicked}
-              aria-label={isStack ? `${isPicked ? t.fridge.unpick : t.fridge.freePlace}, ${where}` : `${where} ${slot}`}
+              aria-label={`${where} ${slot}`}
               className={`${shape} border-2 ${
                 isPicked ? "border-on-fridge bg-on-fridge" : "border-on-fridge/35 bg-slot hover:border-on-fridge/80"
               }`}
@@ -292,7 +276,7 @@ function ZoneLine({
 }
 
 /**
- * An occupied row slot with the colored year badge. In the labels view it
+ * An occupied place with the colored year badge. In the labels view it
  * shows the label photo; without one, the wine's name.
  */
 function BottleSlot({ bottle, view, shape = SLOT_SHAPE[view] }: { bottle: PlacedBottle; view: FridgeViewMode; shape?: string }) {

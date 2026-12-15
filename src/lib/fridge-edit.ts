@@ -5,7 +5,7 @@
 
 import { estimateShelves, type ModelSpec } from "./fridge-catalog";
 import { SHELF_PRESETS, LIMITS, FRONT_LABEL, frontZone, withoutFront, type PresetKey } from "./fridge-layout";
-import { MAX_LEVELS, hasLevels, planBottles, setLevels, setParts, shelfParts, type EditPlace, type LevelZone } from "./shelf-levels";
+import { MAX_LEVELS, arrange, planBottles, shelfParts, type EditPlace, type LevelZone } from "./shelf-levels";
 
 type Zone = { id: string; kind: "row" | "stack"; capacity: number; label: string; bottles: { id?: string; slot: number | null }[] };
 type Fridge = { name: string; brand?: string | null; model?: string | null; shelves: { id: string; zones: Zone[] }[] };
@@ -19,18 +19,8 @@ export type Reshape = { shelf: number; levels: number[]; back_levels?: number[] 
 
 /** The shelf's zones in the new arrangement. Zones that stay keep their id, so their bottles stay too. */
 export function reshapeShelf(zones: LevelZone[], { levels, back_levels }: Omit<Reshape, "shelf">): LevelZone[] {
-  const front = frontZone(zones);
-  let next = zones;
-  if (!hasLevels(zones)) {
-    // An old kind of shelf: one row takes all its bottles, and is then arranged.
-    const rest = withoutFront(zones) as LevelZone[];
-    next = [{ kind: "row", capacity: 1, label: "", from: rest.flatMap((z) => (z.id ? [z.id] : [])) }, ...(front ? [front] : [])];
-  }
   const wanted = back_levels?.length ? [back_levels, levels] : [levels];
-  // Fewer levels first, so the shelf never passes 6 zones on the way.
-  next = setParts(next, wanted.length as 1 | 2);
-  const order = wanted.map((_, p) => p).sort((a, b) => wanted[a].length - shelfParts(withoutFront(next))[a].length - (wanted[b].length - shelfParts(withoutFront(next))[b].length));
-  for (const p of order) next = setLevels(next, p, wanted[p].length);
+  const next = arrange(zones, wanted.map((l) => l.length) as [number] | [number, number]);
   const parts = shelfParts(withoutFront(next));
   const size = new Map(parts.flatMap((part, p) => part.map((z, i) => [z, wanted[p][part.length - 1 - i]] as const)));
   return next.map((z, i) => (size.has(i) ? { ...z, capacity: size.get(i)! } : z));

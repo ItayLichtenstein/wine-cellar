@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shelfDrawing, staggeredZone } from "@/components/fridge-preview";
-import { CHOOSABLE_PRESETS, FRONT_LABEL, LIMITS, frontZone, withoutFront, SHELF_PRESETS, bottlesIn, bottlesLeaving, clamp, fridgeCapacity, shelfCapacity } from "./fridge-layout";
+import { CHOOSABLE_PRESETS, FRONT_LABEL, LIMITS, frontZone, withoutFront, SHELF_PRESETS, bottlesIn, clamp, fridgeCapacity, shelfCapacity } from "./fridge-layout";
 
 describe("shelf presets", () => {
   it("every preset stays within the database limits", () => {
@@ -49,26 +49,6 @@ describe("clamp", () => {
 });
 
 
-describe("bottlesLeaving", () => {
-  const before = [
-    { id: "r", kind: "row" as const, capacity: 5, bottles: [{ slot: 1 }, { slot: 4 }, { slot: 5 }] },
-    { id: "s", kind: "stack" as const, capacity: 6, bottles: [{ slot: null }, { slot: null }, { slot: null }] },
-  ];
-  const row = (capacity: number, id?: string) => ({ id, kind: "row" as const, capacity, label: "" });
-  const stack = (capacity: number, id?: string) => ({ id, kind: "stack" as const, capacity, label: "" });
-
-  it("nothing leaves when the zones stay", () => {
-    expect(bottlesLeaving(before, [[row(5, "r")], [stack(6, "s")]])).toBe(0);
-  });
-  it("a shorter row loses the bottles past its end; a smaller stack its extra bottles", () => {
-    expect(bottlesLeaving(before, [[row(3, "r")], [stack(2, "s")]])).toBe(3);
-  });
-  it("a removed zone, or one switched between row and stack, loses all its bottles", () => {
-    expect(bottlesLeaving(before, [[stack(5, "r")]])).toBe(6);
-  });
-});
-
-
 describe("staggeredZone", () => {
   const row = (capacity: number) => ({ kind: "row", capacity });
   const stack = (capacity: number) => ({ kind: "stack", capacity });
@@ -99,6 +79,12 @@ describe("CHOOSABLE_PRESETS", () => {
     const zones = [...SHELF_PRESETS.twoStacks.make(5).zones, { kind: "row", capacity: 3, label: FRONT_LABEL }];
     expect(shelfDrawing(zones).map((d) => d.layer)).toEqual(["upper", "lower", "upper", "lower", undefined]);
     expect(shelfDrawing(SHELF_PRESETS.twoRows.make(5).zones)[0].layer).toBeUndefined();
+  });
+  it("tells the back part from the front one, for the line between them, and never splits a pile", () => {
+    const parts = (zones: { kind: string; capacity: number; label?: string }[]) => shelfDrawing(zones).map((d) => d.part);
+    expect(parts(SHELF_PRESETS.twoRows.make(5).zones)).toEqual([0, 1]);
+    expect(parts(SHELF_PRESETS.twoStacks.make(5).zones)).toEqual([0, 0, 1, 1]);
+    expect(parts(SHELF_PRESETS.doubleStack.make(5).zones)).toEqual([0, 0]);
   });
   it("two piles: a back pile and a front pile, each with a top and a bottom layer", () => {
     expect(SHELF_PRESETS.twoStacks.make(5).zones).toEqual([

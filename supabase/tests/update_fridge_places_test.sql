@@ -32,7 +32,8 @@ create function pg_temp.pile() returns jsonb language sql as $$
 $$;
 select set_config('test.layout', pg_temp.pile()::text, true);
 select set_config('test.places', (
-  select jsonb_agg(jsonb_build_object('bottle', id, 'shelf', 1, 'zone', case when slot <= 6 then 3 when slot <= 11 then 2 else 1 end, 'slot', null))::text
+  select jsonb_agg(jsonb_build_object('bottle', id, 'shelf', 1, 'zone', case when slot <= 6 then 3 when slot <= 11 then 2 else 1 end,
+                                      'slot', case when slot <= 6 then slot when slot <= 11 then slot - 6 else slot - 11 end))::text
     from bottles where zone_id is not null and cellar_id = current_setting('test.cellar')::uuid), true);
 
 select pg_temp.login_as('ffffffff-0000-0000-0000-0000000000c2');
@@ -52,7 +53,7 @@ select throws_ok(
   '23514', null, 'a place that does not exist is refused');
 select throws_ok(
   $$ select update_fridge(current_setting('test.fridge')::uuid, 'F', current_setting('test.layout')::jsonb, null, null,
-       (select jsonb_agg(p || '{"zone": 3}') from jsonb_array_elements(current_setting('test.places')::jsonb) p)) $$,
+       (select jsonb_agg(p || '{"zone": 3, "slot": null}') from jsonb_array_elements(current_setting('test.places')::jsonb) p)) $$,
   '23514', null, 'a level cannot take more than it holds');
 -- one bottle is drunk on another phone before the save
 update bottles set status = 'unplaced', zone_id = null, slot = null where slot = 16;

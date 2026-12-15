@@ -7,7 +7,7 @@ const fridge = {
   shelves: [
     { zones: [{ id: "r1", kind: "row" as const, capacity: 3, label: "שורה", bottles: [{ slot: 2 }] }] },
     { zones: [
-      { id: "s1", kind: "stack" as const, capacity: 2, label: "שכבה עליונה", bottles: [{ slot: null }] },
+      { id: "s1", kind: "stack" as const, capacity: 2, label: "שכבה עליונה", bottles: [{ slot: 1 }] },
       { id: "s2", kind: "stack" as const, capacity: 3, label: "שכבה תחתונה", bottles: [] },
     ] },
   ],
@@ -41,9 +41,15 @@ describe("resolvePlaces", () => {
     expect(resolvePlaces([fridge], [{ fridge: "", shelf: 1, zone: 1, slot: 3 }], taken)).toHaveLength(1);
     expect(resolvePlaces([fridge], [{ fridge: "", shelf: 1, zone: 1, slot: 3 }], taken)).toHaveLength(0);
   });
-  it("piles fill up to their capacity", () => {
+  it("a pile's level has numbered places, like a row", () => {
+    const p = (slot: number) => ({ fridge: "", shelf: 2, zone: 2, slot });
+    expect(resolvePlaces([fridge], [p(2), p(2), p(4)])).toEqual([{ zoneId: "s2", slot: 2 }]);
+  });
+  it("without a slot, the pile's first free places that nobody else named", () => {
     const p = { fridge: "", shelf: 2, zone: 1, slot: null };
-    expect(resolvePlaces([fridge], [p, p, p])).toEqual([{ zoneId: "s1", slot: null }]); // 1 already in, room for 1
+    expect(resolvePlaces([fridge], [p, p, p])).toEqual([{ zoneId: "s1", slot: 2 }]); // 1 already in, room for 1
+    const low = { ...p, zone: 2 };
+    expect(resolvePlaces([fridge], [low, { ...low, slot: 1 }]).map((x) => x.slot)).toEqual([2, 1]);
   });
 });
 
@@ -53,7 +59,7 @@ describe("describeFridges", () => {
     expect(text).toContain('Fridge 1: "מקרר יין"');
     expect(text).toContain("shelf 1 (from the top): zone 1");
     expect(text).toContain("free 1,3");
-    expect(text).toContain("1/2 used");
+    expect(text).toContain('zone 2 "שכבה תחתונה" (a level of a pile, slots 1-3, slot 1 = rightmost as seen on the site): free 1,2,3');
   });
   it("tells the AI a cabinet is a cabinet", () => {
     expect(describeFridges([{ ...fridge, name: "ארון", kind: "cabinet" }])).toContain('"ארון" (a cabinet or rack');

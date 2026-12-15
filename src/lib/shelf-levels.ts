@@ -133,8 +133,8 @@ export type EditPlace = { bottle: string; shelf: number; zone: number; slot: num
 /**
  * Where the bottles go when a shelf is rearranged: a bottle that lost its
  * place takes a free one in the same part, from the bottom level up, or else
- * anywhere on the same shelf. Those with no room leave the fridge (counted, for the warning). A row that only
- * got shorter lets its last bottles out, as before.
+ * anywhere on the same shelf. Those with no room leave the fridge (counted,
+ * for the warning). A row that only got shorter lets its last bottles out.
  */
 export function planBottles(before: OldZone[], after: LevelZone[][]): { places: EditPlace[]; leaving: number } {
   const old = new Map(before.map((z) => [z.id, z]));
@@ -150,17 +150,15 @@ export function planBottles(before: OldZone[], after: LevelZone[][]): { places: 
       for (const z of [...part].reverse()) {
         const zone = zones[z];
         const was = zone.id ? old.get(zone.id) : undefined;
-        const same = was?.kind === zone.kind;
         const bottles = [...(was?.bottles ?? [])].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
-        const at = (slot: number | null) => ({ shelf: s + 1, zone: z + 1, slot });
-        const stay = !same ? [] : zone.kind === "row" ? bottles.filter((b) => (b.slot ?? 0) <= zone.capacity) : bottles.slice(0, zone.capacity);
-        seated.push(...stay.map((b) => ({ bottle: b.id, ...at(b.slot) })));
-        if (!same) waiting.push(...bottles.map((b) => b.id));
-        else if (zone.kind === "stack") waiting.push(...bottles.slice(zone.capacity).map((b) => b.id));
+        const at = (slot: number) => ({ shelf: s + 1, zone: z + 1, slot });
+        const stays = (b: { slot: number | null }) => b.slot !== null && b.slot <= zone.capacity;
+        const stay = bottles.filter(stays);
+        seated.push(...stay.map((b) => ({ bottle: b.id, ...at(b.slot!) })));
+        if (zone.kind === "stack" || was?.kind === "stack") waiting.push(...bottles.filter((b) => !stays(b)).map((b) => b.id));
         for (const id of zone.from ?? []) waiting.push(...(old.get(id)?.bottles ?? []).map((b) => b.id));
         const taken = new Set(stay.map((b) => b.slot));
-        if (zone.kind === "row") for (let n = 1; n <= zone.capacity; n++) if (!taken.has(n)) free.push(at(n));
-        if (zone.kind === "stack") for (let n = stay.length; n < zone.capacity; n++) free.push(at(null));
+        for (let n = 1; n <= zone.capacity; n++) if (!taken.has(n)) free.push(at(n));
       }
       const moved = waiting.slice(0, free.length).map((bottle, i) => ({ bottle, ...free[i] }));
       kept += seated.length + moved.length;
@@ -174,6 +172,48 @@ export function planBottles(before: OldZone[], after: LevelZone[][]): { places: 
     places.push(...elsewhere);
   });
   return { places, leaving: before.reduce((n, z) => n + z.bottles.length, 0) - kept };
+}
+
+/**
+ * Another arrangement for the whole shelf: how many levels each part has, the
+ * back one first ([1] a row, [2, 1] a pile with a row in front of it). What
+ * stays keeps its id, so its bottles stay too.
+ */
+export function arrange(zones: LevelZone[], levels: readonly [number] | readonly [number, number]): LevelZone[] {
+  const front = frontZone(zones);
+  let next = zones;
+  if (!hasLevels(zones)) {
+    // An old kind of shelf: one row takes all its bottles, and is then arranged.
+    const rest = withoutFront(zones);
+    next = [{ kind: "row", capacity: Math.max(...rest.map((z) => z.capacity)), label: "", from: rest.flatMap(origins) }, ...(front ? [front] : [])];
+  }
+  next = setParts(next, levels.length);
+  // Fewer levels first, so the shelf never passes 6 zones on the way.
+  const now = split(next).map((p) => p.length);
+  for (const p of levels.map((_, i) => i).sort((a, b) => levels[a] - now[a] - (levels[b] - now[b]))) next = setLevels(next, p, levels[p]);
+  return next;
+}
+
+/** The arrangements the fridge form offers, as arrange() takes them. */
+export const ARRANGEMENTS = {
+  twoRows: [1, 1],
+  oneRow: [1],
+  doubleStack: [2],
+  tripleStack: [3],
+  twoStacks: [2, 2],
+} as const satisfies Record<string, readonly number[]>;
+export type Arrangement = keyof typeof ARRANGEMENTS;
+
+/** Which arrangement a shelf has; one the form does not offer is "stacksAndRow" (piles, a row in front) or "other". */
+export function arrangementOf(zones: LevelZone[]): Arrangement | "stacksAndRow" | "other" {
+  const rest = withoutFront(zones);
+  if (hasLevels(zones)) {
+    const levels = shelfParts(rest).map((p) => p.length).join();
+    const known = (Object.keys(ARRANGEMENTS) as Arrangement[]).find((k) => ARRANGEMENTS[k].join() === levels);
+    if (known) return known;
+  }
+  const last = rest.at(-1);
+  return last?.kind === "row" && rest.slice(0, -1).every((z) => z.kind === "stack") ? "stacksAndRow" : "other";
 }
 
 /** Adds the row of bottles lying across the front. */
