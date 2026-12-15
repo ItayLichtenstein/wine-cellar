@@ -100,8 +100,8 @@ describe("applyFridgeEdit: reshape", () => {
       {
         id: "s8",
         zones: [
-          { id: "top", kind: "stack" as const, capacity: 5, label: "שכבה עליונה", bottles: [1, 2, 3, 4, 5].map((n) => ({ id: `t${n}`, slot: null })) },
-          { id: "low", kind: "stack" as const, capacity: 6, label: "שכבה תחתונה", bottles: [1, 2, 3, 4, 5, 6].map((n) => ({ id: `l${n}`, slot: null })) },
+          { id: "top", kind: "stack" as const, capacity: 5, label: "שכבה עליונה", bottles: [1, 2, 3, 4, 5].map((n) => ({ id: `t${n}`, slot: n })) },
+          { id: "low", kind: "stack" as const, capacity: 6, label: "שכבה תחתונה", bottles: [1, 2, 3, 4, 5, 6].map((n) => ({ id: `l${n}`, slot: n })) },
         ],
       },
     ],

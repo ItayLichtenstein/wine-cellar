@@ -7,7 +7,7 @@ import type { FridgeView, PlacedBottle } from "./fridges";
  * Unknown bottle (e.g. one outside the fridge): no change, the refresh
  * shows it. Pure, so it is tested.
  */
-export function applyMove(fridges: FridgeView[], bottleId: string, to: { zoneId: string; slot: number | null }): FridgeView[] {
+export function applyMove(fridges: FridgeView[], bottleId: string, to: { zoneId: string; slot: number }): FridgeView[] {
   let moving: PlacedBottle | undefined;
   let fromZone = "";
   for (const f of fridges)
@@ -18,10 +18,7 @@ export function applyMove(fridges: FridgeView[], bottleId: string, to: { zoneId:
       }
   if (!moving) return fridges;
   const from = { zoneId: fromZone, slot: moving.slot };
-  const other =
-    to.slot === null
-      ? undefined
-      : fridges.flatMap((f) => f.shelves.flatMap((s) => s.zones)).find((z) => z.id === to.zoneId)?.bottles.find((b) => b.slot === to.slot && b.id !== bottleId);
+  const other = fridges.flatMap((f) => f.shelves.flatMap((s) => s.zones)).find((z) => z.id === to.zoneId)?.bottles.find((b) => b.slot === to.slot && b.id !== bottleId);
 
   return fridges.map((f) => ({
     ...f,

@@ -45,13 +45,13 @@ insert into bottles (id, vintage_id, cellar_id, status, zone_id, slot) values
 select move_bottles('[{"bottle":"ea000000-3333-0000-0000-000000000003","zone":"ea000000-6666-0000-0000-000000000001","slot":1},
   {"bottle":"ea000000-3333-0000-0000-000000000001","zone":"ea000000-6666-0000-0000-000000000002"},
   {"bottle":"ea000000-3333-0000-0000-000000000002","zone":null}]');
-select is(pg_temp.now_at(), '1:pile 2:- 3:back.1', 'three bottles trade places in one step, one of them from outside');
+select is(pg_temp.now_at(), '1:pile.1 2:- 3:back.1', 'three bottles trade places in one step, one of them from outside');
 
 -- All or nothing.
 select throws_ok($$select move_bottles('[{"bottle":"ea000000-3333-0000-0000-000000000003","zone":null},{"bottle":"ea000000-3333-0000-0000-000000000002","zone":"ea000000-6666-0000-0000-000000000002"}]')$$, '23514', null, 'a full pile is refused');
 select throws_ok($$select move_bottles('[{"bottle":"ea000000-3333-0000-0000-000000000003","zone":null},{"bottle":"ea000000-3333-0000-0000-000000000003","zone":null}]')$$, '23514', null, 'one bottle twice is refused');
 select throws_ok($$select move_bottles('[]')$$, '23514', null, 'an empty list is refused');
-select is(pg_temp.now_at(), '1:pile 2:- 3:back.1', 'and nothing moved');
+select is(pg_temp.now_at(), '1:pile.1 2:- 3:back.1', 'and nothing moved');
 
 -- Undo of the swap, after the user added a shelf: the bottles go back, the new shelf stays.
 select pg_temp.logged('{"fridge":"F","moved":3}', '{"moves":[{"bottle":"ea000000-3333-0000-0000-000000000003","zone":null,"slot":null},
@@ -60,7 +60,7 @@ select pg_temp.logged('{"fridge":"F","moved":3}', '{"moves":[{"bottle":"ea000000
 insert into shelves (id, fridge_id, cellar_id, position) values ('ea000000-5555-0000-0000-000000000002', 'ea000000-4444-0000-0000-000000000001', my_cellar_id(), 2);
 insert into shelf_zones (shelf_id, cellar_id, position, kind, capacity, label) values ('ea000000-5555-0000-0000-000000000002', my_cellar_id(), 1, 'row', 6, 'new');
 select undo_ai_change(current_setting('test.id')::uuid);
-select is(pg_temp.now_at(), '1:back.1 2:pile 3:-', 'undo: every bottle is back');
+select is(pg_temp.now_at(), '1:back.1 2:pile.1 3:-', 'undo: every bottle is back');
 select is(fridge_shape('ea000000-4444-0000-0000-000000000001'), '1.1 row 2, 1.2 stack 1, 2.1 row 6', 'and the shelf added since is still there');
 
 -- A change to the shelves, changed again since: the undo is refused.

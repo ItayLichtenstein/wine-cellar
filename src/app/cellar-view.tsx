@@ -203,7 +203,7 @@ export function CellarView({
                 ? (p) =>
                     movingId
                       ? moveTo(p)
-                      : router.push(`/bottles/new?zone=${p.zoneId}${p.slot === null ? "" : `&slot=${p.slot}`}`)
+                      : router.push(`/bottles/new?zone=${p.zoneId}&slot=${p.slot}`)
                 : undefined
             }
             onBottlePress={(id) => !movingId && prefetchBottleDetails(id)}

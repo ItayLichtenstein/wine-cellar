@@ -32,9 +32,8 @@ export function edgeScrollSpeed(y: number, height: number, bottomInset = 0, zone
 /** The place a slot element marks (data-zone / data-slot), or null. */
 export function placeOf(el: Element | null): { place: Place; el: HTMLElement } | null {
   const slotEl = el?.closest<HTMLElement>("[data-zone]");
-  if (!slotEl?.dataset.zone) return null;
-  const slot = slotEl.dataset.slot ? Number(slotEl.dataset.slot) : null;
-  return { place: { zoneId: slotEl.dataset.zone, slot }, el: slotEl };
+  if (!slotEl?.dataset.zone || !slotEl.dataset.slot) return null;
+  return { place: { zoneId: slotEl.dataset.zone, slot: Number(slotEl.dataset.slot) }, el: slotEl };
 }
 
 const TARGET_CLASSES = ["ring-2", "ring-accent", "ring-offset-2", "ring-offset-shelf"];

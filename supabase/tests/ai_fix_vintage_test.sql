@@ -65,7 +65,7 @@ update bottles set status = 'stored', zone_id = 'e9000000-6666-0000-0000-0000000
 select update_fridge('e9000000-4444-0000-0000-000000000001', 'F',
   '[{"id":"e9000000-5555-0000-0000-000000000001","zones":[{"kind":"stack","capacity":2,"label":"שכבה עליונה"},{"kind":"stack","capacity":2,"label":"שכבה תחתונה"}]}]', null, null,
   '[{"bottle":"e9000000-3333-0000-0000-000000000001","shelf":1,"zone":2},{"bottle":"e9000000-3333-0000-0000-000000000002","shelf":1,"zone":2}]');
-select is((select count(*)::int from bottles where status = 'stored' and slot is null and cellar_id = my_cellar_id()), 2, 'the row is a pile now, with both bottles');
+select is((select count(*)::int from bottles where status = 'stored' and slot in (1, 2) and cellar_id = my_cellar_id()), 2, 'the row is a pile now, with both bottles');
 select set_config('test.id', pg_temp.logged('{"fridge":"e9000000-4444-0000-0000-000000000001","name":"F","shelves":[{"id":"e9000000-5555-0000-0000-000000000001","zones":[{"id":"e9000000-6666-0000-0000-000000000001","kind":"row","capacity":4,"label":"שורה"}]}],"places":[{"bottle":"e9000000-3333-0000-0000-000000000001","shelf":1,"zone":1,"slot":1},{"bottle":"e9000000-3333-0000-0000-000000000002","shelf":1,"zone":1,"slot":4}]}')::text, true);
 update drafts set kind = 'fridge' where id = current_setting('test.id')::uuid;
 select lives_ok($$select undo_ai_change(current_setting('test.id')::uuid)$$, 'the rearranging can be undone');

@@ -360,8 +360,7 @@ function MoveDemo() {
   const all = [bottle("m1", "now", 2019, "Rioja"), bottle("m2", "hold", 2020, "Barolo")];
   const shelves = [{ zones: [{ id: "m-row", kind: "row" as const, capacity: 4, label: "שורה", bottles: all.map((b) => ({ ...b, slot: slots[b.id] })) }] }];
   useDragToMove(box, true, (id, place) => {
-    const slot = place.slot;
-    if (slot === null) return;
+    const { slot } = place;
     setSlots((prev) => {
       const other = Object.keys(prev).find((k) => prev[k] === slot && k !== id);
       return { ...prev, [id]: slot, ...(other ? { [other]: prev[id] } : {}) };

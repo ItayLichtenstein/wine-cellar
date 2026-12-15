@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(108);
+select plan(109);
 
 -- ---------- Helpers: act as a given user ----------
 -- Supabase reads the user id from the JWT claims; we fake them here.
@@ -156,6 +156,7 @@ select throws_ok(
      values (my_cellar_id(), 'bbbbbbbb-0000-0000-0000-000000000002', 'stored',
              'aaaaaaaa-0000-0000-0000-000000000004') $$,
   '23514', null, 'a full stack rejects another bottle');
+select is((select slot from bottles where zone_id = 'aaaaaaaa-0000-0000-0000-000000000004'), 1, 'a bottle put in a pile without a slot takes the first free one');
 
 -- 9: "stored" without a zone is impossible
 select throws_ok(
@@ -317,7 +318,7 @@ select is((select count(*)::int from bottles), 4, 'the rejected call added nothi
 -- ---------- move_bottle() and set_rating() ----------
 -- the bottle in row slot 1 moves to slot 2 (empty)
 select lives_ok(
-  format($$ select move_bottle((select id from bottles where slot = 1), '%s', 2) $$, current_setting('test.maya_row')),
+  format($$ select move_bottle((select id from bottles where slot = 1 and zone_id::text = current_setting('test.maya_row')), '%s', 2) $$, current_setting('test.maya_row')),
   'move a bottle to an empty slot');
 
 -- put the unplaced 2021 bottle in slot 2 -> it swaps with the bottle there

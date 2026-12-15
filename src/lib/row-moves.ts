@@ -3,7 +3,7 @@
 // free slot and three moves a pair (16 moves for a shelf, 15 Dec 2026); here
 // all are lifted first and put down together, with move_bottles().
 
-import { findBottle, pickFridge } from "./draft-places";
+import { findBottle, firstFree, pickFridge } from "./draft-places";
 import type { DraftPlace } from "./drafts";
 
 type Bottle = { slot: number | null; id?: string; title?: string; year?: number | null };
@@ -36,7 +36,7 @@ export function planTogether(fridges: Fridge[], loose: Parameters<typeof findBot
     const zone = pickFridge(fridges, to.fridge)?.shelves[to.shelf - 1]?.zones[to.zone - 1];
     if (!found || !zone) return null;
     lifted.add(found.id);
-    moves[i] = { bottle: found.id, zone: zone.id, slot: zone.kind === "stack" ? null : to.slot };
+    moves[i] = { bottle: found.id, zone: zone.id, slot: to.slot };
   }
 
   let swaps = false;
@@ -45,9 +45,8 @@ export function planTogether(fridges: Fridge[], loose: Parameters<typeof findBot
     const staying = z.bottles.filter((b) => !b.id || !lifted.has(b.id));
     if (!coming.length) continue;
     if (z.kind === "stack") {
-      if (staying.length + coming.length > z.capacity) return null;
-      if (z.bottles.length + coming.length > z.capacity) swaps = true;
-      continue;
+      // "On the pile", with no slot: the first one nobody stays in or asks for.
+      for (const m of coming) m.slot ??= firstFree(z.capacity, (n) => [...staying, ...coming].some((b) => b.slot === n)) ?? null;
     }
     const slots = coming.map((m) => m.slot);
     if (slots.some((s) => !s || s > z.capacity || staying.some((b) => b.slot === s)) || new Set(slots).size < slots.length) return null;

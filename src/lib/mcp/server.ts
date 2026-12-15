@@ -217,7 +217,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     {
       title: "Fridge layout",
       description:
-        "The fridges as the site shows them: shelves from the top, the zones on each shelf (rows with numbered slots, or piles), and which slots are free. These are the numbers that suggest_bottles `places` and suggest_move take.",
+        "The fridges as the site shows them: shelves from the top, the zones on each shelf (rows, or the levels of a pile, top level first), each with numbered slots, and which slots are free. These are the numbers that suggest_bottles `places` and suggest_move take.",
       inputSchema: {},
       annotations: read,
     },
@@ -275,7 +275,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
                     fridge: z.string().optional().describe("Fridge name or number from fridge_layout; needed when there are several fridges"),
                     shelf: z.number().int().min(1).describe("Shelf number from the top, as in fridge_layout"),
                     zone: z.number().int().min(1).optional().describe("Zone on the shelf (1 = back row / upper layer / only row), default 1"),
-                    slot: z.number().int().min(1).optional().describe("Slot in a row; omit for a pile"),
+                    slot: z.number().int().min(1).optional().describe("Place in the row or in that level of the pile, 1 = rightmost"),
                   }),
                 )
                 .optional()

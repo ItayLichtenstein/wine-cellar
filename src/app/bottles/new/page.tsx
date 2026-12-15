@@ -114,7 +114,6 @@ async function loadDraft(cellarId: string, id: string, fridges: FridgeView[]): P
 function findEmptyPlace(fridges: FridgeView[], { zone, slot }: { zone?: string; slot?: string }): Place | undefined {
   const z = fridges.flatMap((f) => f.shelves.flatMap((s) => s.zones)).find((x) => x.id === zone);
   if (!z) return undefined;
-  if (z.kind === "stack") return z.bottles.length < z.capacity ? { zoneId: z.id, slot: null } : undefined;
   const n = Number(slot);
   if (!Number.isInteger(n) || n < 1 || n > z.capacity || z.bottles.some((b) => b.slot === n)) return undefined;
   return { zoneId: z.id, slot: n };
