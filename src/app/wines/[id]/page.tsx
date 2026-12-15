@@ -31,7 +31,7 @@ async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) 
   const { id } = await params;
   // Only a wine of the user's own cellar is found (friends get their own page).
   const [{ cellarId }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
-  const wine = await getWine(cellarId, id);
+  const wine = await getWine(cellarId, id, locale);
   const dateFormat = new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
   if (!wine) return <NotFoundView />;
 

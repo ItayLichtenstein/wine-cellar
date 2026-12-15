@@ -57,6 +57,7 @@ export function WineVintages({ vintages }: { vintages: WinePage["vintages"] }) {
       {openId && (
         <BottleSheet
           bottleId={openId}
+          place={vintages.find((v) => v.firstBottleId === openId)?.firstBottlePlace}
           onWinePage
           onClose={() => setOpenId(null)}
           onChanged={() => {

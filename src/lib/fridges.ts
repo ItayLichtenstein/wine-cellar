@@ -169,6 +169,18 @@ export async function getLooseBottles(cellarId: string, db?: Db): Promise<LooseB
   });
 }
 
+// One-to-one joins over composite foreign keys may come back as a list.
+const one = <T,>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
+
+type JoinedShelf = { position: number; fridges: { id: string; name: string } | null };
+
+/** The joined `shelf_zones(label, shelves(position, fridges(id, name)))` of a bottle, as its three parts. */
+function placeOf(zones: unknown) {
+  const zone = one(zones as { label: string; shelves: JoinedShelf | null } | null);
+  const shelf = one(zone?.shelves);
+  return { zone, shelf, fridge: one(shelf?.fridges) };
+}
+
 /** Every bottle still in the cellar (stored, outside the fridge, on its way), for the list page. */
 export async function getCellarBottles(cellarId: string, db?: Db, locale: Locale = "he"): Promise<import("./bottle-list").ListBottle[]> {
   const supabase = db ?? (await createClient());
@@ -182,14 +194,6 @@ export async function getCellarBottles(cellarId: string, db?: Db, locale: Locale
   if (error) throw new Error("Could not load bottles");
 
   const year = new Date().getFullYear();
-  // One-to-one joins over composite foreign keys may come back as a list.
-  const one = <T,>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
-  type Shelf = { position: number; fridges: { id: string; name: string } | null };
-  const placeOf = (zones: unknown) => {
-    const zone = one(zones as { label: string; shelves: Shelf | null } | null);
-    const shelf = one(zone?.shelves);
-    return { zone, shelf, fridge: one(shelf?.fridges) };
-  };
   // The fridge is named only when the bottles stand in more than one.
   const manyFridges = new Set(data.flatMap((b) => placeOf(b.shelf_zones).fridge?.id ?? [])).size > 1;
 
@@ -283,6 +287,8 @@ export type WinePage = {
     inCellar: number;
     drunk: number;
     firstBottleId: string | null; // to open a bottle card from the page
+    /** Where that bottle stands, with the fridge's name; null = not in a fridge. */
+    firstBottlePlace: string | null;
     /** Bottles in the cellar by size, once any of them has one set (unset = standard); empty otherwise. */
     sizes: { size: BottleSize; count: number }[];
   }[];
@@ -291,12 +297,12 @@ export type WinePage = {
 };
 
 /** One wine of a cellar with all its vintages, ratings and history. */
-export async function getWine(cellarId: string, id: string): Promise<WinePage | null> {
+export async function getWine(cellarId: string, id: string, locale: Locale): Promise<WinePage | null> {
   const supabase = await createClient();
   const { data: w } = await supabase
     .from("wines")
     .select(
-      "id, winery, name, type, grape, country, region, label_image_path, wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, bottles(id, status, size)), ratings(score, vintage_id, profiles(display_name)), tastings(id, tasted_on, place, notes, vintage_id)",
+      "id, winery, name, type, grape, country, region, label_image_path, wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, bottles(id, status, size, slot, shelf_zones(label, shelves(position, fridges(id, name))))), ratings(score, vintage_id, profiles(display_name)), tastings(id, tasted_on, place, notes, vintage_id)",
     )
     .eq("id", id)
     .eq("cellar_id", cellarId)
@@ -318,6 +324,7 @@ export async function getWine(cellarId: string, id: string): Promise<WinePage | 
       .sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity))
       .map((v) => {
         const open = v.bottles.filter((b) => b.status !== "consumed");
+        const { zone, shelf, fridge } = placeOf(open[0]?.shelf_zones);
         return {
           id: v.id,
           year: v.year,
@@ -327,6 +334,7 @@ export async function getWine(cellarId: string, id: string): Promise<WinePage | 
           inCellar: open.length,
           drunk: v.bottles.length - open.length,
           firstBottleId: open[0]?.id ?? v.bottles[0]?.id ?? null,
+          firstBottlePlace: shelf ? placeLine({ fridge: fridge?.name, shelf: shelf.position, zone: zone?.label ?? "", slot: open[0].slot }, locale) : null,
           sizes: open.some((b) => b.size)
             ? BOTTLE_SIZES.map((size) => ({ size, count: open.filter((b) => (b.size ?? "standard") === size).length })).filter((s) => s.count > 0)
             : [],
