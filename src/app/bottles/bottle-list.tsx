@@ -200,6 +200,7 @@ export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
       {openId && (
         <BottleSheet
           bottleId={openId}
+          place={bottles.find((b) => b.id === openId)?.place}
           onClose={() => setOpenId(null)}
           onChanged={() => {
             setOpenId(null);

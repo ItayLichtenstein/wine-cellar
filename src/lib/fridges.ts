@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BOTTLE_SIZES, type BottleSize } from "./bottle-size";
 import type { Locale } from "@/i18n/locales";
-import { whereLabel } from "./where";
+import { placeLine, whereLabel } from "./where";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -175,22 +175,30 @@ export async function getCellarBottles(cellarId: string, db?: Db, locale: Locale
   const { data, error } = await supabase
     .from("bottles")
     .select(
-      "id, status, note, bottle_prices(paid, regular), shelf_zones(shelves(position)), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, wines(winery, name, type, country, kosher, shape, body))",
+      "id, status, slot, note, bottle_prices(paid, regular), shelf_zones(label, shelves(position, fridges(id, name))), wine_vintages(id, year, drink_from, drink_to, peak_from, peak_to, wines(winery, name, type, country, kosher, shape, body))",
     )
     .eq("cellar_id", cellarId)
     .neq("status", "consumed");
   if (error) throw new Error("Could not load bottles");
 
   const year = new Date().getFullYear();
+  // One-to-one joins over composite foreign keys may come back as a list.
+  const one = <T,>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
+  type Shelf = { position: number; fridges: { id: string; name: string } | null };
+  const placeOf = (zones: unknown) => {
+    const zone = one(zones as { label: string; shelves: Shelf | null } | null);
+    const shelf = one(zone?.shelves);
+    return { zone, shelf, fridge: one(shelf?.fridges) };
+  };
+  // The fridge is named only when the bottles stand in more than one.
+  const manyFridges = new Set(data.flatMap((b) => placeOf(b.shelf_zones).fridge?.id ?? [])).size > 1;
 
   return data.flatMap((b) => {
     const v = b.wine_vintages;
     const w = v?.wines;
     if (!v || !w) return [];
-    // One-to-one joins over composite foreign keys may come back as a list.
-    const one = <T,>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined));
     const price = one(b.bottle_prices as unknown as { paid: number | null; regular: number | null } | null);
-    const shelf = one(one(b.shelf_zones as unknown as { shelves: { position: number } | null } | null)?.shelves);
+    const { zone, shelf, fridge } = placeOf(b.shelf_zones);
     const status = b.status as "stored" | "unplaced" | "in_transit";
     return [
       {
@@ -209,6 +217,7 @@ export async function getCellarBottles(cellarId: string, db?: Db, locale: Locale
         drinkBy: v.peak_to ?? v.drink_to,
         price: price?.regular ?? price?.paid ?? null,
         where: whereLabel(status, shelf?.position, locale),
+        place: shelf ? placeLine({ fridge: manyFridges ? fridge?.name : undefined, shelf: shelf.position, zone: zone?.label ?? "", slot: b.slot }, locale) : null,
         note: b.note ?? "",
       },
     ];

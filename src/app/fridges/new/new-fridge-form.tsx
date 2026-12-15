@@ -340,6 +340,16 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                   </div>
                 ))}
               </div>
+              {/* Most fridges repeat one shelf: set the first, then copy it. Only while nothing stands on them. */}
+              {i === 0 && !existing && shelves.some((s) => !sameShelf(s.zones, shelf.zones)) && (
+                <button
+                  type="button"
+                  onClick={() => setShelves((prev) => prev.map((s) => ({ ...s, zones: shelf.zones.map((z) => ({ ...z })) })))}
+                  className="hit-44 self-start text-sm text-accent underline underline-offset-2"
+                >
+                  {f.sameForAll}
+                </button>
+              )}
             </li>
           ))}
         </ol>
@@ -356,17 +366,17 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
 
       <ErrorNote message={error} />
 
+      {/* Always in view, just above the tab bar (as in adding bottles). */}
+      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
+      {/* With the button, so it is seen while the shelves are being changed. */}
       {leaving > 0 && (
-        <p role="alert" className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p role="alert" className="mb-2 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
           <span className="inline-block">
             {f.leaving(leaving)}
           </span>{" "}
           <span className="inline-block">{f.noneDeleted(leaving)}</span>
         </p>
       )}
-
-      {/* Always in view, just above the tab bar (as in adding bottles). */}
-      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
       <button
         type="submit"
         disabled={saving}
@@ -382,6 +392,10 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
     </form>
   );
 }
+
+/** Same parts with the same room in each. */
+const sameShelf = (a: FormShelf["zones"], b: FormShelf["zones"]) =>
+  a.length === b.length && a.every((z, i) => z.kind === b[i].kind && z.label === b[i].label && z.capacity === b[i].capacity);
 
 const selectClass = "rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base";
 

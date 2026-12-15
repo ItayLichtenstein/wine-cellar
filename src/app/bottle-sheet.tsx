@@ -17,6 +17,8 @@ export type SheetPreview = { winery: string; name: string; year: number | null; 
 type Props = {
   bottleId: string;
   preview?: SheetPreview | null;
+  /** The exact place in the fridge, in words. */
+  place?: string | null;
   onClose: () => void;
   /** Only in the fridge itself: moving needs the fridge on screen. Elsewhere there is no move button. */
   onMove?: () => void;
@@ -27,7 +29,7 @@ type Props = {
 };
 
 /** The card that opens from the bottom when you tap a bottle. */
-export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onWinePage }: Props) {
+export function BottleSheet({ bottleId, preview, place, onClose, onMove, onChanged, onWinePage }: Props) {
   const t = useT();
   const [details, setDetails] = useState<BottleDetails | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -96,6 +98,7 @@ export function BottleSheet({ bottleId, preview, onClose, onMove, onChanged, onW
           {details && step === "details" && (
             <DetailsView
               details={details}
+              place={place}
               onDrink={() => setStep("drink")}
               onMove={onMove}
               onWinePage={onWinePage}

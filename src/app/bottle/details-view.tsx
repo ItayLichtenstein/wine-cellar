@@ -14,6 +14,7 @@ import { CloseButton } from "@/components/close-button";
 
 export function DetailsView({
   details: d,
+  place,
   onDrink,
   onMove,
   onEdit,
@@ -21,6 +22,7 @@ export function DetailsView({
   onWinePage,
 }: {
   details: BottleDetails;
+  place?: string | null;
   onDrink: () => void;
   onMove?: () => void;
   onEdit: () => void;
@@ -55,6 +57,11 @@ export function DetailsView({
       />
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        {place && (
+          <Row label={t.bottle.where}>
+            <span dir="auto">{place}</span>
+          </Row>
+        )}
         <dt className="text-muted">{t.bottle.ripeness}</dt>
         <dd className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: DRINK_STATES[state].color }} aria-hidden="true" />

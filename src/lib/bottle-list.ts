@@ -24,6 +24,8 @@ export type ListBottle = {
   price: number | null;
   /** "מדף 3", "מחוץ למקרר", "בדרך אלינו". */
   where: string;
+  /** The exact place, for the card ("מדף 3, קדמי, מקום 2 מימין"); null = not in a fridge. */
+  place?: string | null;
   /** The user's own note on this bottle; only the AI tools read it. */
   note?: string;
 };

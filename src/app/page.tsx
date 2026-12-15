@@ -111,31 +111,40 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
   const unplaced = loose.filter((b) => b.status === "unplaced").length;
   const inTransit = loose.length - unplaced;
 
+  const empty = stored.length + loose.length === 0;
+  const ai = user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty={stored.length + loose.length < 6} />;
+  const countAndAdd = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-muted">
+        {stored.length === 0 ? t.home.fridgeEmpty : t.home.inFridge(stored.length, fridges.length)}
+        {unplaced > 0 && ` · ${t.home.outside(unplaced)}`}
+        {inTransit > 0 && ` · ${t.home.onTheWay(inTransit)}`}
+      </p>
+      {user.canEdit && (
+        <Link href="/bottles/new" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
+          {t.home.addBottles}
+        </Link>
+      )}
+    </div>
+  );
+
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          {stored.length === 0 ? t.home.fridgeEmpty : t.home.inFridge(stored.length, fridges.length)}
-          {unplaced > 0 && ` · ${t.home.outside(unplaced)}`}
-          {inTransit > 0 && ` · ${t.home.onTheWay(inTransit)}`}
-        </p>
-        {user.canEdit && (
-          <Link href="/bottles/new" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
-            {t.home.addBottles}
-          </Link>
-        )}
-      </div>
+      {!empty && countAndAdd}
 
       {user.canEdit && user.firstSteps !== "closed" && (
         <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
       )}
 
-      {/* A fridge with hardly any bottles yet: offer to fill it with the AI. */}
-      {user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty={stored.length + loose.length < 6} />}
+      {/* An empty cellar: the cards that help start it, then the empty fridge with its
+          button (user, 16 Dec 2026). With bottles the fridge is what people came for, so
+          the AI comes after it, unless suggestions wait for an answer. */}
+      {(empty || drafts > 0) && ai}
+      {empty && countAndAdd}
 
       <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
+      {!empty && drafts === 0 && ai}
       {user.canEdit && <LabelThumbBackfill cellarId={user.cellarId} />}
-
     </section>
   );
 }

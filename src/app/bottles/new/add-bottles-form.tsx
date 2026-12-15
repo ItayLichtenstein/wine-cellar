@@ -288,16 +288,12 @@ export function AddBottlesForm({
     return (
       <section className="flex flex-col items-center gap-4 py-8 text-center">
         <h2 className="text-2xl font-bold">{t.bottleForm.savedTitle} 🍷</h2>
-        <p className="text-muted">
-          <MeaningUnits text={t.bottleForm.savedAiHint} />
-        </p>
         <div className="flex w-full flex-col gap-2">
-          <Link
-            href="/ai"
-            className="rounded-full bg-accent px-4 py-3 font-medium text-on-accent"
-          >
-            {t.bottleForm.savedConnect}
-          </Link>
+          {/* A full page load on purpose: an empty form, with this bottle's place already taken. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/bottles/new" className="rounded-full bg-accent px-4 py-3 font-medium text-on-accent">
+            {t.bottleForm.savedAnother}
+          </a>
           <Link
             href="/"
             onClick={() => refreshAfterChange(router)}
@@ -306,6 +302,12 @@ export function AddBottlesForm({
             {t.bottleForm.savedToFridge}
           </Link>
         </div>
+        <p className="mt-4 text-sm text-muted">
+          <MeaningUnits text={t.bottleForm.savedAiHint} />
+        </p>
+        <Link href="/ai" className="text-sm text-accent underline underline-offset-2">
+          {t.bottleForm.savedConnect}
+        </Link>
       </section>
     );
   }
