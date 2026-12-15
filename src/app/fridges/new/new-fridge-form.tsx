@@ -1,73 +1,56 @@
 "use client";
 
-import { useLocale, useT } from "@/i18n/provider";
-import { zoneLabel } from "@/lib/zone-label";
+import { useT } from "@/i18n/provider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FridgePreview } from "@/components/fridge-preview";
 import { DeleteFridge } from "./delete-fridge";
+import { Stepper } from "./stepper";
+import { ShelfCounters } from "./shelf-counters";
+import { addFront, hasLevels, planBottles, setLevels, setParts, shelfParts, type LevelZone } from "@/lib/shelf-levels";
 import type { FridgeView } from "@/lib/fridges";
 import { CATALOG, capacityGroups, estimateShelves, type ModelSpec } from "@/lib/fridge-catalog";
 import { createClient } from "@/lib/supabase/client";
 import {
   LIMITS,
-  CHOOSABLE_PRESETS,
-  FRONT_LABEL,
   SHELF_PRESETS,
-  bottlesLeaving,
   clamp,
   fridgeCapacity,
   frontZone,
   withoutFront,
-  type PresetKey,
-  type Shelf,
 } from "@/lib/fridge-layout";
 import { refreshAfterChange } from "@/lib/own-change";
 import { ErrorNote } from "@/app/bottle/error-note";
 
-// A shelf in the form remembers which preset it came from, so the
-// dropdown can show it. When editing, shelves and zones also keep their
-// database ids: a kept id means "same place, its bottles stay".
-type FormZone = Shelf["zones"][number] & { id?: string };
-type FormShelf = { id?: string; preset: PresetKey; zones: FormZone[] };
+// When editing, shelves and zones keep their database ids: a kept id means
+// "same place, its bottles stay".
+type FormShelf = { id?: string; zones: LevelZone[] };
 
-const DEFAULT_SIZE: Record<PresetKey, number> = {
-  twoRows: 5,
-  oneRow: 5,
-  doubleStack: 8,
-  twoStacks: 5,
-  stacksAndRow: 8,
-};
-
-function makeShelf(preset: PresetKey, size = DEFAULT_SIZE[preset]): FormShelf {
-  return { preset, ...SHELF_PRESETS[preset].make(size) };
-}
+const DEFAULT_ROW = 5;
+const makeShelf = (preset: "oneRow" | "twoRows"): FormShelf => SHELF_PRESETS[preset].make(DEFAULT_ROW);
 
 type Kind = FridgeView["kind"];
 /** A new fridge starts with 6 shelves of two rows; a cabinet with 4 plain shelves of 5. */
 const START: Record<Kind, () => FormShelf[]> = {
   fridge: () => Array.from({ length: 6 }, () => makeShelf("twoRows")),
-  cabinet: () => Array.from({ length: 4 }, () => makeShelf("oneRow", 5)),
+  cabinet: () => Array.from({ length: 4 }, () => makeShelf("oneRow")),
 };
 /** The arrangement a shelf added with the counter gets. */
-const NEW_SHELF: Record<Kind, () => FormShelf> = { fridge: () => makeShelf("twoRows"), cabinet: () => makeShelf("oneRow", 5) };
-
-/** Which dropdown entry a catalog shelf matches. */
-function presetOf(shelf: Shelf): PresetKey {
-  const zones = withoutFront(shelf.zones); // the front row is an extra, not part of the arrangement
-  if (zones.every((z) => z.kind === "stack")) return zones.length === 4 ? "twoStacks" : "doubleStack";
-  if (zones.some((z) => z.kind === "stack")) return "stacksAndRow";
-  return zones.length === 2 ? "twoRows" : "oneRow";
-}
+const NEW_SHELF: Record<Kind, () => FormShelf> = { fridge: () => makeShelf("twoRows"), cabinet: () => makeShelf("oneRow") };
 
 const OTHER = "other";
 /** The one extra dropdown entry: adds bottles lying across the front. */
 const ADD_FRONT = "add-front";
 
+/** Which dropdown entry a shelf matches: how many parts deep it is. */
+function depthOf(zones: LevelZone[]): "one" | "two" | "old" {
+  if (!hasLevels(zones)) return "old";
+  return shelfParts(withoutFront(zones)).length === 1 ? "one" : "two";
+}
+
 /** The new-fridge form; with `existing` it edits that fridge instead. */
 export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   const router = useRouter();
-  const locale = useLocale();
   const f = useT().fridgeSetup;
   const [kind, setKind] = useState<Kind>(existing?.kind ?? "fridge");
   const [name, setName] = useState(existing?.name ?? f.defaultName);
@@ -87,18 +70,16 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
     existing
       ? existing.shelves.map((s) => ({
           id: s.id,
-          preset: presetOf(s),
           zones: s.zones.map(({ id, kind, capacity, label }) => ({ id, kind, capacity, label })),
         }))
       : START.fridge(),
   );
   const [confirmed, setConfirmed] = useState(false);
-  const leaving = existing
-    ? bottlesLeaving(
-        existing.shelves.flatMap((s) => s.zones),
-        shelves.map((s) => s.zones),
-      )
-    : 0;
+  // Where the bottles of a rearranged shelf go, and how many have no place left.
+  const { places, leaving } = planBottles(
+    existing?.shelves.flatMap((s) => s.zones) ?? [],
+    shelves.map((s) => s.zones),
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,24 +125,30 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   function chooseModel(found: ModelSpec | null) {
     setSpec(found);
     setModel(found?.model ?? "");
-    if (found) setShelves(estimateShelves(found).map((s) => ({ preset: presetOf(s), ...s })));
+    if (found) setShelves(estimateShelves(found));
+  }
+
+  function changeZones(index: number, change: (zones: LevelZone[]) => LevelZone[]) {
+    setConfirmed(false);
+    setShelves((prev) => prev.map((s, i) => (i === index ? { ...s, zones: change(s.zones) } : s)));
   }
 
   /**
-   * The dropdown picks an arrangement; a new arrangement keeps the shelf's
-   * front row. Its last entry, "+ בקבוקים בחזית", adds that row instead
-   * (then it has its own counter; down to 0 removes it).
+   * The dropdown picks one row deep or two. Its last entry, "+ בקבוקים
+   * בחזית", adds the front row instead (then it has its own counter; down to
+   * 0 removes it).
    */
-  function changeArrangement(index: number, value: string) {
-    setShelves((prev) =>
-      prev.map((s, i) => {
-        if (i !== index) return s;
-        if (value === ADD_FRONT) return { ...s, zones: [...s.zones, { kind: "row" as const, capacity: 2, label: FRONT_LABEL }] };
-        const front = frontZone(s.zones);
-        const shelf = makeShelf(value as PresetKey);
-        return front ? { ...shelf, zones: [...shelf.zones, front] } : shelf;
-      }),
-    );
+  function changeDepth(index: number, value: string) {
+    if (value === ADD_FRONT) return changeZones(index, addFront);
+    changeZones(index, (zones) => {
+      if (hasLevels(zones)) return setParts(zones, value === "one" ? 1 : 2);
+      // An old shelf type starts over as rows; its bottles move to them while there is room.
+      const front = frontZone(zones);
+      const gone = withoutFront(zones);
+      const rows: LevelZone[] = [...SHELF_PRESETS[value === "one" ? "oneRow" : "twoRows"].make(DEFAULT_ROW).zones];
+      rows[rows.length - 1] = { ...rows[rows.length - 1], from: gone.flatMap((z) => (z.id ? [z.id] : [])) };
+      return front ? [...rows, front] : rows;
+    });
   }
 
   function changeCapacity(shelfIndex: number, zoneIndex: number, value: number) {
@@ -197,7 +184,8 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
           p_name: name,
           p_brand: brand || undefined,
           p_model: model || undefined,
-          p_shelves: shelves.map(({ id, zones }) => ({ ...(id && { id }), zones })),
+          p_shelves: shelves.map(({ id, zones }) => ({ ...(id && { id }), zones: zones.map(({ id, kind, capacity, label }) => ({ ...(id && { id }), kind, capacity, label })) })),
+          p_places: places.length ? places : undefined,
         })
       : await supabase.rpc("create_fridge", {
           p_name: name,
@@ -336,35 +324,25 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
                 <span className="font-medium">{f.shelf(i + 1)}</span>
                 <select
                   aria-label={f.shelfLayout(i + 1)}
-                  value={shelf.preset}
-                  onChange={(e) => changeArrangement(i, e.target.value)}
+                  value={depthOf(shelf.zones)}
+                  onChange={(e) => changeDepth(i, e.target.value)}
                   className="max-w-[60%] rounded-lg border border-muted/80 bg-surface px-2 py-1 text-base"
                 >
-                  {/* An existing stack shelf keeps its own entry, so the select shows the truth. */}
-                  {[...new Set([...CHOOSABLE_PRESETS, shelf.preset])].map((key) => (
-                    <option key={key} value={key}>
-                      {f.presets[key]}
-                    </option>
-                  ))}
+                  <option value="one">{f.depth.one}</option>
+                  {(depthOf(shelf.zones) !== "one" || shelf.zones.length < LIMITS.zonesPerShelf.max) && <option value="two">{f.depth.two}</option>}
+                  {/* An old shelf type keeps its own entry, so the select shows the truth. */}
+                  {depthOf(shelf.zones) === "old" && <option value="old">{f.depth.old}</option>}
                   {!frontZone(shelf.zones) && shelf.zones.length < LIMITS.zonesPerShelf.max && (
                     <option value={ADD_FRONT}>{f.addFront}</option>
                   )}
                 </select>
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {shelf.zones.map((zone, j) => (
-                  <div key={j} className="flex items-center gap-2 text-sm">
-                    <span className="text-muted">{zoneLabel(zone.label, locale)}</span>
-                    <Stepper
-                      value={zone.capacity}
-                      onChange={(v) => changeCapacity(i, j, v)}
-                      min={zone === frontZone(shelf.zones) ? 0 : LIMITS.capacity.min}
-                      max={LIMITS.capacity.max}
-                      label={f.zoneOnShelf(zoneLabel(zone.label, locale), i + 1)}
-                    />
-                  </div>
-                ))}
-              </div>
+              <ShelfCounters
+                zones={shelf.zones}
+                shelfNo={i + 1}
+                onLevels={(part, n) => changeZones(i, (zones) => setLevels(zones, part, n))}
+                onCapacity={(zone, n) => changeCapacity(i, zone, n)}
+              />
             </li>
           ))}
         </ol>
@@ -433,35 +411,5 @@ function TextField({
         className="rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
       />
     </label>
-  );
-}
-
-function Stepper({
-  value,
-  onChange,
-  min,
-  max,
-  label,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  label?: string;
-}) {
-  const button = "size-9 rounded-full border border-muted/40 text-lg leading-none disabled:opacity-40";
-  const f = useT().fridgeSetup;
-  return (
-    <span className="inline-flex items-center gap-2 select-none" role="group" aria-label={label}>
-      <button type="button" className={button} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={f.less}>
-        −
-      </button>
-      <span className="w-6 text-center tabular-nums" aria-live="polite">
-        {value}
-      </span>
-      <button type="button" className={button} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={f.more}>
-        +
-      </button>
-    </span>
   );
 }

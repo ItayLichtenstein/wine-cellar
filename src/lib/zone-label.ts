@@ -9,13 +9,16 @@ const EN: Record<string, string> = {
   "שורה": "Row",
   "בחזית": "Across the front",
   "שכבה עליונה": "Top layer",
+  "שכבה אמצעית": "Middle layer",
   "שכבה תחתונה": "Bottom layer",
   "בקבוקים עומדים": "Standing bottles",
   "ערימה ימנית": "Right pile",
   "ערימה שמאלית": "Left pile",
   "אחורית עליונה": "Back pile, top",
+  "אחורית אמצעית": "Back pile, middle",
   "אחורית תחתונה": "Back pile, bottom",
   "קדמית עליונה": "Front pile, top",
+  "קדמית אמצעית": "Front pile, middle",
   "קדמית תחתונה": "Front pile, bottom",
 };
 

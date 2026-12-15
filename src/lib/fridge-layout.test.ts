@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pileLayer, staggeredZone } from "@/components/fridge-preview";
+import { shelfDrawing, staggeredZone } from "@/components/fridge-preview";
 import { CHOOSABLE_PRESETS, FRONT_LABEL, LIMITS, frontZone, withoutFront, SHELF_PRESETS, bottlesIn, bottlesLeaving, clamp, fridgeCapacity, shelfCapacity } from "./fridge-layout";
 
 describe("shelf presets", () => {
@@ -77,17 +77,17 @@ describe("staggeredZone", () => {
     expect(staggeredZone([row(4), row(5)])).toBe(0);
   });
   it("in a pile shifts the shorter layer, or the upper one when equal", () => {
-    expect(staggeredZone([stack(5), stack(6)])).toBe(0);
-    expect(staggeredZone([stack(6), stack(5)])).toBe(1);
-    expect(staggeredZone([stack(6), stack(6)])).toBe(0);
-    expect(staggeredZone([stack(5), stack(6), row(2)])).toBe(0); // a row in front, as in the old app
+    const shifts = (zones: { kind: string; capacity: number }[]) => shelfDrawing(zones).map((d) => d.shift);
+    expect(shifts([stack(5), stack(6)])).toEqual([1, 0]);
+    expect(shifts([stack(6), stack(5)])).toEqual([0, 1]);
+    expect(shifts([stack(6), stack(6)])).toEqual([1, 0]);
+    expect(shifts([stack(5), stack(6), row(2)])).toEqual([1, 0, 0]); // a row in front, as in the old app
   });
   it("leaves equal rows, single rows, mixed shelves and big gaps alone", () => {
     expect(staggeredZone([row(5), row(5)])).toBeNull();
     expect(staggeredZone([row(5)])).toBeNull();
     expect(staggeredZone([stack(4), row(5)])).toBeNull();
     expect(staggeredZone([row(6), row(4)])).toBeNull();
-    expect(staggeredZone([stack(8), stack(5)])).toBeNull();
   });
 });
 
@@ -97,8 +97,8 @@ describe("CHOOSABLE_PRESETS", () => {
   });
   it("draws two piles as two pairs of layers, and a row in front stays a row", () => {
     const zones = [...SHELF_PRESETS.twoStacks.make(5).zones, { kind: "row", capacity: 3, label: FRONT_LABEL }];
-    expect(zones.map((_, j) => pileLayer(zones, j))).toEqual(["upper", "lower", "upper", "lower", null]);
-    expect(pileLayer(SHELF_PRESETS.twoRows.make(5).zones, 0)).toBeNull();
+    expect(shelfDrawing(zones).map((d) => d.layer)).toEqual(["upper", "lower", "upper", "lower", undefined]);
+    expect(shelfDrawing(SHELF_PRESETS.twoRows.make(5).zones)[0].layer).toBeUndefined();
   });
   it("two piles: a back pile and a front pile, each with a top and a bottom layer", () => {
     expect(SHELF_PRESETS.twoStacks.make(5).zones).toEqual([
