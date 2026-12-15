@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { preload } from "react-dom";
 import { frontZone, type Zone } from "@/lib/fridge-layout";
+import { levelOffsets, shelfParts } from "@/lib/shelf-levels";
 import { slotLabel } from "@/lib/slot-label";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { PlacedBottle } from "@/lib/fridges";
@@ -20,52 +21,35 @@ export type FridgeViewMode = "labels" | "dots";
 
 // Half a slot plus half the gap, per view: shifts the shorter of two
 // staggered rows so each of its bottles sits between two of the other row
-// (bottles on a shelf lie head to tail, 5 at the back and 4 in front).
+// (bottles on a shelf lie head to tail, 5 at the back and 4 in front), and
+// each level of a pile into the grooves of the one below.
 const HALF_STEP: Record<FridgeViewMode, string> = {
-  labels: "ms-[1.625rem] sm:ms-[2.125rem]", // (3rem + 0.25rem) / 2, (4rem + 0.25rem) / 2
-  dots: "ms-[1.25rem] sm:ms-[1.5rem]", //      (2.25rem + 0.25rem) / 2, (2.75rem + 0.25rem) / 2
+  labels: "[--half:1.625rem] sm:[--half:2.125rem]", // (3rem + 0.25rem) / 2, (4rem + 0.25rem) / 2
+  dots: "[--half:1.25rem] sm:[--half:1.5rem]", //      (2.25rem + 0.25rem) / 2, (2.75rem + 0.25rem) / 2
 };
 
-/**
- * Index of the zone to shift half a slot: two rows on a shelf where one is
- * shorter by exactly one, or the two layers of a pile (the upper layer
- * rests in the grooves of the lower one; with equal layers the upper moves).
- */
+/** Two rows on a shelf where one is shorter by exactly one: the index of the shorter, which is shifted half a slot. */
 export function staggeredZone(zones: { kind: string; capacity: number }[]): number | null {
-  if (isPile(zones)) {
-    const diff = zones[0].capacity - zones[1].capacity;
-    return Math.abs(diff) > 1 ? null : diff > 0 ? 1 : 0;
-  }
   if (zones.length !== 2 || zones.some((z) => z.kind !== "row")) return null;
   const diff = zones[0].capacity - zones[1].capacity;
   if (Math.abs(diff) !== 1) return null;
   return diff < 0 ? 0 : 1;
 }
 
-/**
- * A pile: the shelf starts with two stack layers (upper, lower), maybe
- * with a row in front ("בחזית"). Drawn as bottles lying on each other.
- */
-function isPile(zones: { kind: string }[]): boolean {
-  return zones.length >= 2 && zones[0].kind === "stack" && zones[1].kind === "stack";
-}
+type ZoneDrawing = { shift: number; /** Empty room after a level, in half slots: a pile's levels are equally wide, so on a narrow phone they shrink together. */ tail?: number; layer?: "upper" | "lower"; newPart: boolean };
 
-/**
- * The layer a zone is in a pile shelf: piles come in pairs of stack zones
- * (upper, lower). Two piles (back and front) are four zones. Null = not a layer.
- */
-export function pileLayer(zones: { kind: string }[], j: number): "upper" | "lower" | null {
-  let n = 0;
-  while (n < zones.length && zones[n].kind === "stack") n++;
-  const paired = n - (n % 2);
-  return j < paired ? (j % 2 === 0 ? "upper" : "lower") : null;
-}
-
-/** Whether zone j is the shifted layer (pairs of a pile are staggered on their own). */
-function isShifted(zones: { kind: string; capacity: number }[], j: number): boolean {
-  if (!pileLayer(zones, j)) return staggeredZone(zones) === j;
-  const start = j - (j % 2);
-  return staggeredZone(zones.slice(start, start + 2)) === j % 2;
+/** How each zone of a shelf is drawn: its shift in half slots, and its place in a pile. */
+export function shelfDrawing(zones: { kind: string; capacity: number; label?: string }[]): ZoneDrawing[] {
+  const staggered = staggeredZone(zones);
+  const drawn = shelfParts(zones).flatMap((part, p): ZoneDrawing[] => {
+    if (zones[part[0]].kind === "row") return [{ shift: staggered === part[0] ? 1 : 0, newPart: false }];
+    const offsets = levelOffsets(part.map((i) => zones[i].capacity));
+    // "lower" = any level resting under another one. A dashed line sets a pile apart from what is behind it.
+    return part.map((_, i) => ({ shift: offsets[i], layer: i === 0 ? "upper" : "lower", newPart: i === 0 && p > 0 }));
+  });
+  const end = (d: ZoneDrawing, j: number) => d.shift + 2 * zones[j].capacity;
+  const width = Math.max(0, ...drawn.map((d, j) => (d.layer ? end(d, j) : 0)));
+  return drawn.map((d, j) => (d.layer ? { ...d, tail: width - end(d, j) } : d));
 }
 
 // Slot size per view. On a phone labels are 3rem wide so 5 slots still fit
@@ -129,17 +113,19 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
               drop target or a chosen bottle (4px out) was cut (user's screenshot); same place, room for it. */}
           <div dir="rtl" className="-m-1 flex min-w-0 flex-1 justify-center-safe overflow-x-auto p-1">
             <div className="flex min-w-0 flex-col gap-1.5">
-              {shelf.zones.map((zone, j) => (
-                hideEmpty && (zone.bottles ?? []).length === 0 ? null : (
+              {shelfDrawing(shelf.zones).map(({ shift, tail, layer, newPart }, j) => {
+                const zone = shelf.zones[j];
+                return hideEmpty && (zone.bottles ?? []).length === 0 ? null : (
                 <ZoneLine
                   key={zone.id ?? j}
                   zone={zone}
                   alone={shelf.zones.length === 1}
                   hideEmpty={hideEmpty}
-                  shifted={!hideEmpty && isShifted(shelf.zones, j)}
-                  // A pile: the upper layer is shifted half a bottle and sits close above the lower one.
-                  layer={pileLayer(shelf.zones, j) ?? undefined}
-                  secondPile={j === 2 && pileLayer(shelf.zones, 2) === "upper"}
+                  shift={hideEmpty ? 0 : shift}
+                  tail={hideEmpty ? 0 : tail}
+                  // A pile: each level is shifted into the grooves of the one below, and sits close above it.
+                  layer={layer}
+                  secondPile={newPart}
                   front={frontZone(shelf.zones) === zone}
                   shelfNo={no}
                   onPick={onPick}
@@ -150,8 +136,8 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
                   activeBottleId={activeBottleId}
                   view={view}
                 />
-                )
-              ))}
+                );
+              })}
             </div>
           </div>
         </li>
@@ -160,12 +146,19 @@ export function FridgePreview({ shelves, onPick, picked = [], onUnpick, onBottle
   );
 }
 
+/** Empty room beside a level of a pile (less the gap that follows it); it shrinks as the slots do. */
+function HalfSlots({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return <span aria-hidden="true" className="min-w-0" style={{ flex: `0 1 calc(var(--half) * ${count} - 0.25rem)` }} />;
+}
+
 type Cell = { bottle?: PlacedBottle; picked: boolean; place: Place | null; slot: number };
 
 function ZoneLine({
   zone,
   alone = false,
-  shifted = false,
+  shift = 0,
+  tail = 0,
   layer,
   secondPile = false,
   front = false,
@@ -183,9 +176,11 @@ function ZoneLine({
   /** The shelf's only zone: its name ("שורה") says nothing the picture doesn't, so it is not shown. */
   alone?: boolean;
   hideEmpty?: boolean;
-  shifted?: boolean;
+  /** In half slots. */
+  shift?: number;
+  tail?: number;
   layer?: "upper" | "lower";
-  /** The front pile's first layer: a line sets it apart from the back pile. */
+  /** The front pile's first level: a line sets it apart from what is behind it. */
   secondPile?: boolean;
   /** Bottles lying across the front of the shelf: set apart by a dashed line. */
   front?: boolean;
@@ -226,11 +221,13 @@ function ZoneLine({
 
   return (
     <div
-      className={`flex flex-nowrap items-center gap-1 ${shifted ? HALF_STEP[view] : ""} ${layerClass}`}
+      className={`flex flex-nowrap items-center gap-1 ${HALF_STEP[view]} ${layerClass}`}
+      style={shift && !layer ? { marginInlineStart: `calc(var(--half) * ${shift})` } : undefined}
       title={zoneName}
     >
       {/* The row is drawn right to left: in English the label's room comes first, on the right. */}
       {locale !== "he" && view === "dots" && spacer}
+      {layer && <HalfSlots count={shift} />}
       {cells.map(({ bottle, picked: isPicked, place, slot }) => {
         if (!bottle && hideEmpty) return null;
         if (bottle) {
@@ -279,6 +276,7 @@ function ZoneLine({
           />
         );
       })}
+      {layer && <HalfSlots count={tail} />}
       {/* In the labels view the slots fill the row; the back row is always drawn first. */}
       {/* At the shelf's own edge, across from the shelf number (user, 8 and 10 Dec): the left in Hebrew,
           the right in English. Absolute against the shelf, so a centered row does not carry it inward; it

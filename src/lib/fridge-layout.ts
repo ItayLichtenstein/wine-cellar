@@ -78,7 +78,8 @@ export const SHELF_PRESETS = {
 export type PresetKey = keyof typeof SHELF_PRESETS;
 
 /**
- * The shelf types a user can pick. "Stacks at the back and a row in front"
+ * The shelf types the AI tools offer (the form has depth and levels instead,
+ * shelf-levels.ts). "Stacks at the back and a row in front"
  * stays in the code (existing shelves still show) but is not offered:
  * a pile and plain rows cover real fridges more clearly.
  */
