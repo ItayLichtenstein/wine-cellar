@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { cropWebLabel, savedLabels, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, formatOptions, PICK_OPTION, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
+import { bestLink, checkedMatch, linkYear, cropWebLabel, savedLabels, wasRejected, CHECK_SAVED, findSmallLabels, stillSmallNote, formatLabelPhotos, formatOptions, PICK_OPTION, isSmallLabel, labelKind, matchingWines, missingNote, savedNote, withLabels } from "./label-photos";
 import { blockedReason, imageWidth, fridgePreview, labelPreview, optionPreview, processImage, serverThumb } from "../web-image";
 import { THUMB, THUMB_MAX_CHARS } from "../label-image";
 import type { Db } from "../fridges";
@@ -372,5 +372,50 @@ describe("the AI keeps searching", () => {
     expect(SEARCH_RULES).toContain("up to 3 rounds, before you answer or ask the user");
     expect(SEARCH_RULES).toContain("several different sites in one call");
     expect(SEARCH_RULES).toContain("do not send that site again");
+  });
+});
+
+describe("checkedMatch", () => {
+  it("a page or a label of another year is never an exact match", () => {
+    expect(checkedMatch("exact", "https://shop.example/product-page/margalit-cabernet-2014-750ml", null, [2016])).toEqual({ match: "other_vintage", year: 2014 });
+    expect(checkedMatch("exact", "https://shop.example/margalit-2016", 2005, [2016])).toEqual({ match: "other_vintage", year: 2005 });
+    expect(checkedMatch("similar", "https://shop.example/x", 2005, [2016])).toEqual({ match: "similar", year: 2005 });
+  });
+  it("trusts the AI when the year fits, is unknown, or is only a date or size in an image's address", () => {
+    expect(checkedMatch("exact", "https://shop.example/nelin-2019", null, [2019, 2021]).match).toBe("exact");
+    expect(checkedMatch("exact", "https://shop.example/nelin", null, [2021]).match).toBe("exact");
+    expect(checkedMatch("exact", "https://shop.example/nelin-2019", null, [null]).match).toBe("exact");
+    expect(linkYear("https://x.example/uploads/2022/09/20220613_124656.jpg")).toBeNull();
+    expect(linkYear("https://x.example/a-2019-2020")).toBeNull();
+    expect(linkYear("not a link")).toBeNull();
+  });
+});
+
+describe("bestLink", () => {
+  const img = (found: boolean) => ({ ok: true as const, webp: Buffer.from(""), width: 400, found });
+  const web: Record<string, ReturnType<typeof img> | { ok: false; reason: string }> = { scene: img(false), shop: img(true), scene2: img(false), bad: { ok: false, reason: "blocked" } };
+  const run = (links: string[]) => bestLink(links, async (l) => web[l]);
+  it("prefers the first photo where the label was found over a scene before it", async () => {
+    expect((await run(["bad", "scene", "shop"])).best?.link).toBe("shop");
+  });
+  it("uses a whole photo when nothing better works, and says what failed", async () => {
+    const r = await run(["scene", "bad", "scene2"]);
+    expect(r.best?.link).toBe("scene");
+    expect(r.failed).toEqual([{ link: "bad", reason: "blocked" }]);
+    expect((await run(["bad"])).best).toBeNull();
+  });
+});
+
+describe("processImage: found", () => {
+  const svg = (inner: string, w = 300, h = 1000) => sharp(Buffer.from(`<svg width="${w}" height="${h}"><rect width="100%" height="100%" fill="#fff"/>${inner}</svg>`)).png().toBuffer();
+  const bottle = `<rect x="120" y="10" width="60" height="300" fill="#231"/><rect x="50" y="300" width="200" height="690" fill="#231"/><rect x="50" y="550" width="200" height="260" fill="#eee"/><text x="60" y="680" font-size="40">LABEL</text>`;
+  it("a bottle alone on white: found, and the label keeps its full width", async () => {
+    const r = await processImage(await svg(bottle));
+    expect(r).toMatchObject({ ok: true, found: true });
+    expect(r.ok && r.frame).toMatchObject({ left: 0, right: 1000 });
+  });
+  it("a tall phone photo full of things: not found", async () => {
+    const shelves = Array.from({ length: 60 }, (_, i) => `<rect x="${(i * 53) % 300}" y="${Math.floor(i / 6) * 100}" width="30" height="80" fill="hsl(${i * 37},70%,${20 + (i % 5) * 15}%)"/>`).join("");
+    expect(await processImage(await svg(shelves + bottle))).toMatchObject({ ok: true, found: false });
   });
 });

@@ -1,5 +1,5 @@
 import { DRINK_WINDOW_SOURCES, IMAGE_LINKS, LABEL_SOURCES } from "../drink-window-sources";
-import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, countMissing, formatLabelPhotos, imageMatchSchema, loadLabels, loadSuggestions, matchFrom, matchingWines, missingNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
+import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, checkedMatch, countMissing, formatLabelPhotos, imageMatchSchema, labelYearSchema, loadLabels, loadSuggestions, matchFrom, matchingWines, missingNote, notFoundNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -11,7 +11,9 @@ import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
 import { getStatsData } from "../stats-data";
-import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, sameWineryNote, savedDifferently, toWineFacts } from "./format";
+import { APPROVE_ALL, MORE_DETAILS, NOTE, NOTE_REMINDER, PLACE_WORDS, REGION, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, sameWineNote, sameWineryNote, savedDifferently, sizeInNote, toWineFacts } from "./format";
+import { fridgeJson, placesBefore } from "../fridge-edit";
+import { planTogether } from "../row-moves";
 import { findSameWine, findSameWinery, writtenTwice } from "../same-wine";
 import { BOTTLE_SIZES, type BottleSize } from "../bottle-size";
 import { registerMoreTools, type ChangeKind } from "./more-tools";
@@ -267,6 +269,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
                   "An https link for this wine's label photo: the image file itself (JPEG, PNG or WebP, up to 5MB), or its product page at a shop or the winery (the server takes the page's main photo). Not a search results page. The reply says for each bottle whether it was saved. " + IMAGE_LINKS + " " + LABEL_SOURCES,
                 ),
               image_match: imageMatchSchema,
+              label_year: labelYearSchema,
               places: z
                 .array(
                   z.object({
@@ -305,16 +308,18 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           // A new wine of a winery the cellar writes another way: under the cellar's name.
           const winery = same ? null : findSameWinery(inCellar ?? [], sent.winery);
           const draft = same ? { ...sent, winery: same.winery, name: same.name } : winery ? { ...sent, winery } : sent;
-          savedNotes.push(...[same ? sameWineNote(sent, same) : "", winery ? sameWineryNote(sent.winery, winery) : "", savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape)].filter(Boolean));
+          savedNotes.push(...[same ? sameWineNote(sent, same) : "", winery ? sameWineryNote(sent.winery, winery) : "", sizeInNote(`${draft.winery} – ${draft.name}`, bottles[i].note, bottles[i].size), savedDifferently(`${draft.winery} – ${draft.name}`, "grape", bottles[i].grape, draft.grape)].filter(Boolean));
           const link = bottles[i].image_url?.trim();
           if (!link) return draft;
           const label = `Bottle ${i + 1} (${draft.winery} – ${draft.name})`;
-          const saved = await saveWebLabel(db, cellarId, draft, link, matchFrom(bottles[i].image_match));
+          const real = checkedMatch(matchFrom(bottles[i].image_match), link, bottles[i].label_year, [draft.year]);
+          const saved = await saveWebLabel(db, cellarId, draft, link, real.match);
           if (!saved.ok) {
             imageNotes.push(`${label}: label image NOT saved – ${saved.reason}.`);
             return draft;
           }
-          imageNotes.push(savedNote(label, matchFrom(bottles[i].image_match), siteUrl));
+          imageNotes.push(savedNote(label, real.match, siteUrl, real.year));
+          if (!saved.found) imageNotes.push(notFoundNote(label));
           shown.push(...savedLabels(label, saved));
           const path = saved.path;
           thumbs.set(path, saved.thumb);
@@ -439,6 +444,26 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     return `${name}: ${kind === "drink" ? "marked as drunk" : "moved"}.`;
   };
 
+  /** Moves that trade places (two rows swapped), as one step and one undo; null when they can simply run one by one. */
+  const moveTogether = async (bottles: Record<string, unknown>[]): Promise<string[] | null> => {
+    const [cellar, fridges] = await Promise.all([getCellarBottles(cellarId, db), getFridges(cellarId, db, { thumbs: false })]);
+    const moves = [];
+    for (const b of bottles) {
+      const r = parseActionDraft("move", b.year === undefined ? { ...b, year: guessYear(cellar, b as { winery: string; name: string }) } : b);
+      if (!r.ok || r.action.kind !== "move") return null;
+      moves.push(r.action);
+    }
+    const plan = planTogether(fridges, moves);
+    if (!plan) return null;
+    const { fridge: f, places } = plan;
+    const same = { p_fridge_id: f.id, p_name: f.name, p_shelves: fridgeJson(f), p_brand: f.brand ?? undefined, p_model: f.model ?? undefined };
+    const { error } = await db.rpc("update_fridge", { ...same, p_places: places });
+    if (error) return null;
+    const moved = new Set(places.map((p) => p.bottle));
+    await logChange("fridge", { fridge: f.name, moved: places.length }, { fridge: f.id, name: f.name, brand: f.brand, model: f.model, shelves: fridgeJson(f), places: placesBefore(f, places).filter((p) => moved.has(p.bottle)) });
+    return [...moves.map((m) => `${label(m)}: moved.`), "All of them moved together, as one change (one undo)."];
+  };
+
   const replyFor = (lines: string[]) =>
     text(
       [
@@ -492,11 +517,13 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     "suggest_move",
     {
       title: "Move bottles",
-      description: `Moves bottles to other places in the fridge (fridge_layout shows the free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} Moves run in list order, so a swap is: A to a free slot, B to A's old place, A to B's old place.`,
+      description: `Moves bottles to other places in the fridge (fridge_layout shows the free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} To swap bottles or whole rows, send every bottle once, with at (its place now) and to (its final place), all in one call: a place that another bottle in the list leaves counts as free, no free slot in between is needed.`,
       inputSchema: { bottles: z.array(z.object({ ...bottleRef, to: placeSchema.describe("The new place") })).min(1).max(30) },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ bottles }) => {
+      const together = canEdit ? await moveTogether(bottles) : null;
+      if (together) return replyFor(together);
       const lines: string[] = [];
       for (const b of bottles) lines.push(await oneAction("move", b));
       return replyFor(lines);

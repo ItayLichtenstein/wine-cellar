@@ -546,6 +546,7 @@ export const he = {
     changeTaste: "רשם טעימה",
     changeFridge: "שינה את סידור המקרר",
     changeFridgeNew: "הוסיף מקרר חדש",
+    changeMovedTogether: (n: number) => `העביר ${n} בקבוקים ביחד`,
     draftOnTheWay: "🚚 בדרך",
     changeWishlistRemoved: "הסיר מרשימת המשאלות",
     changeTasteEdited: "תיקן יין ששתיתם",

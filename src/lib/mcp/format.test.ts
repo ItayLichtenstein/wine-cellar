@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListBottle, ListRow } from "../bottle-list";
-import { describeChange, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts } from "./format";
+import { describeChange, formatHistory, formatRows, formatWineDetails, formatWineFacts, reportGaps, optionalLeft, toWineFacts, sizeInNote } from "./format";
 
 const bottle = (over: Partial<ListBottle> = {}): ListBottle => ({
   id: "b", status: "stored", vintageId: "v", winery: "Yatir", name: "Forest", type: "red", year: 2019,
@@ -184,3 +184,10 @@ describe("sizeCounts", () => {
   });
 });
 
+describe("sizeInNote", () => {
+  it("points to the size field when only the note says it", () => {
+    for (const n of ["מגנום", "Magnum from Dan", "1.5 ליטר", "בקבוק 1.5l"]) expect(sizeInNote("W – A", n, undefined)).toContain("size");
+    for (const n of ["מתנה מדן", "13.5 l", "11.5 ליטר"]) expect(sizeInNote("W – A", n, undefined)).toBe("");
+    expect(sizeInNote("W – A", "מגנום", "magnum")).toBe("");
+  });
+});

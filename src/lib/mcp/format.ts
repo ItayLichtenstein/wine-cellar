@@ -333,9 +333,10 @@ const CHANGE_WORDS: Record<string, string> = {
 
 /** One line about a change the AI made, for undo_changes: "Antinori – Tignanello 2019: marked as drunk (2026-12-02)". */
 export function describeChange(kind: string, payload: unknown, when: string | null): string {
-  const p = (payload ?? {}) as { winery?: string; name?: string; year?: number | null; fridge?: string; created?: boolean; removed?: boolean; edited?: boolean };
+  const p = (payload ?? {}) as { winery?: string; name?: string; year?: number | null; fridge?: string; created?: boolean; moved?: number; removed?: boolean; edited?: boolean };
   let what = CHANGE_WORDS[kind] ?? kind;
   if (kind === "fridge" && p.created) what = "fridge created";
+  if (kind === "fridge" && p.moved) what = `${p.moved} bottles moved together`;
   if (kind === "wishlist" && p.removed) what = "removed from the wishlist";
   if (kind === "taste" && p.edited) what = "tasting edited";
   const title = kind === "fridge" ? (p.fridge ?? "") : [p.winery, p.name].filter(Boolean).join(" – ") + (p.year === undefined ? "" : ` ${p.year ?? "NV"}`);
@@ -352,6 +353,12 @@ export function savedDifferently(name: string, field: "grape", sent: string | un
   if (!s || s === saved) return "";
   const why = "the app writes a single-grape wine as the grape alone and a blend as its grapes and (בלנד) / (Blend), without shares or words like \"mostly\"";
   return `${name}: ${field} saved as "${saved}", not as you sent it ("${s}"): ${why}. Use this form from now on.`;
+}
+
+/** A size written only in the note ("magnum", "1.5 ליטר"): the app has a field for it, which the AI once said does not exist (15 Dec 2026). */
+export function sizeInNote(name: string, note: string | undefined, size: string | undefined): string {
+  if (size || !note || !/magnum|מגנום|half[- ]bottle|חצי בקבוק|(?<![\d.,])(?:1[.,]5|3|0?[.,]375)\s?(?:l\b|lt|liter|litre|ליטר)|(?<!\d)375\s?(?:ml|מ)/i.test(note)) return "";
+  return `${name}: the note speaks of a bottle size. The app has its own field for it: if this bottle is that size, save it with edit_wine (size, and \`at\` for that one bottle) and take it out of the note.`;
 }
 
 export function sameWineNote(sent: { winery: string; name: string }, existing: { winery: string; name: string }): string {

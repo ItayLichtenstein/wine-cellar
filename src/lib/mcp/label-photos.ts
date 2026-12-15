@@ -31,7 +31,7 @@ export const labelsPage = (siteUrl: string) => `${siteUrl}/labels`;
 /** A label as the AI sees it: who it belongs to and a small JPEG (base64). */
 export type ShownLabel = { who: string; jpeg: string };
 
-export type SavedLabel = { ok: true; path: string; width: number; thumb: string | null; preview: { jpeg: string; width: number } | null; fridge: string | null } | { ok: false; reason: string };
+export type SavedLabel = { ok: true; path: string; found?: boolean; width: number; thumb: string | null; preview: { jpeg: string; width: number } | null; fridge: string | null } | { ok: false; reason: string };
 
 /**
  * Fetches the photo from the link and stores it in the cellar's folder as
@@ -40,6 +40,31 @@ export type SavedLabel = { ok: true; path: string; width: number; thumb: string 
  */
 export async function saveWebLabel(db: Db, cellarId: string, wine: WineName, link: string, match: ImageMatch, currentWidth: number | null = null): Promise<SavedLabel> {
   return storeLabel(db, cellarId, await fetchLabelImage(link, currentWidth, wineWords(wine.winery, wine.name)), link, match);
+}
+
+export type TriedLinks = { link: string; img: WebImage & { ok: true } } | null;
+
+/**
+ * The photo to save out of a wine's links, in order: the first one where the
+ * label was found on the bottle. A photo kept whole (a scene, a gift box) is
+ * used only when no other link is better: the first link that worked used to
+ * win, so a bottle on a garden table beat a clean shop photo (15 Dec 2026).
+ */
+export async function bestLink(
+  links: string[],
+  fetchOne: (link: string) => Promise<WebImage>,
+  outOfTime: () => boolean = () => false,
+): Promise<{ best: TriedLinks; failed: { link: string; reason: string }[] }> {
+  const failed: { link: string; reason: string }[] = [];
+  let whole: TriedLinks = null;
+  for (const link of links) {
+    const img = await fetchOne(link);
+    if (!img.ok) failed.push({ link, reason: img.reason });
+    else if (img.found) return { best: { link, img }, failed };
+    else whole ??= { link, img };
+    if (outOfTime()) break;
+  }
+  return { best: whole, failed };
 }
 
 /**
@@ -55,7 +80,7 @@ export async function cropWebLabel(db: Db, cellarId: string, wine: WineName, cur
 }
 
 /** Stores a fetched or cropped photo in the cellar's folder, with its previews. */
-async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string, match: ImageMatch): Promise<SavedLabel> {
+export async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string, match: ImageMatch): Promise<SavedLabel> {
   if (!img.ok) return { ok: false, reason: img.reason };
   // "web-": the nightly backup skips it; the source link (metadata) can fetch it again.
   const id = crypto.randomUUID();
@@ -67,14 +92,14 @@ async function storeLabel(db: Db, cellarId: string, img: WebImage, link: string,
     const { error: wholeError } = await db.storage.from(LABEL_BUCKET).upload(framed, img.original, { contentType: "image/webp", metadata: { source: link, match } });
     if (!wholeError) {
       const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
-      return { ok: true, path: framed, width: img.width, thumb, preview, fridge };
+      return { ok: true, path: framed, found: img.found, width: img.width, thumb, preview, fridge };
     }
   }
   const path = `${cellarId}/web-${id}.webp`;
   const { error } = await db.storage.from(LABEL_BUCKET).upload(path, img.webp, { contentType: "image/webp", metadata: { source: link, match } });
   if (error) return { ok: false, reason: "storage error" };
   const [thumb, preview, fridge] = await Promise.all([serverThumb(img.webp), labelPreview(img.webp), fridgePreview(img.webp)]);
-  return { ok: true, path, width: img.width, thumb, preview, fridge };
+  return { ok: true, path, found: img.found, width: img.width, thumb, preview, fridge };
 }
 
 /** A stored label photo as the app shows it: only the part its frame shows. */
@@ -135,6 +160,45 @@ export const refusedAsSmall = (reason: string) => reason.startsWith("the photo i
 export function matchFrom(value: string | undefined): ImageMatch {
   return IMAGE_MATCHES.find((m) => m === value) ?? "exact";
 }
+
+/**
+ * The vintage a product page names in its address
+ * (".../margalit-cabernet-sauvignon-2014-750ml" → 2014), or null. Only the
+ * last part of a page's address: an image file's often holds an upload date.
+ */
+export function linkYear(link: string): number | null {
+  try {
+    const last = decodeURIComponent(new URL(link).pathname).split("/").filter(Boolean).at(-1) ?? "";
+    if (/\.(?:jpe?g|png|webp)$/i.test(last)) return null;
+    const years = [...new Set(last.match(/(?<!\d)(?:19[5-9]\d|20[0-4]\d)(?!\d)/g) ?? [])];
+    return years.length === 1 ? Number(years[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the photo really is, checked against the vintages in the cellar: the
+ * AI called a photo "exact" although its page, or the label on it, was of
+ * another year (a 2005 label on a 2016, 15 Dec 2026). `labelYear`: the year
+ * the AI read on the label; the page's own year counts when it read none.
+ */
+export function checkedMatch(said: ImageMatch, link: string, labelYear: number | null | undefined, vintages: (number | null)[]): { match: ImageMatch; year: number | null } {
+  const year = labelYear ?? linkYear(link);
+  const years = vintages.filter((y) => y !== null);
+  if (year === null || years.length === 0 || years.includes(year)) return { match: said, year: null };
+  return { match: said === "similar" ? "similar" : "other_vintage", year };
+}
+
+export const labelYearSchema = z
+  .number()
+  .int()
+  .optional()
+  .describe("The vintage printed on the label in the photo, as you read it there (not the wine's own); leave out if you cannot read it");
+
+/** Said when the server could not tell where the label is: the photo is a close-up of it, or a whole scene. */
+export const notFoundNote = (who: string) =>
+  `${who}: CHECK THIS ONE – the app could not find the label in this photo by itself, so it shows the photo whole. If you see more than the front label (a whole bottle, a box, a hand, a shelf, a table, two bottles), fix it now, before you answer: set_label_photo again with the same image_url and label_box around the front label, or with a link to a plain shop photo of the bottle alone.`;
 
 /** A label box as the AI sent it, kept within 0–1000; null when a side is missing or it is empty. */
 export function boxFrom(box: Partial<Record<"left" | "top" | "right" | "bottom", number>> | undefined) {
@@ -199,10 +263,14 @@ const WRONG_PHOTO =
   "Check the fridge view too: it shows only the middle of the photo, so a small bottle on a large background or a whole-bottle photo can show no label there. " +
   "Read the winery and the wine's name on the label: if you cannot read them, or they are not this wine's, it is wrong. A bare bottle without a label is wrong too.";
 
+/** Wineries change their labels: an old design is a wrong photo even when the name is right. */
+export const SAME_DESIGN =
+  "Wineries redesign their labels: prefer the option closest to the user's vintage, and when the user sent a photo of the bottle in this chat, the label must have the same design as on it; an old design with the right name is not a match.";
+
 /** What the AI checks in a label it just saved. */
 export const CHECK_SAVED =
   "Below is each label photo you saved, as the app now shows it: the photo, then how it looks in the fridge. Look at each one now, before you tell the user anything: read the winery and the wine's name on the label, and check the fridge view. If one shows any of these, call set_label_photo again for that wine with another link and current_is_wrong: true (a close photo of the front label works best): " + WRONG_PHOTO +
-  " When the right label is in the photo but small (a whole bottle, a wide background), crop it instead: set_label_photo with the same image_url and label_box around the front label.";
+  " When the right label is in the photo but small (a whole bottle, a wide background), crop it instead: set_label_photo with the same image_url and label_box around the front label. " + SAME_DESIGN;
 
 /** The same for drafts, which set_label_photo cannot reach yet. */
 export const CHECK_DRAFT =
@@ -235,10 +303,10 @@ export function wasRejected(s: WineSuggestions | undefined, link: string): boole
 }
 
 /** One line for the tool reply about a saved photo: what to tell the user when it is not an exact match. */
-export function savedNote(who: string, match: ImageMatch, siteUrl: string): string {
+export function savedNote(who: string, match: ImageMatch, siteUrl: string, year: number | null = null): string {
   if (match === "exact") return `${who}: label image saved (tell the user it is a photo from the web, and they can replace it with their own on the bottle's card).`;
-  const what = match === "other_vintage" ? "a photo of another vintage of this wine" : "a photo you are not sure is this exact label";
-  return `${who}: label image saved, but it is ${what}. Tell the user plainly (e.g. "I only found the 2022 label, not the 2021, so I used it"), and that they can keep it or replace it with their own photo on the bottle's card or at ${labelsPage(siteUrl)}.`;
+  const what = match === "other_vintage" ? `a photo of another vintage of this wine${year ? ` (${year})` : ""}` : "a photo you are not sure is this exact label";
+  return `${who}: label image saved, but it is ${what}. If you have not looked for a closer vintage yet, search once more for one now (labels change over the years). Tell the user plainly (e.g. "I only found the 2022 label, not the 2021, so I used it"), and that they can keep it or replace it with their own photo on the bottle's card or at ${labelsPage(siteUrl)}.`;
 }
 
 /**
@@ -363,14 +431,15 @@ export async function findSmallLabels(
 export const PICK_OPTION =
   "Each working option is shown as the app will save it: the photo on the bottle card, and on its right how it looks in the fridge. " +
   "Look at every image before you pick, and read the winery and the wine's name on each label. Pick, for each wine, the option that shows this wine's front label (read the name; read the vintage if you can), upright, not cut off, and readable in the fridge view. " +
-  "Save your pick with set_label_photo and that option's link: it saves exactly what you see here. Set image_match honestly (another vintage on the label = other_vintage). " +
+  "Save your pick with set_label_photo and that option's link: it saves exactly what you see here. Send only that one link. Set image_match honestly (another vintage on the label = other_vintage), and label_year when you can read it. " +
+  SAME_DESIGN + " " +
   "If no option fits a wine, find other links and compare again (when a shop blocks its page, send the photo's own link, the image file, instead: sites rarely block their photos); never save an option you would not show the user.";
 
 /** `current`: the width of the wine's current photo, when this option is not sharper than it. */
-export type LabelOption = { link: string; ok: true; width: number; jpeg: string; current?: number } | { link: string; ok: false; reason: string };
+export type LabelOption = { link: string; ok: true; width: number; jpeg: string; current?: number; found?: boolean; year?: number } | { link: string; ok: false; reason: string };
 
 /** Fetches each link as set_label_photo would save it, without saving anything, for the AI to compare. */
-export async function labelOptions(wine: WineName, links: string[], currentWidth: number | null): Promise<LabelOption[]> {
+export async function labelOptions(wine: WineName, links: string[], currentWidth: number | null, vintages: (number | null)[] = []): Promise<LabelOption[]> {
   const one = async (raw: string): Promise<LabelOption> => {
     const link = raw.trim();
     // Fetched as a first photo, so the AI also sees one that is not sharper
@@ -379,8 +448,9 @@ export async function labelOptions(wine: WineName, links: string[], currentWidth
     if (!img.ok) return { link, ok: false, reason: img.reason };
     const jpeg = await optionPreview(img.webp);
     if (!jpeg) return { link, ok: false, reason: "the photo could not be drawn" };
+    const otherYear = checkedMatch("exact", link, null, vintages).year;
     const notSharper = currentWidth !== null && tooSmall(img.width, currentWidth) !== null;
-    return { link, ok: true, width: img.width, jpeg, ...(notSharper ? { current: currentWidth } : {}) };
+    return { link, ok: true, width: img.width, jpeg, found: img.found, ...(notSharper ? { current: currentWidth } : {}), ...(otherYear ? { year: otherYear } : {}) };
   };
   // At most 4 downloads at once, so a call stays within the function's memory.
   const options: LabelOption[] = [];
@@ -431,7 +501,7 @@ export function formatOptions(wines: { who: string; options: LabelOption[] }[]) 
       const n = `option ${i + 1} (${o.link})`;
       if (o.ok) {
         const smaller = o.current ? ` Not sharper than the wine's current photo (${o.current}px): save it only if the current photo is wrong (not this wine's front label), with current_is_wrong: true.` : "";
-        lines.push(`- ${n}: works, label ${o.width}px wide – see "${w.who} – option ${i + 1}" below.${smaller}`);
+        lines.push(`- ${n}: works, label ${o.width}px wide – see "${w.who} – option ${i + 1}" below.${o.found === false ? " The label was not found in it, so the photo is shown whole: if it shows more than the label, prefer another option, or save it and crop it with label_box." : ""}${o.year ? ` Its page is of the ${o.year} vintage, not the user's: check the design.` : ""}${smaller}`);
         shown.push({ who: `${w.who} – option ${i + 1}`, jpeg: o.jpeg });
       } else lines.push(`- ${n}: does not work – ${o.reason}.`);
     });

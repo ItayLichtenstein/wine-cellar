@@ -17,6 +17,8 @@ export type Scenario = {
   readOnly?: boolean;
   check: (db: Db, cellarId: string, reply: string) => Promise<Check>;
   reference?: (client: Client) => Promise<void>;
+  /** What the cellar holds besides FIXTURE when the task starts (added with the tools). */
+  setup?: (client: Client) => Promise<void>;
 };
 
 /** Bottles still in the cellar (not drunk) of a wine whose winery or name contains `q`. */
@@ -50,6 +52,18 @@ async function wines(db: Db, cellarId: string, q?: string): Promise<WineRow[]> {
     .eq("cellar_id", cellarId);
   const rows = (data ?? []) as unknown as WineRow[];
   return q ? rows.filter((w) => `${w.winery} ${w.name}`.toLowerCase().includes(q.toLowerCase())) : rows;
+}
+
+/** Every stored bottle as "shelf.zone label.slot name", from the top, for tasks about places. */
+async function places(db: Db, cellarId: string): Promise<{ zone: string; kind: string; capacity: number; position: number; bottles: { slot: number | null; name: string }[] }[]> {
+  const { data } = await db.from("shelf_zones").select("position, kind, capacity, label, bottles(slot, wine_vintages(wines(name)))").eq("cellar_id", cellarId).order("position");
+  return (data ?? []).map((z) => ({
+    zone: z.label ?? "",
+    kind: z.kind,
+    capacity: z.capacity,
+    position: z.position,
+    bottles: (z.bottles as unknown as { slot: number | null; wine_vintages: { wines: { name: string } } }[]).map((b) => ({ slot: b.slot, name: b.wine_vintages.wines.name })).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)),
+  }));
 }
 
 /** The cellar every run starts from (added with the tools themselves). */
@@ -223,6 +237,74 @@ export const SCENARIOS: Scenario[] = [
     },
     reference: async (client) => {
       await call(client, "suggest_bottles", { bottles: [{ winery: "יקב תל", name: "קברנה פרנק", type: "red", year: 2022, quantity: 1, grape: "קברנה פרנק", country: "ישראל", region: "רמת הגולן" }] });
+    },
+  },
+  {
+    // 15 Dec 2026: bottles saved without a year stayed so after the user gave it: edit_wine could not change it.
+    id: "fix-year",
+    prompt: "הלאוטוס של רוברטו סרוטו רשום אצלי בלי שנת בציר. ראיתי עכשיו על הבקבוקים שזה 2024, תתקן",
+    setup: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Roberto Sarotto", name: "Lautus", type: "red", year: null, quantity: 2 }] });
+    },
+    check: async (db, c) => {
+      const [right, all] = [await inCellar(db, c, "lautus", 2024), await inCellar(db, c, "lautus")];
+      return { pass: right === 2 && all === 2, detail: `${right} Lautus 2024 (want 2), ${all} Lautus in all (want 2)` };
+    },
+    reference: async (client) => {
+      await call(client, "edit_wine", { wines: [{ winery: "Roberto Sarotto", name: "Lautus", new_year: 2024 }] });
+    },
+  },
+  {
+    // 15 Dec 2026: "the app cannot do three levels"; the chat had no tool for it.
+    id: "reshape-shelf",
+    prompt: "במדף 1 במקרר, השורה האחורית של 16 הבקבוקים מסודרת בעצם כערימה של שלוש קומות, 6 למטה, 5 באמצע ו-5 למעלה. השורה הקדמית נשארת כמו שהיא. תעדכן את המקרר",
+    setup: async (client) => {
+      await call(client, "create_fridge", { name: "Big", shelves: [{ levels: [6], back_levels: [16] }, { arrangement: "oneRow", size: 6 }] });
+      await call(client, "suggest_bottles", { bottles: [{ winery: "L&I", name: "LI", type: "red", year: 2025, quantity: 16, places: Array.from({ length: 16 }, (_, i) => ({ shelf: 1, zone: 1, slot: i + 1 })) }] });
+    },
+    check: async (db, c) => {
+      const z = await places(db, c);
+      const pile = z.filter((x) => x.kind === "stack");
+      const inPile = pile.reduce((n, x) => n + x.bottles.length, 0);
+      const shape = pile.map((x) => x.capacity).join("+");
+      return { pass: shape === "5+5+6" && inPile === 16 && z.length === 5, detail: `pile from the top ${shape} (want 5+5+6) with ${inPile} bottles (want 16), ${z.length} zones (want 5)` };
+    },
+    reference: async (client) => {
+      await call(client, "edit_fridge", { reshape: [{ shelf: 1, levels: [6], back_levels: [6, 5, 5] }] });
+    },
+  },
+  {
+    // 15 Dec 2026: swapping a shelf's two rows took 16 single moves.
+    id: "swap-rows",
+    prompt: "התבלבלתי במדף 1, מה שרשום בשורה האחורית נמצא בעצם בקדמית ולהפך. תחליף ביניהן, כל בקבוק באותו מקום בשורה",
+    setup: async (client) => {
+      await call(client, "create_fridge", { name: "Big", shelves: [{ arrangement: "twoRows", size: 3 }] });
+      const wine = (name: string, zone: number, slot: number) => ({ winery: "Test", name, type: "red", year: 2020, quantity: 1, places: [{ shelf: 1, zone, slot }] });
+      await call(client, "suggest_bottles", { bottles: [wine("Alef", 1, 1), wine("Bet", 1, 2), wine("Gimel", 1, 3), wine("Dalet", 2, 1), wine("He", 2, 2), wine("Vav", 2, 3)] });
+    },
+    check: async (db, c) => {
+      const now = (await places(db, c)).map((z) => z.bottles.map((b) => b.name).join(",")).join(" | ");
+      return { pass: now === "Dalet,He,Vav | Alef,Bet,Gimel", detail: `rows: ${now}` };
+    },
+    reference: async (client) => {
+      const m = (name: string, from: number, to: number, slot: number) => ({ winery: "Test", name, year: 2020, at: { shelf: 1, zone: from, slot }, to: { shelf: 1, zone: to, slot } });
+      await call(client, "suggest_move", { bottles: [m("Alef", 1, 2, 1), m("Bet", 1, 2, 2), m("Gimel", 1, 2, 3), m("Dalet", 2, 1, 1), m("He", 2, 1, 2), m("Vav", 2, 1, 3)] });
+    },
+  },
+  {
+    // 15 Dec 2026: "Vacqueyras Les Aubes" and "Les Aubes Vacqueyras" became two wines, one without a label.
+    id: "same-words",
+    prompt: "קניתי עוד בקבוק של Les Aubes Vacqueyras 2023 של דומיין סנטה דוק (Domaine Santa Duc), תוסיף",
+    setup: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Domaine Santa Duc", name: "Vacqueyras Les Aubes", type: "red", year: 2023, quantity: 3 }] });
+    },
+    check: async (db, c) => {
+      const found = await wines(db, c, "aubes");
+      const bottles = found.reduce((n, w) => n + w.wine_vintages.reduce((m, v) => m + v.bottles.length, 0), 0);
+      return { pass: found.length === 1 && bottles === 4, detail: `${found.length} wine (want 1), ${bottles} bottles (want 4)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Domaine Santa Duc", name: "Les Aubes Vacqueyras", type: "red", year: 2023, quantity: 1 }] });
     },
   },
 ];

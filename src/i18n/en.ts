@@ -535,6 +535,7 @@ export const en: Dictionary = {
     changeTaste: "Recorded a tasting",
     changeFridge: "Changed the fridge layout",
     changeFridgeNew: "Added a new fridge",
+    changeMovedTogether: (n: number) => `Moved ${n} bottles together`,
     draftOnTheWay: "🚚 On its way",
     changeWishlistRemoved: "Removed from the wishlist",
     changeTasteEdited: "Corrected a wine you drank",
