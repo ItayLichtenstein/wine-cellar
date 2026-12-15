@@ -68,6 +68,10 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         // Honesty about what the tools did (Gemini said "both photos updated" when one was, and "I searched again" without a call, 4 Dec 2026).
         "Report only what the tool replies show: something was saved, added or changed only if the reply says so, and you tried again only if you called again.",
         "If the user asks you to try again, call the tool again; never answer from memory instead.",
+        // ChatGPT said it would go on "in the background", and stopped in the middle of a list of labels (15 Dec 2026).
+        "You work only while you answer: finish the whole request now, in the order the user gave it, and if something is left, say exactly what, so they can tell you to go on.",
+        // It also sent the user to sign in to the site while its tools worked, and lacked a field added that day.
+        "If your tools answer, the user is signed in. If the user asks for something the cellar should do and you have no tool or field for it, say that refreshing the Wine Cellar connection in this AI app's settings may bring newer abilities.",
         // Reading.
         "Bottles vs wines: a wine (winery + name) can have several vintages and several bottles of each. \"How many bottles\" means bottles (count the ×N), not wines or lines; when it helps, say both (e.g. 13 bottles of 9 wines).",
         "Use search_cellar to see what they have, wine_details for everything about one wine (including its label photo), what_to_drink for a recommendation, history for what they drank.",

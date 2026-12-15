@@ -8,7 +8,7 @@ import type { LookupFunction } from "node:net";
 import sharp, { type Sharp } from "sharp";
 import { checkImageUrl, isPublicAddress } from "./web-address";
 import { pageImage } from "./page-image";
-import { bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, standsAlone, THUMB, THUMB_MAX_CHARS, frameRect, tooSmall, type LabelBox } from "./label-image";
+import { bottleBeside, bottleColumns, boxRect, labelWindow, lyingTurn, MAX_SIDE, notAPhoto, standsAlone, THUMB, THUMB_MAX_CHARS, frameRect, tooSmall, type LabelBox } from "./label-image";
 import { fullSizeUrl } from "./full-size-url";
 
 const MAX_BYTES = 5_000_000;
@@ -219,14 +219,20 @@ export async function processImage(body: Buffer, currentWidth: number | null = n
     const bg = (await sharp(upright.data).extract({ left: 0, top: 0, width: 1, height: 1 }).greyscale().raw().toBuffer())[0];
     const turn = lyingTurn(cutGrey.data, cutGrey.info.width, cutGrey.info.height, bg);
     const trimmed = turn ? await sharp(cut.data).rotate(turn).toBuffer({ resolveWithObject: true }) : cut;
+    const greyOf = (image: Buffer) => sharp(image).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const part = (image: Buffer, box: { left: number; top: number; width: number; height: number }) => sharp(image).extract(box).toBuffer({ resolveWithObject: true });
+    // The bottle beside its gift box, or beside a close-up of its label: only the bottle.
+    const grey = await greyOf(trimmed.data);
+    const found = bottleBeside(grey.data, grey.info.width, grey.info.height, bg);
+    const beside = found && !tooSmall(found.width, currentWidth) ? found : null;
+    const alone = beside ? await part(trimmed.data, beside) : trimmed;
     // A shadow beside the bottle survives the trim: keep only the bottle's own columns.
-    const grey = await sharp(trimmed.data).greyscale().raw().toBuffer({ resolveWithObject: true });
-    const cols = bottleColumns(grey.data, grey.info.width, grey.info.height);
-    const base = cols
-      ? await sharp(trimmed.data).extract({ left: cols.left, top: 0, width: cols.width, height: trimmed.info.height }).toBuffer({ resolveWithObject: true })
-      : trimmed;
-    const baseGrey = await sharp(base.data).greyscale().raw().toBuffer({ resolveWithObject: true });
-    const window = labelWindow(base.info.width, base.info.height, baseGrey.data);
+    const aloneGrey = beside ? await greyOf(alone.data) : grey;
+    const cols = bottleColumns(aloneGrey.data, alone.info.width, alone.info.height);
+    const base = cols ? await part(alone.data, { ...cols, top: 0, height: alone.info.height }) : alone;
+    const baseGrey = cols ? await greyOf(base.data) : aloneGrey;
+    const colours = await sharp(base.data).removeAlpha().toColourspace("srgb").raw().toBuffer();
+    const window = labelWindow(base.info.width, base.info.height, colours);
     const width = window ? window.width : base.info.width;
     const small = tooSmall(width, currentWidth);
     if (small) return { ok: false, reason: small };
@@ -235,8 +241,8 @@ export async function processImage(body: Buffer, currentWidth: number | null = n
       .webp({ quality: 82 })
       .toBuffer();
     const original = await sharp(trimmed.data).resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
-    const x0 = (cols?.left ?? 0) + (window?.left ?? 0);
-    const y0 = window?.top ?? 0;
+    const x0 = (beside?.left ?? 0) + (cols?.left ?? 0) + (window?.left ?? 0);
+    const y0 = (beside?.top ?? 0) + (window?.top ?? 0);
     const tw = trimmed.info.width, th = trimmed.info.height;
     const frame = {
       left: Math.round((x0 / tw) * 1000),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bottleColumns, coverCrop, fitSize, frameRect, sheetPad, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
+import { bottleBeside, bottleColumns, labelBand, coverCrop, fitSize, frameRect, sheetPad, labelCentre, labelPath, labelWindow, lyingTurn, moveFrame, notAPhoto, tooSmall, boxRect } from "./label-image";
 
 describe("fitSize", () => {
   it("shrinks the longer side to the maximum, keeping the ratio", () => {
@@ -73,6 +73,53 @@ describe("labelCentre", () => {
     const w = labelWindow(40, 200, bottle(100, 156))!;
     expect(w.top).toBeLessThanOrEqual(100);
     expect(w.top + w.height).toBeGreaterThanOrEqual(156);
+  });
+});
+
+describe("labelBand, by colour", () => {
+  type RGB = [number, number, number];
+  /** An RGB photo, 40×200, painted by a rule. */
+  const paint = (colour: (x: number, y: number) => RGB) => {
+    const p = new Uint8Array(40 * 200 * 3);
+    for (let y = 0; y < 200; y++) for (let x = 0; x < 40; x++) p.set(colour(x, y), (y * 40 + x) * 3);
+    return p;
+  };
+  const CREAM: RGB = [235, 225, 200];
+  it("a dark picture in the middle of the label does not split it (a purple square on cream)", () => {
+    const p = paint((x, y) => (y < 120 || y >= 180 ? [15, 12, 14] : y > 130 && y < 160 && x > 10 && x < 30 ? [95, 35, 75] : CREAM));
+    expect(labelBand(p, 40, 200)).toEqual({ start: 120, length: 60 });
+  });
+  it("sees a cream label on pale green glass", () => {
+    const p = paint((x, y) => (y < 130 || y >= 185 ? [170, 175, 90] : CREAM));
+    expect(labelBand(p, 40, 200)).toEqual({ start: 130, length: 55 });
+  });
+  it("a white sticker on the neck is not taken for the glass", () => {
+    const p = paint((x, y) => ((y > 62 && y < 88 && x > 8 && x < 32) || (y >= 125 && y < 185) ? CREAM : [20, 20, 20]));
+    expect(labelBand(p, 40, 200)).toEqual({ start: 125, length: 60 });
+  });
+  it("glass that gets lighter towards the foot is not part of the label", () => {
+    const p = paint((x, y) => (y >= 130 && y < 175 ? [245, 245, 240] : y >= 175 ? [150, 150, 70] : [90, 95, 20]));
+    expect(labelBand(p, 40, 200)).toEqual({ start: 130, length: 45 });
+  });
+});
+
+describe("bottleBeside", () => {
+  /** A 100×100 white photo with a bottle (neck on top) at x 60–84, and maybe a box at x 5–44. */
+  const photo = (box: boolean) => {
+    const g = new Uint8Array(100 * 100).fill(255);
+    const fill = (x0: number, x1: number, y0: number, y1: number) => {
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) g[y * 100 + x] = 40;
+    };
+    if (box) fill(5, 45, 0, 100);
+    fill(69, 77, 10, 40);
+    fill(60, 85, 40, 100);
+    return g;
+  };
+  it("takes the bottle beside its gift box", () => {
+    expect(bottleBeside(photo(true), 100, 100)).toEqual({ left: 60, top: 10, width: 25, height: 90 });
+  });
+  it("leaves a bottle that stands alone", () => {
+    expect(bottleBeside(photo(false), 100, 100)).toBeNull();
   });
 });
 
