@@ -98,6 +98,15 @@ describe("findBottle", () => {
     expect(findBottle([f], [], { ...ref, at: { fridge: "", shelf: 1, zone: 1, slot: 3 } })?.id).toBe("b");
     expect(findBottle([f], [], { ...ref, at: { fridge: "", shelf: 1, zone: 1, slot: 2 } })).toBeNull();
   });
+  it("the same wine inside and outside: a move puts away the one outside", () => {
+    const loose = [{ id: "way", title: "Yatir – Forest", year: 2019, status: "in_transit" as const }, { id: "out", title: "Yatir – Forest", year: 2019, status: "unplaced" as const }];
+    expect(findBottle([f], loose, { ...ref, kind: "move" })?.id).toBe("out");
+    expect(findBottle([f], loose.slice(0, 1), { ...ref, kind: "move" })?.id).toBe("a"); // not here yet
+    expect(findBottle([f], loose, { ...ref, kind: "move", at: { fridge: "", shelf: 1, zone: 1, slot: 3 } })?.id).toBe("b");
+    expect(findBottle([f], loose, { ...ref, kind: "drink" })?.id).toBe("a");
+    expect(findBottle([f], loose, { ...ref, kind: "drink", outside: true })?.id).toBe("out");
+    expect(findBottle([f], [], { ...ref, outside: true })).toBeNull();
+  });
   it("falls back to bottles outside the fridge; another vintage does not match", () => {
     expect(findBottle([], [{ id: "c", title: "Yatir – Forest", year: 2019 }], ref)).toEqual({ id: "c", where: "מחוץ למקרר" });
     expect(findBottle([f], [], { ...ref, year: 2020 })).toBeNull();

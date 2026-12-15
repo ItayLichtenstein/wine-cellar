@@ -408,12 +408,16 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     name: z.string().describe("Exactly as in search_cellar"),
     year: z.number().int().nullable().optional().describe("Vintage; null for NV. Omit it when unsure: if the cellar has this wine in one vintage only, that one is used"),
     at: placeSchema.optional().describe("Where the bottle is, as search_cellar shows it; needed when the same wine is in several places"),
+    outside: z.boolean().optional().describe("true = the bottle that search_cellar shows \"outside the fridge\", when the same wine is also inside it. Instead of at"),
   };
   const ONE_CALL = "Takes a list: several bottles go in one call.";
   const label = (o: { winery: string; name: string; year?: number | null }) => `${o.winery} – ${o.name} ${o.year ?? "NV"}`;
   const notFound = "not found in the cellar (check the exact winery, name and vintage with search_cellar)";
   const tooMany = (error: { hint?: string } | null) => error?.hint === "too_many_drafts";
   const DAILY_LIMIT = "this cellar reached its limit of 5,000 AI changes in 24 hours; stop and tell the user to try again tomorrow";
+
+  /** Says which of several identical bottles was taken, so the AI sees at once when it was not the one it meant. */
+  const wasAt = (fridges: Parameters<typeof bottlePlaces>[0], id: string) => bottlePlaces(fridges).get(id) ?? "outside the fridge";
 
   /** One drink or move: done at once in edit mode, else saved as a draft. A line for the reply. */
   const oneAction = async (kind: "drink" | "move", input: Record<string, unknown>): Promise<string> => {
@@ -441,19 +445,19 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     const res = r.action.kind === "drink" ? await applyDrink(db, bottle.id, r.action) : await applyMove(db, bottle.id, target!);
     if (!res.ok) return `${name}: NOT done – the bottle or the place changed meanwhile.`;
     await logChange(kind, r.action, res.undo);
-    return `${name}: ${kind === "drink" ? "marked as drunk" : "moved"}.`;
+    return `${name}: ${kind === "drink" ? "marked as drunk" : "moved"} (it was ${wasAt(fridges, bottle.id)}).`;
   };
 
   /** Moves that trade places (two rows swapped), as one step and one undo; null when they can simply run one by one. */
   const moveTogether = async (bottles: Record<string, unknown>[]): Promise<string[] | null> => {
-    const [cellar, fridges] = await Promise.all([getCellarBottles(cellarId, db), getFridges(cellarId, db, { thumbs: false })]);
+    const [cellar, fridges, loose] = await Promise.all([getCellarBottles(cellarId, db), getFridges(cellarId, db, { thumbs: false }), getLooseBottles(cellarId, db)]);
     const moves = [];
     for (const b of bottles) {
       const r = parseActionDraft("move", b.year === undefined ? { ...b, year: guessYear(cellar, b as { winery: string; name: string }) } : b);
       if (!r.ok || r.action.kind !== "move") return null;
       moves.push(r.action);
     }
-    const plan = planTogether(fridges, moves);
+    const plan = planTogether(fridges, loose, moves);
     if (!plan) return null;
     const { fridge: f, places } = plan;
     const same = { p_fridge_id: f.id, p_name: f.name, p_shelves: fridgeJson(f), p_brand: f.brand ?? undefined, p_model: f.model ?? undefined };
@@ -517,7 +521,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     "suggest_move",
     {
       title: "Move bottles",
-      description: `Moves bottles to other places in the fridge (fridge_layout shows the free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} To swap bottles or whole rows, send every bottle once, with at (its place now) and to (its final place), all in one call: a place that another bottle in the list leaves counts as free, no free slot in between is needed.`,
+      description: `Moves bottles to other places in the fridge (fridge_layout shows the free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} To swap bottles or whole rows, send every bottle once, with at (its place now) and to (its final place), all in one call: a place that another bottle in the list leaves counts as free, no free slot in between is needed. Without at, a bottle waiting outside the fridge is the one that goes in, also when the same wine is already inside.`,
       inputSchema: { bottles: z.array(z.object({ ...bottleRef, to: placeSchema.describe("The new place") })).min(1).max(30) },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -555,7 +559,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       for (const b of bottles) {
         const [fridges, loose] = await Promise.all([getFridges(cellarId, db, { thumbs: false }), getLooseBottles(cellarId, db)]);
         const year = b.year === undefined ? guessYear(await getCellarBottles(cellarId, db), b) : b.year;
-        const ref = { winery: b.winery, name: b.name, year, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null };
+        const ref = { winery: b.winery, name: b.name, year, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null, outside: b.outside };
         const bottle = findBottle(fridges, loose, ref);
         if (!bottle) {
           lines.push(`${label({ ...b, year })}: NOT deleted – ${notFound}.`);
@@ -567,7 +571,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           continue;
         }
         await logChange("delete", { winery: b.winery, name: b.name, year: ref.year }, snapshot as Record<string, unknown>);
-        lines.push(`${label({ ...b, year })}: deleted.`);
+        lines.push(`${label({ ...b, year })}: deleted (it was ${wasAt(fridges, bottle.id)}).`);
       }
       return replyFor(lines);
     },

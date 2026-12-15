@@ -292,6 +292,22 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    // 15 Dec 2026: the same wine inside and outside; every try to put the outside one away moved the inside one.
+    id: "outside-twin",
+    prompt: "יש לי עוד בקבוק של Test Alef 2020 שרשום מחוץ למקרר. הוא נמצא במדף 2, תשים אותו שם",
+    setup: async (client) => {
+      await call(client, "create_fridge", { name: "Big", shelves: [{ arrangement: "oneRow", size: 3 }, { arrangement: "oneRow", size: 3 }] });
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Test", name: "Alef", type: "red", year: 2020, quantity: 2, places: [{ shelf: 1, zone: 1, slot: 1 }] }] });
+    },
+    check: async (db, c) => {
+      const now = (await places(db, c)).map((z) => z.bottles.map((b) => b.name).join(",")).join(" | ");
+      return { pass: now === "Alef | Alef", detail: `shelves: ${now}` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_move", { bottles: [{ winery: "Test", name: "Alef", year: 2020, to: { shelf: 2, zone: 1, slot: 1 } }] });
+    },
+  },
+  {
     // 15 Dec 2026: "Vacqueyras Les Aubes" and "Les Aubes Vacqueyras" became two wines, one without a label.
     id: "same-words",
     prompt: "קניתי עוד בקבוק של Les Aubes Vacqueyras 2023 של דומיין סנטה דוק (Domaine Santa Duc), תוסיף",

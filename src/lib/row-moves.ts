@@ -10,14 +10,16 @@ import type { EditPlace } from "./shelf-levels";
 type Bottle = { slot: number | null; id?: string; title?: string; year?: number | null };
 type Zone = { id: string; kind: "row" | "stack"; capacity: number; label: string; bottles: Bottle[] };
 type Fridge = { name: string; shelves: { zones: Zone[] }[] };
-export type MoveRef = { winery: string; name: string; year: number | null; at: DraftPlace | null; to: DraftPlace };
+export type MoveRef = { winery: string; name: string; year: number | null; at: DraftPlace | null; outside?: true; to: DraftPlace };
 
 /**
  * All the moves as one step, or null when that is not needed or not possible
  * (then they run one by one, in list order): every bottle and place in one
  * fridge, each bottle once, every place free once the bottles are lifted.
+ * `loose`: the bottles outside the fridge, so a move that means one of them
+ * never takes the same wine from inside.
  */
-export function planTogether<F extends Fridge>(fridges: F[], moves: MoveRef[]): { fridge: F; places: EditPlace[] } | null {
+export function planTogether<F extends Fridge>(fridges: F[], loose: Parameters<typeof findBottle>[1], moves: MoveRef[]): { fridge: F; places: EditPlace[] } | null {
   const fridge = pickFridge(fridges, moves[0]?.to.fridge);
   if (!fridge || moves.length < 2) return null;
   const places: EditPlace[] = [];
@@ -27,7 +29,7 @@ export function planTogether<F extends Fridge>(fridges: F[], moves: MoveRef[]): 
   // Bottles named with their place first: one named without it must not take them.
   for (const m of [...moves].sort((a, b) => Number(!a.at) - Number(!b.at))) {
     if (pickFridge(fridges, m.to.fridge) !== fridge) return null;
-    const found = findBottle(rest(), [], m);
+    const found = findBottle(rest(), loose, { ...m, kind: "move" });
     if (!found || !fridge.shelves.some((s) => s.zones.some((z) => z.bottles.some((b) => b.id === found.id)))) return null;
     lifted.add(found.id);
     places.push({ bottle: found.id, shelf: m.to.shelf, zone: m.to.zone, slot: m.to.slot });
