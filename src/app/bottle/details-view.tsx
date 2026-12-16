@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/components/currency";
 import Link from "@/components/link";
 import { useState } from "react";
 import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
@@ -30,6 +31,7 @@ export function DetailsView({
   onWinePage?: boolean;
 }) {
   const t = useT();
+  const symbol = useCurrency();
   const englishSite = useEnglishSite();
   const locale = useLocale();
   // Same inputs as the fridge badge (including the peak), so both always agree.
@@ -109,10 +111,10 @@ export function DetailsView({
           </Row>
         )}
         {/* A friend who hides prices sends none: no row, not a "—" that reads as "no price". */}
-        {(d.canEdit || formatPrice(d, t) !== "—") && (
+        {(d.canEdit || formatPrice(d, t, symbol) !== "—") && (
           <>
             <dt className="text-muted">{t.bottle.price}</dt>
-            <dd>{formatPrice(d, t)}</dd>
+            <dd>{formatPrice(d, t, symbol)}</dd>
           </>
         )}
         {/* No score yet: no row at all (an empty "not yet" on every new bottle was noise). */}

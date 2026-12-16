@@ -1,3 +1,4 @@
+import { SHEKEL, type CurrencySymbol } from "../currency";
 import { DRINK_WINDOW_SOURCES, IMAGE_LINKS, LABEL_SOURCES } from "../drink-window-sources";
 import { CHECK_DRAFT, CHECK_EXISTING, CHECK_SAVED, checkedMatch, countMissing, formatLabelPhotos, imageMatchSchema, labelYearSchema, loadLabels, loadSuggestions, matchFrom, matchingWines, missingNote, notFoundNote, savedNote, saveWebLabel, savedLabels, withLabels, type ShownLabel } from "./label-photos";
 import { LABEL_BUCKET } from "../label-image";
@@ -25,7 +26,7 @@ import { registerUndoTool } from "./undo-tool";
  * and add drafts (ADR 0009). Few, task-shaped tools, flat schemas, short
  * answers, errors that say how to fix (spec: robust for weaker models).
  */
-export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db: Db; cellarId: string; siteUrl: string; canEdit?: boolean }): McpServer {
+export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false, symbol = SHEKEL }: { db: Db; cellarId: string; siteUrl: string; canEdit?: boolean; symbol?: CurrencySymbol }): McpServer {
   const server = new McpServer(
     { name: "wine-cellar", title: "Wine Cellar (מרתף יין)", version: "1.0.0" },
     {
@@ -57,7 +58,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
         "If you have no web search, do not guess: ask the user to turn on web search in this chat",
         "(the tools menu of the message box), or to say they prefer to skip it. Afterwards tell the user, in one line, which details you found and which you could not.",
         "Prices: if the user did not say what they paid, do not just report the price as missing. Ask them which they prefer: they tell you the prices,",
-        "you look up a typical price on the web (Israeli shops first, in ₪), or they tell you the shop they bought from and you look for the price there. Then save it with edit_wine.",
+        `you look up a typical price on the web (${symbol === SHEKEL ? "Israeli shops first, " : ""}in ${symbol}), or they tell you the shop they bought from and you look for the price there. Then save it with edit_wine.`,
         DRINK_WINDOW_SOURCES,
         // Label photos: what is possible and what to tell the user.
         // The user should not have to ask, or ask again (a real user's chat, 8 Dec 2026).
@@ -140,7 +141,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       const twiceNote = twice.length
         ? `\n\nThese look like one wine entered twice under two spellings:\n${twice.join("\n")}\nTell the user and offer to make each one wine: with their OK, delete_bottle the bottles of the second spelling and add them again with suggest_bottles under the first, in the same places.`
         : "";
-      return text(`${rows.length} vintages, ${rows.reduce((n, r) => n + r.bottles.length, 0)} bottles.\n${formatRows(rows, 40, bottlePlaces(fridges))}${rows.length ? `\n\n${PLACE_WORDS}\n${MORE_DETAILS}` : ""}${twiceNote}`);
+      return text(`${rows.length} vintages, ${rows.reduce((n, r) => n + r.bottles.length, 0)} bottles.\n${formatRows(rows, 40, bottlePlaces(fridges), symbol)}${rows.length ? `\n\n${PLACE_WORDS}\n${MORE_DETAILS}` : ""}${twiceNote}`);
     },
   );
 
@@ -162,7 +163,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       return text(
         [
           ...(urgent.length
-            ? ["Most urgent to drink:", formatRows(urgent, 40, bottlePlaces(fridges))]
+            ? ["Most urgent to drink:", formatRows(urgent, 40, bottlePlaces(fridges), symbol)]
             : [
                 // Not "no bottles": the cellar may be full of wines whose drinking window is still empty.
                 bottles.length
@@ -198,9 +199,9 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
           .eq("cellar_id", cellarId),
       ]);
       const rows = buildRows(bottles, { ...EMPTY_FILTERS, text: query }, "year");
-      const facts = rows.length ? formatWineFacts(toWineFacts(matchingWines(wines ?? [], query))) : "";
+      const facts = rows.length ? formatWineFacts(toWineFacts(matchingWines(wines ?? [], query)), symbol) : "";
       const suggestions = rows.length ? await loadSuggestions(db, matchingWines(wines ?? [], query).map((w) => w.id)) : new Map();
-      const reply = text(formatWineDetails(rows, history, query, bottlePlaces(fridges)) + facts + (rows.length ? formatLabelPhotos(wines ?? [], query, siteUrl, suggestions) + `\n\n${PLACE_WORDS}` : ""));
+      const reply = text(formatWineDetails(rows, history, query, bottlePlaces(fridges), symbol) + facts + (rows.length ? formatLabelPhotos(wines ?? [], query, siteUrl, suggestions) + `\n\n${PLACE_WORDS}` : ""));
       return rows.length ? withLabels(reply, await loadLabels(db, matchingWines(wines ?? [], query)), CHECK_EXISTING) : reply;
     },
   );
@@ -245,7 +246,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
               type: z.enum(DRAFT_TYPES).optional().describe("Anything that is not wine (whisky, arak, a liqueur, a soft drink) is 'other'"),
               year: z.number().int().nullable().optional().describe("Vintage; null for NV"),
               quantity: z.number().int().min(1).max(48).optional(),
-              price: z.number().nullable().optional().describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)"),
+              price: z.number().nullable().optional().describe(`Per bottle, in ${symbol}: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)`),
               grape: z.string().optional(),
               body: z.enum(BODIES).optional().describe("How full the wine feels in the mouth, from critics' notes, the winery or shops; leave out if unknown"),
               country: z.string().optional(),
@@ -584,7 +585,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     },
   );
 
-  registerMoreTools(server, { db, cellarId, siteUrl, canEdit, logChange });
+  registerMoreTools(server, { db, cellarId, siteUrl, canEdit, symbol, logChange });
   registerUndoTool(server, { db, cellarId, siteUrl, canEdit });
 
   server.registerPrompt(

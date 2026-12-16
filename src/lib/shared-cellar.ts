@@ -1,3 +1,4 @@
+import { currencySymbol, type CurrencySymbol } from "./currency";
 import type { ListBottle } from "./bottle-list";
 import type { Locale } from "@/i18n/locales";
 import { whereLabel } from "./where";
@@ -10,6 +11,7 @@ import type { FridgeView, LooseBottle, PlacedBottle } from "./fridges";
 export type SharedCellarJson = {
   names: string[];
   hide_prices: boolean;
+  currency?: string | null; // since migration 0076; none = shekels
   fridges: {
     id: string;
     name: string;
@@ -61,6 +63,7 @@ export type SharedBottle = ListBottle & {
 export type SharedCellar = {
   names: string[];
   hidePrices: boolean;
+  currency: CurrencySymbol;
   fridges: FridgeView[];
   loose: LooseBottle[];
   bottles: SharedBottle[];
@@ -114,6 +117,7 @@ export function fromSharedCellar(json: SharedCellarJson, year: number, locale: L
   return {
     names: json.names,
     hidePrices: json.hide_prices,
+    currency: currencySymbol(json.currency),
     fridges: json.fridges.map((f) => ({
       id: f.id,
       name: f.name,

@@ -1,5 +1,7 @@
 "use client";
 
+import { inCurrency } from "@/lib/currency";
+import { useCurrency } from "@/components/currency";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { BottleSheet } from "@/app/bottle-sheet";
@@ -24,6 +26,7 @@ const SORT_KEYS: SortKey[] = ["price", "state", "name", "year"];
 export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
   const router = useRouter();
   const t = useT();
+  const symbol = useCurrency();
   const englishSite = useEnglishSite();
   const locale = useLocale();
   // Countries in the reader's language, so the filter has one "Spain", not "Spain" and "ספרד".
@@ -107,11 +110,11 @@ export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
           {hasPrices && (
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1">
-                <span className="text-muted">{l.priceFrom}</span>
+                <span className="text-muted">{inCurrency(l.priceFrom, symbol)}</span>
                 <input inputMode="numeric" value={filters.priceMin ?? ""} onChange={(e) => set("priceMin", num(e.target.value))} className={`${inputClass} w-24`} />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-muted">{l.priceTo}</span>
+                <span className="text-muted">{inCurrency(l.priceTo, symbol)}</span>
                 <input inputMode="numeric" value={filters.priceMax ?? ""} onChange={(e) => set("priceMax", num(e.target.value))} className={`${inputClass} w-24`} />
               </label>
             </div>

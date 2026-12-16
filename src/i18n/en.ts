@@ -16,6 +16,8 @@ export const en: Dictionary = {
     myName: "Name",
     look: "Look",
     language: "Language",
+    currency: "Currency",
+    currencyHint: "For the prices in this cellar. Changing it does not convert prices you already saved",
     myData: "Data",
     terms: "Terms of use",
     privacy: "Privacy policy",

@@ -1,3 +1,4 @@
+import { money } from "@/lib/currency";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
@@ -10,7 +11,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { OTHER_LABEL, breakdown, bySize, byDrinkState, cellarValue, drinkingPace, summaryYears, tasteProfile, type Slice } from "@/lib/stats";
 import { getStatsData } from "@/lib/stats-data";
-import { Bars, Card, nis, today } from "./parts";
+import { Bars, Card, today } from "./parts";
 
 export const generateMetadata = pageTitle((t) => t.titles.stats);
 
@@ -28,7 +29,7 @@ export default async function StatsPage() {
 
 
 async function Stats() {
-  const [{ cellarId }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
+  const [{ cellarId, currency }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
   const data = await getStatsData(cellarId);
   // Countries and grapes in the reader's language: "ספרד" and "Spain" are one bar.
   const bottles = data.bottles.map((b) => ({ ...b, country: countryName(b.country, locale), grape: grapeNames(b.grape, locale) }));
@@ -60,7 +61,7 @@ async function Stats() {
   return (
     <>
       <div className="grid grid-cols-3 gap-2">
-        <Card big={nis(value.value)} small={value.priced < value.total ? st.valuePartial(value.priced, value.total) : st.value} />
+        <Card big={money(value.value, currency)} small={value.priced < value.total ? st.valuePartial(value.priced, value.total) : st.value} />
         <Card big={String(open.length)} small={st.inCellar} />
         <Card big={String(drunkThisYear)} small={st.drankIn(year)} />
       </div>

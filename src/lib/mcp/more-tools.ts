@@ -3,6 +3,7 @@
 // AI the user lets make changes; a label photo too; one that only suggests is told so, and the
 // user makes the change on the site. Every change can be undone on /ai.
 
+import type { CurrencySymbol } from "../currency";
 import { DRINK_WINDOW_SOURCES, IMAGE_LINKS } from "../drink-window-sources";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -78,6 +79,7 @@ type Ctx = {
   cellarId: string;
   siteUrl: string;
   canEdit: boolean;
+  symbol: CurrencySymbol;
   logChange: (
     kind: ChangeKind,
     payload: object,
@@ -100,7 +102,7 @@ const label = (o: { winery: string; name: string; year?: number | null }) =>
 
 export function registerMoreTools(
   server: McpServer,
-  { db, cellarId, siteUrl, canEdit, logChange }: Ctx,
+  { db, cellarId, siteUrl, canEdit, symbol, logChange }: Ctx,
 ) {
   const suggestOnly = (what: string) =>
     text(
@@ -204,7 +206,7 @@ export function registerMoreTools(
                 .min(0)
                 .nullable()
                 .optional()
-                .describe("Per bottle, in ₪: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)"),
+                .describe(`Per bottle, in ${symbol}: what the user paid, else the winery's or a shop's price (no need to say which, or to add a note about it)`),
               type: z.enum(DRAFT_TYPES).optional(),
               grape: z.string().max(200).optional(),
               country: z.string().max(100).optional(),

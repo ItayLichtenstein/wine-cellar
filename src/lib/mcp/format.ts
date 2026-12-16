@@ -1,6 +1,7 @@
 // Short, plain-text answers for AI tools (spec: short answers, robust for
 // weaker models). Pure, so they are tested.
 
+import { SHEKEL, type CurrencySymbol } from "../currency";
 import type { ListRow } from "../bottle-list";
 import type { HistoryEntry } from "../fridges";
 
@@ -17,7 +18,7 @@ const STATE_EN: Record<DrinkState, string> = {
 };
 
 /** One line per vintage: "Yatir – Forest 2019 ×2 · at its peak · shelf 3 · ₪180". */
-export function formatRows(rows: ListRow[], limit = 40, places?: Map<string, string>): string {
+export function formatRows(rows: ListRow[], limit = 40, places?: Map<string, string>, symbol: CurrencySymbol = SHEKEL): string {
   if (rows.length === 0) return "No bottles match.";
   const lines = rows.slice(0, limit).map((r) => {
     const b = r.first;
@@ -28,7 +29,7 @@ export function formatRows(rows: ListRow[], limit = 40, places?: Map<string, str
       STATE_EN[b.state],
       b.drinkBy ? `drink by ${b.drinkBy}` : "",
       places ? whereAll(r, places) : b.where,
-      b.price !== null ? `₪${b.price}` : "",
+      b.price !== null ? `${symbol}${b.price}` : "",
       notesOf(r, places),
     ];
     return `- ${parts.filter(Boolean).join(" · ")}`;
@@ -70,13 +71,13 @@ export function formatHistory(entries: HistoryEntry[], limit: number): string {
  * bottles (where, readiness, price) and what the household said when they
  * drank it. For "what do we know about X?" questions.
  */
-export function formatWineDetails(rows: ListRow[], history: HistoryEntry[], query: string, places?: Map<string, string>): string {
+export function formatWineDetails(rows: ListRow[], history: HistoryEntry[], query: string, places?: Map<string, string>, symbol: CurrencySymbol = SHEKEL): string {
   const q = query.trim().toLowerCase();
   const drank = history.filter((h) => h.title.toLowerCase().includes(q));
   if (rows.length === 0 && drank.length === 0) return `Nothing in the cellar or the history matches "${query}". Try search_cellar with fewer words.`;
   const lines: string[] = [];
   if (rows.length) {
-    lines.push("In the cellar:", formatRows(rows, 15, places));
+    lines.push("In the cellar:", formatRows(rows, 15, places, symbol));
   }
   if (drank.length) {
     lines.push("", "Drunk before:", formatHistory(drank, 10));
@@ -224,14 +225,14 @@ export type WineFacts = {
 };
 
 const range = (from: number | null, to: number | null) => (from && to ? `${from}–${to}` : from ? `from ${from}` : to ? `until ${to}` : "");
-const shekels = (xs: (number | null)[]) => [...new Set(xs.filter((x) => x !== null))].map((x) => `₪${x}`).join("/");
 
 /**
  * Every detail edit_wine can change, as it is now, and what is still empty,
  * so the AI reads back what it can write (it could not see grape, kosher,
  * alcohol, peak or the price paid before) and fills only what is missing.
  */
-export function formatWineFacts(wines: WineFacts[]): string {
+export function formatWineFacts(wines: WineFacts[], symbol: CurrencySymbol = SHEKEL): string {
+  const amounts = (xs: (number | null)[]) => [...new Set(xs.filter((x) => x !== null))].map((x) => `${symbol}${x}`).join("/");
   if (wines.length === 0) return "";
   const lines = wines.filter((w) => w.vintages.length > 0).slice(0, 10).flatMap((w) => {
     const head = [
@@ -242,8 +243,8 @@ export function formatWineFacts(wines: WineFacts[]): string {
     ].filter(Boolean);
     const empty = [w.grape ? "" : "grape", w.country || w.region ? "" : "country/region", w.kosher === "unknown" ? "kosher" : ""].filter(Boolean);
     const vintages = w.vintages.map((v) => {
-      const paid = shekels(v.prices.map((p) => p.paid));
-      const regular = shekels(v.prices.map((p) => p.regular));
+      const paid = amounts(v.prices.map((p) => p.paid));
+      const regular = amounts(v.prices.map((p) => p.regular));
       const gifts = v.prices.filter((p) => p.gift).length;
       const parts = [
         range(v.drinkFrom, v.drinkTo) ? `window ${range(v.drinkFrom, v.drinkTo)}` : "",

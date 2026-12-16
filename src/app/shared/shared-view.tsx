@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyProvider } from "@/components/currency";
 import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { CellarView } from "@/app/cellar-view";
@@ -68,16 +69,18 @@ export function SharedView() {
       {cellar.fridges.length === 0 ? (
         <p className="text-muted">{t.guest.noFridge}</p>
       ) : (
-        <CellarView
-          fridges={cellar.fridges}
-          loose={cellar.loose}
-          drinkNow={drinkNow(cellar.bottles)}
-          canEdit={false}
-          sheet={(id, close) => {
-            const b = byId.get(id);
-            return b ? <GuestBottleSheet bottle={b} showPrice={!cellar.hidePrices} onClose={close} /> : null;
-          }}
-        />
+        <CurrencyProvider symbol={cellar.currency}>
+          <CellarView
+            fridges={cellar.fridges}
+            loose={cellar.loose}
+            drinkNow={drinkNow(cellar.bottles)}
+            canEdit={false}
+            sheet={(id, close) => {
+              const b = byId.get(id);
+              return b ? <GuestBottleSheet bottle={b} showPrice={!cellar.hidePrices} onClose={close} /> : null;
+            }}
+          />
+        </CurrencyProvider>
       )}
 
     </>

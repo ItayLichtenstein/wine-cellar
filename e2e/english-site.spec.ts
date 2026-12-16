@@ -23,6 +23,37 @@ test.describe("the English address", () => {
     expect(await page.title()).not.toMatch(HEBREW);
   });
 
+  test("a new user picks a currency with the name, and prices are in it everywhere", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto(`${EN}/dev-login?as=new`);
+    await page.getByRole("textbox", { name: "What should we call you?" }).first().fill("Emma");
+    await page.getByRole("radio", { name: "€ EUR" }).click();
+    await page.getByRole("button", { name: "Save" }).first().click();
+    await expect(page.getByText("Hi Emma")).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Currency" })).toHaveCount(0);
+
+    await page.goto(`${EN}/bottles/new`);
+    await expect(page.getByText("Price per bottle (€, optional)")).toBeVisible();
+    await page.goto(`${EN}/settings`);
+    await expect(page.getByRole("radio", { name: "€ EUR" })).toBeChecked();
+    // Changed in settings.
+    await page.getByRole("radio", { name: "$ USD" }).click();
+    await expect(page.getByRole("radio", { name: "$ USD" })).toBeEnabled();
+    // Saved, and the page's own refresh is over (it would cut the next navigation).
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await expect(page.getByRole("radio", { name: "$ USD" })).toBeChecked();
+    await page.goto(`${EN}/bottles/new`);
+    await expect(page.getByText("Price per bottle ($, optional)")).toBeVisible();
+    expect(await page.locator("body").innerText()).not.toContain("₪");
+  });
+
+  test("a cellar from the Hebrew site keeps its shekels here", async ({ page }) => {
+    await page.goto(`${EN}/dev-login?as=friend`);
+    await page.goto(`${EN}/bottles/new`);
+    await expect(page.getByText("Price per bottle (₪, optional)")).toBeVisible();
+  });
+
   test("a new user sees no Hebrew on any page, no language picker and no kosher field", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto(`${EN}/dev-login?as=new`);
@@ -48,5 +79,12 @@ test("the Hebrew address is unchanged: Hebrew by default, with the language pick
   await page.goto("/settings");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("radio", { name: "English" })).toBeVisible();
+  // Shekels only: no choice of currency, not here and not for a new user.
+  await expect(page.getByRole("radiogroup", { name: "מטבע" })).toHaveCount(0);
+  await page.goto("/bottles/new");
+  await expect(page.getByText("כמה עלה בקבוק (₪, לא חובה)")).toBeVisible();
+  await page.goto("/dev-login?as=new");
+  await expect(page.getByRole("textbox").first()).toBeVisible();
+  await expect(page.getByRole("radiogroup")).toHaveCount(0);
   expect((await (await request.get("/manifest.webmanifest")).json()).lang).toBe("he");
 });

@@ -1,3 +1,4 @@
+import { CurrencyProvider } from "@/components/currency";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
@@ -30,7 +31,7 @@ export default async function WinePagePage({ params }: PageProps<"/wines/[id]">)
 async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) {
   const { id } = await params;
   // Only a wine of the user's own cellar is found (friends get their own page).
-  const [{ cellarId }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
+  const [{ cellarId, currency }, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
   const wine = await getWine(cellarId, id, locale);
   const dateFormat = new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
   if (!wine) return <NotFoundView />;
@@ -67,7 +68,9 @@ async function Wine({ params }: { params: PageProps<"/wines/[id]">["params"] }) 
           {/* One vintage already says its own count right below. */}
           {wine.vintages.length > 1 && <span className="text-sm font-normal text-muted">({t.wine.inCellarCount(inCellar)})</span>}
         </h2>
-        <WineVintages vintages={wine.vintages} />
+        <CurrencyProvider symbol={currency}>
+          <WineVintages vintages={wine.vintages} />
+        </CurrencyProvider>
       </section>
 
       {wine.ratings.length > 0 && (

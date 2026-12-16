@@ -1,9 +1,10 @@
+import { CurrencyProvider } from "@/components/currency";
 import Link from "@/components/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
-import { getLocale, getT } from "@/i18n/server";
+import { getEnglishSite, getLocale, getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { drinkNow } from "@/lib/bottle-list";
 import { cellarTitle } from "@/lib/cellar-title";
@@ -48,6 +49,9 @@ async function Header() {
     timed("home cellar name", supabase.from("cellars").select("custom_name").eq("id", user.cellarId).maybeSingle()),
     timed("home friends", getFriendList()),
   ]);
+  // The English address: a new, empty cellar picks its currency with the name.
+  // A cellar that already has bottles (someone joined a family) keeps its own.
+  const askCurrency = !user.onboarded && (await getEnglishSite()) && (await isEmptyCellar(user.cellarId));
   const names = (members ?? []).map((m) => m.profiles?.display_name ?? "");
   return (
     <header>
@@ -61,9 +65,19 @@ async function Header() {
         {/* Friends' fridges one tap away (before: More → Sharing, mid-page). */}
         <FriendsPicker friends={friends} />
       </div>
-      {!user.onboarded && <NamePrompt userId={user.id} initial={user.displayName === "משתמש חדש" ? "" : user.displayName} />}
+      {!user.onboarded && <NamePrompt userId={user.id} initial={user.displayName === "משתמש חדש" ? "" : user.displayName} newCellarId={askCurrency ? user.cellarId : undefined} />}
     </header>
   );
+}
+
+/** No bottle yet, drunk ones included, and nobody picked a currency. */
+async function isEmptyCellar(cellarId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const [{ count }, { data: cellar }] = await Promise.all([
+    supabase.from("bottles").select("id", { count: "exact", head: true }).eq("cellar_id", cellarId),
+    supabase.from("cellars").select("currency").eq("id", cellarId).maybeSingle(),
+  ]);
+  return count === 0 && cellar?.currency === null;
 }
 
 /** `?fridge=<id>` opens on that fridge (after one is set up or edited). */
@@ -141,7 +155,9 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
       {ai}
       {empty && countAndAdd}
 
-      <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
+      <CurrencyProvider symbol={user.currency}>
+        <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
+      </CurrencyProvider>
       {user.canEdit && <LabelThumbBackfill cellarId={user.cellarId} />}
     </section>
   );

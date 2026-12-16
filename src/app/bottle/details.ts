@@ -1,3 +1,4 @@
+import { SHEKEL, money, type CurrencySymbol } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/database.types";
 import { he, type Dictionary } from "@/i18n/he";
@@ -69,12 +70,12 @@ export const WINE_TYPES: { value: WineType; label: string; other?: true }[] = [
 export const inputClass = "rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base";
 
 /** Price as in the old app: "₪110 (₪90)" for a deal, "₪250 · מתנה" for a gift. */
-export function formatPrice(d: Pick<BottleDetails, "paid" | "regular" | "isGift">, t: Dictionary = he): string {
-  const nis = (n: number) => `₪${n.toLocaleString("he-IL", { maximumFractionDigits: 1 })}`;
-  if (d.isGift) return d.regular ? `${nis(d.regular)} · ${t.bottle.gift}` : t.bottle.gift;
-  if (d.regular && d.paid !== null && d.paid !== d.regular) return `${nis(d.regular)} (${nis(d.paid)})`;
-  if (d.paid !== null) return nis(d.paid);
-  if (d.regular) return nis(d.regular);
+export function formatPrice(d: Pick<BottleDetails, "paid" | "regular" | "isGift">, t: Dictionary = he, symbol: CurrencySymbol = SHEKEL): string {
+  const price = (n: number) => money(n, symbol, 1);
+  if (d.isGift) return d.regular ? `${price(d.regular)} · ${t.bottle.gift}` : t.bottle.gift;
+  if (d.regular && d.paid !== null && d.paid !== d.regular) return `${price(d.regular)} (${price(d.paid)})`;
+  if (d.paid !== null) return price(d.paid);
+  if (d.regular) return price(d.regular);
   return "—";
 }
 

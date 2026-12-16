@@ -1,3 +1,4 @@
+import { CurrencyProvider } from "@/components/currency";
 import { pageTitle } from "@/i18n/metadata";
 import Link from "@/components/link";
 import { NotFoundView } from "@/components/not-found-view";
@@ -8,7 +9,7 @@ import { CellarView } from "@/app/cellar-view";
 import { FriendsPicker } from "@/components/friends-picker";
 import { getLocale, getT } from "@/i18n/server";
 import { drinkNow } from "@/lib/bottle-list";
-import { getFriendList } from "@/lib/friend-list";
+import { getCellarCurrency, getFriendList } from "@/lib/friend-list";
 import { getCellarBottles, getFridges, getLooseBottles } from "@/lib/fridges";
 import { FriendViews } from "./friend-views";
 
@@ -37,7 +38,7 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
   const friend = friends.find((f) => f.id === id);
   if (!friend) return <NotFoundView />;
 
-  const [fridges, loose, all] = await Promise.all([getFridges(id), getLooseBottles(id), getCellarBottles(id, undefined, locale)]);
+  const [fridges, loose, all, currency] = await Promise.all([getFridges(id), getLooseBottles(id), getCellarBottles(id, undefined, locale), getCellarCurrency(id)]);
   const stored = fridges.flatMap((f) => f.shelves.flatMap((s) => s.zones.flatMap((z) => z.bottles))).length;
 
   return (
@@ -65,10 +66,12 @@ async function FriendCellar({ params }: { params: PageProps<"/friends/[id]">["pa
       {fridges.length === 0 ? (
         <p className="text-muted">{t.friends.noFridge}</p>
       ) : (
-        <FriendViews
-          fridge={<CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={false} />}
-          list={<BottleList bottles={all} />}
-        />
+        <CurrencyProvider symbol={currency}>
+          <FriendViews
+            fridge={<CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={false} />}
+            list={<BottleList bottles={all} />}
+          />
+        </CurrencyProvider>
       )}
     </>
   );

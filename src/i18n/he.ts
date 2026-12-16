@@ -18,6 +18,8 @@ export const he = {
     myName: "השם",
     look: "מראה",
     language: "שפה",
+    currency: "מטבע",
+    currencyHint: "למחירים במרתף הזה, ושינוי שלו לא ממיר מחירים שכבר נשמרו",
     myData: "הנתונים",
     terms: "תנאי שימוש",
     privacy: "מדיניות הפרטיות",
