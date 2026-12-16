@@ -79,6 +79,9 @@ test.describe("the English address", () => {
     await expect(page.getByLabel("How many bottles?")).toHaveCount(0);
     await expect(page.getByLabel("Model (optional)")).toBeVisible();
     await expectNoSidewaysScroll(page);
+    // A sentence runs on here, it does not break after each comma as in Hebrew.
+    await page.goto(`${EN}/install`);
+    await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline");
     await page.goto(`${EN}/privacy`);
     await expect(page.getByRole("heading", { name: "If you live in the EU or the UK" })).toBeVisible();
   });
@@ -121,6 +124,7 @@ test("the Hebrew address is unchanged: Hebrew by default, with the language pick
   await expect(page.getByRole("option", { name: "לנדרס" })).toHaveCount(1);
   await expect(page.getByRole("option", { name: "Liebherr" })).toHaveCount(0);
   await page.goto("/privacy");
+  await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline-block");
   await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
   await page.goto("/bottles/new");
   await expect(page.getByText("כמה עלה בקבוק (₪, לא חובה)")).toBeVisible();
@@ -128,4 +132,29 @@ test("the Hebrew address is unchanged: Hebrew by default, with the language pick
   await expect(page.getByRole("textbox").first()).toBeVisible();
   await expect(page.getByRole("group", { name: "מטבע" })).toHaveCount(0);
   expect((await (await request.get("/manifest.webmanifest")).json()).lang).toBe("he");
+});
+
+test("connecting an AI through the English address is approved there, and the Hebrew address works as before", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const he = await (await request.get("/.well-known/oauth-protected-resource")).json();
+  expect(he.authorization_servers[0]).toContain("/auth/v1");
+  const resource = await (await request.get(`${EN}/.well-known/oauth-protected-resource`)).json();
+  expect(resource).toMatchObject({ resource: `${EN}/api/mcp`, authorization_servers: [EN], resource_name: "Wine Cellar" });
+  const server = await (await request.get(`${EN}/.well-known/oauth-authorization-server`)).json();
+  expect(server.issuer).toBe(EN);
+
+  // An AI registers itself, then sends the person to approve.
+  const callback = "http://localhost:3999/callback";
+  const client = await (await request.post(server.registration_endpoint, {
+    data: { client_name: "Test AI", redirect_uris: [callback], token_endpoint_auth_method: "none", grant_types: ["authorization_code"], response_types: ["code"] },
+  })).json();
+  const query = new URLSearchParams({
+    client_id: client.client_id, redirect_uri: callback, response_type: "code", state: "s1", scope: "email",
+    code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", code_challenge_method: "S256",
+  });
+  await page.goto(`${EN}/dev-login?as=friend`);
+  await page.goto(`${server.authorization_endpoint}?${query}`);
+  await expect(page).toHaveURL(new RegExp(`^${EN}/oauth/consent\\?authorization_id=`));
+  await expect(page.getByRole("heading", { name: /Test AI/ })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
