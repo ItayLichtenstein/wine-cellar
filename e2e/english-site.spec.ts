@@ -75,9 +75,10 @@ test.describe("the English address", () => {
     await expect(page.getByText("Model UWTes 1672")).toBeVisible();
     await page.getByLabel("How many bottles?").selectOption({ label: "Another model" });
     await expect(page.getByLabel("Model (optional)")).toHaveValue("");
-    await brand.selectOption("EuroCave");
-    await expect(page.getByLabel("How many bottles?")).toHaveCount(0);
     await expect(page.getByLabel("Model (optional)")).toBeVisible();
+    await brand.selectOption("EuroCave");
+    await page.getByLabel("How many bottles?").selectOption("141");
+    await expect(page.getByText("Model La Première M")).toBeVisible();
     await expectNoSidewaysScroll(page);
     // A sentence runs on here, it does not break after each comma as in Hebrew.
     await page.goto(`${EN}/install`);
