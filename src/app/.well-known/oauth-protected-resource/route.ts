@@ -1,3 +1,4 @@
+import { isEnglishHost } from "@/lib/site";
 import { supabaseUrl } from "@/lib/supabase/env";
 
 /**
@@ -7,11 +8,14 @@ import { supabaseUrl } from "@/lib/supabase/env";
  * with a token.
  */
 export function GET(request: Request) {
-  const origin = new URL(request.url).origin;
+  const host = request.headers.get("host");
+  const english = isEnglishHost(host);
+  const url = new URL(request.url);
+  const origin = english ? `${url.protocol}//${host}` : url.origin;
   return Response.json({
     resource: `${origin}/api/mcp`,
-    authorization_servers: [`${supabaseUrl}/auth/v1`],
+    authorization_servers: [english ? origin : `${supabaseUrl}/auth/v1`],
     bearer_methods_supported: ["header"],
-    resource_name: "מרתף יין",
+    resource_name: english ? "Wine Cellar" : "מרתף יין",
   });
 }
