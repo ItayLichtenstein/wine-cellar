@@ -45,7 +45,10 @@ export function ScoreInput({ value, onChange, label }: { value: string; onChange
         dir="ltr"
         value={n ?? 3}
         onChange={(e) => set(Number(e.target.value))}
+        // A tap exactly on the faded 3 changes nothing, so no change event comes.
+        onPointerUp={(e) => n === null && set(Number(e.currentTarget.value))}
         aria-label={name}
+        aria-valuetext={n === null ? t.score.none : undefined}
         className={`w-full accent-accent ${n === null ? "opacity-50" : ""}`}
       />
       <div className="flex justify-between text-xs text-muted" dir="ltr" aria-hidden="true">
