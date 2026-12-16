@@ -7,6 +7,11 @@
 // and syncThemeColor (src/lib/theme-color.ts).
 (function () {
   var root = document.documentElement;
+  // The page's shell is drawn as Hebrew; on the English address (src/lib/site.ts) it starts as English.
+  if (["wine-cellar-app-en.vercel.app", "en.localhost"].indexOf(location.hostname) !== -1) {
+    root.lang = "en";
+    root.dir = "ltr";
+  }
   var t = null;
   try {
     t = localStorage.getItem("theme");

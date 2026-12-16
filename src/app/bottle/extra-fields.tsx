@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BODIES, type Body, type CriticScore, type Kosher, type Shape, type WineExtra, type WindowSource } from "@/lib/wine-extra";
-import { useT } from "@/i18n/provider";
+import { useEnglishSite, useT } from "@/i18n/provider";
 import { inputClass } from "./details";
 
 /**
@@ -12,6 +12,7 @@ import { inputClass } from "./details";
  */
 export function ExtraFields({ value, onChange }: { value: WineExtra; onChange: (v: WineExtra) => void }) {
   const t = useT();
+  const englishSite = useEnglishSite();
   const hasData = value.grape || value.country || value.critics.length > 0 || value.link || value.alcohol || value.body;
   const [open, setOpen] = useState(Boolean(hasData));
   const set = <K extends keyof WineExtra>(key: K, v: WineExtra[K]) => onChange({ ...value, [key]: v });
@@ -43,13 +44,15 @@ export function ExtraFields({ value, onChange }: { value: WineExtra; onChange: (
         <Field label={t.extra.alcohol}>
           <input value={value.alcohol} onChange={(e) => set("alcohol", e.target.value)} inputMode="decimal" maxLength={4} className={inputClass} />
         </Field>
-        <Field label={t.extra.kosher}>
-          <select value={value.kosher} onChange={(e) => set("kosher", e.target.value as Kosher)} className={inputClass}>
-            <option value="unknown">{t.extra.unknown}</option>
-            <option value="yes">{t.extra.kosherYes}</option>
-            <option value="no">{t.extra.kosherNo}</option>
-          </select>
-        </Field>
+        {!englishSite && (
+          <Field label={t.extra.kosher}>
+            <select value={value.kosher} onChange={(e) => set("kosher", e.target.value as Kosher)} className={inputClass}>
+              <option value="unknown">{t.extra.unknown}</option>
+              <option value="yes">{t.extra.kosherYes}</option>
+              <option value="no">{t.extra.kosherNo}</option>
+            </select>
+          </Field>
+        )}
         <Field label={t.extra.shape}>
           <select value={value.shape} onChange={(e) => set("shape", e.target.value as Shape)} className={inputClass}>
             <option value="standard">{t.extra.standard}</option>

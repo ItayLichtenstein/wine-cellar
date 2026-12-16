@@ -3,6 +3,7 @@
 import { ErrorScreen } from "@/components/error-screen";
 import { I18nProvider } from "@/i18n/provider";
 import { dirOf, type Locale } from "@/i18n/locales";
+import { isEnglishHost } from "@/lib/site";
 import "./globals.css";
 
 const reload = () => location.reload();
@@ -13,7 +14,8 @@ const reload = () => location.reload();
  * replaces the layout, so it brings its own <html>, styles and language.
  */
 export default function GlobalError({ error }: { error: unknown }) {
-  const locale: Locale = /(?:^|; )lang=en(?:;|$)/.test(typeof document === "undefined" ? "" : document.cookie) ? "en" : "he";
+  const inBrowser = typeof document !== "undefined";
+  const locale: Locale = inBrowser && (isEnglishHost(location.host) || /(?:^|; )lang=en(?:;|$)/.test(document.cookie)) ? "en" : "he";
   return (
     <html lang={locale} dir={dirOf(locale)} suppressHydrationWarning className="h-full antialiased">
       <head>

@@ -6,7 +6,7 @@ import { BackLink } from "@/components/back-link";
 import { ThemePicker } from "@/components/more-sheet";
 import { FeedbackButton } from "@/components/feedback-sheet";
 import { LanguagePicker } from "@/i18n/language-picker";
-import { getT } from "@/i18n/server";
+import { getEnglishSite, getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteAccount } from "./delete-account";
@@ -34,7 +34,7 @@ export default async function SettingsPage() {
 
 async function Settings() {
   const supabase = await createClient();
-  const [user, t, { data: isAdmin }] = await Promise.all([getCurrentUser(), getT(), supabase.rpc("is_app_admin")]);
+  const [user, t, englishSite, { data: isAdmin }] = await Promise.all([getCurrentUser(), getT(), getEnglishSite(), supabase.rpc("is_app_admin")]);
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -45,10 +45,13 @@ async function Settings() {
         <h2 className="text-lg font-semibold">{t.settings.look}</h2>
         <ThemePicker heading={false} />
       </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t.settings.language}</h2>
-        <LanguagePicker />
-      </section>
+      {/* The English address has one language. */}
+      {!englishSite && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">{t.settings.language}</h2>
+          <LanguagePicker />
+        </section>
+      )}
       <section className="flex flex-col items-start gap-2">
         <h2 className="text-lg font-semibold">{t.settings.myData}</h2>
         <ExportButton cellarId={user.cellarId} />
