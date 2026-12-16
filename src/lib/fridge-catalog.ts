@@ -17,6 +17,12 @@ export type ModelSpec = {
   shelves: number;
   /** A bottom area where bottles are stacked (fixed bottom shelf / storage space). */
   bottom?: boolean;
+  /**
+   * Bottles on each shelf from top to bottom, when they are known: published, or
+   * counted on the maker's product photo. Replaces the even split. With `bottom`,
+   * the last number is the pile at the bottom.
+   */
+  perShelf?: number[];
   /** Bottles standing upright (open bottles / label display), as published. */
   standing?: number;
   /** Product page the facts come from. */
@@ -42,9 +48,15 @@ const BOTTOM_SHARE = 0.15;
  * - A shelf of 5+ bottles has two staggered rows: back n, front n−1
  *   (bottles lie head to tail, so the front row has one less).
  * - Standing bottles get their own row at the bottom.
+ * - A model with `perShelf` uses those numbers instead of an even split.
  * The total always equals the published capacity.
  */
 export function estimateShelves(spec: ModelSpec): Shelf[] {
+  if (spec.perShelf) {
+    const lyingShelves = spec.bottom ? spec.perShelf.slice(0, -1) : spec.perShelf;
+    return [...lyingShelves.map(lyingShelf), ...(spec.bottom ? [pile(spec.perShelf.at(-1)!)] : [])];
+  }
+
   const lying = spec.capacity - (spec.standing ?? 0);
   let perShelf: number;
   let bottom = 0;
@@ -65,15 +77,7 @@ export function estimateShelves(spec: ModelSpec): Shelf[] {
     return lyingShelf(n);
   });
 
-  if (bottom > 0) {
-    // A pile: the upper layer rests in the grooves of the lower one.
-    shelves.push({
-      zones: [
-        { kind: "stack", capacity: Math.floor(bottom / 2), label: "שכבה עליונה" },
-        { kind: "stack", capacity: Math.ceil(bottom / 2), label: "שכבה תחתונה" },
-      ].filter((z) => z.capacity > 0) as Shelf["zones"],
-    });
-  }
+  if (bottom > 0) shelves.push(pile(bottom));
   if (spec.standing) {
     shelves.push({ zones: [{ kind: "row", capacity: spec.standing, label: "בקבוקים עומדים" }] });
   }
@@ -86,6 +90,16 @@ export function capacityGroups(brand: string, catalog = CATALOG): { capacity: nu
   const groups = new Map<number, ModelSpec[]>();
   for (const m of models) groups.set(m.capacity, [...(groups.get(m.capacity) ?? []), m]);
   return [...groups].sort(([a], [b]) => a - b).map(([capacity, models]) => ({ capacity, models }));
+}
+
+/** A pile: the upper layer rests in the grooves of the lower one. */
+function pile(n: number): Shelf {
+  return {
+    zones: [
+      { kind: "stack", capacity: Math.floor(n / 2), label: "שכבה עליונה" },
+      { kind: "stack", capacity: Math.ceil(n / 2), label: "שכבה תחתונה" },
+    ].filter((z) => z.capacity > 0) as Shelf["zones"],
+  };
 }
 
 function lyingShelf(n: number): Shelf {

@@ -50,6 +50,14 @@ describe("estimateShelves", () => {
     expect(shelves.map((s) => s.zones.reduce((n, z) => n + z.capacity, 0))).toEqual([5, 5, 6, 6, 6, 6]);
   });
 
+  it("known numbers per shelf are used as they are, and the last one is the pile", () => {
+    const shelves = estimateShelves(spec({ capacity: 46, shelves: 5, bottom: true, perShelf: [8, 8, 8, 8, 8, 6] }));
+    expect(shelves.map((s) => s.zones.map((z) => z.capacity))).toEqual([[4, 4], [4, 4], [4, 4], [4, 4], [4, 4], [3, 3]]);
+    expect(shelves[5].zones[0].kind).toBe("stack");
+    const noPile = estimateShelves(spec({ capacity: 11, shelves: 3, perShelf: [3, 4, 4] }));
+    expect(noPile.map((s) => s.zones)).toMatchObject([[{ kind: "row", capacity: 3 }], [{ capacity: 4 }], [{ capacity: 4 }]]);
+  });
+
   it("small shelves stay a single row; standing bottles get their own row", () => {
     const shelves = estimateShelves(spec({ capacity: 12, shelves: 4, standing: 4 }));
     expect(shelves[0].zones).toEqual([{ kind: "row", capacity: 2, label: "שורה" }]);
@@ -73,13 +81,16 @@ describe("capacityGroups", () => {
 });
 
 describe("the catalog abroad", () => {
+  it("draws a fridge for every brand: none is a name alone", () => {
+    for (const b of CATALOG_ABROAD) expect(b.models.length, b.brand).toBeGreaterThan(0);
+  });
   it("has no Hebrew, and its brands are in alphabetical order", () => {
     expect(JSON.stringify(CATALOG_ABROAD)).not.toMatch(/[֐-׿]/);
     const names = CATALOG_ABROAD.map((b) => b.brand);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
   });
   it("capacityGroups reads the catalog it is given", () => {
-    expect(capacityGroups("EdgeStar", CATALOG_ABROAD).map((g) => [g.capacity, g.models.length])).toEqual([[18, 1], [46, 2]]);
+    expect(capacityGroups("EdgeStar", CATALOG_ABROAD).map((g) => [g.capacity, g.models.length])).toEqual([[18, 1], [46, 2], [141, 1]]);
     expect(capacityGroups("EdgeStar")).toEqual([]);
   });
 });
