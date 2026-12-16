@@ -24,7 +24,7 @@ export function I18nProvider({ locale, englishSite = false, children }: { locale
     <LocaleContext value={locale}>
       <EnglishSiteContext value={englishSite}>
         {/* display: contents – no box of its own, the page layout is unchanged. */}
-        <div lang={locale} dir={dirOf(locale)} className="contents">
+        <div lang={locale} dir={dirOf(locale)} data-site={englishSite ? "en" : undefined} className="contents">
           {children}
         </div>
       </EnglishSiteContext>

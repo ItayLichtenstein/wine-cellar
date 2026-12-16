@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useT } from "@/i18n/provider";
+import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { intlTag } from "@/i18n/locales";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -34,7 +34,8 @@ export function AiChanges({ changes }: { changes: AiChange[] }) {
   const a = useT().ai;
   const date = new Intl.DateTimeFormat(intlTag(useLocale()), {
     day: "numeric",
-    month: "numeric",
+    // "16/12" reads as month 16 in the US.
+    month: useEnglishSite() ? "short" : "numeric",
   });
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);

@@ -79,6 +79,9 @@ test.describe("the English address", () => {
     await expect(page.getByLabel("How many bottles?")).toHaveCount(0);
     await expect(page.getByLabel("Model (optional)")).toBeVisible();
     await expectNoSidewaysScroll(page);
+    // A sentence runs on here, it does not break after each comma as in Hebrew.
+    await page.goto(`${EN}/install`);
+    await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline");
     await page.goto(`${EN}/privacy`);
     await expect(page.getByRole("heading", { name: "If you live in the EU or the UK" })).toBeVisible();
   });
@@ -121,6 +124,7 @@ test("the Hebrew address is unchanged: Hebrew by default, with the language pick
   await expect(page.getByRole("option", { name: "לנדרס" })).toHaveCount(1);
   await expect(page.getByRole("option", { name: "Liebherr" })).toHaveCount(0);
   await page.goto("/privacy");
+  await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline-block");
   await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
   await page.goto("/bottles/new");
   await expect(page.getByText("כמה עלה בקבוק (₪, לא חובה)")).toBeVisible();

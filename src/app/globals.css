@@ -195,6 +195,15 @@ h1.text-center::after {
 p, li {
   text-wrap: pretty;
 }
+/* On the English address (ADR 0021) a sentence runs on like any English text,
+   instead of breaking after each meaning unit; centred text is balanced. */
+[data-site="en"] p > span[class="inline-block"] {
+  display: inline;
+}
+[data-site="en"] .text-center p,
+[data-site="en"] p.text-center {
+  text-wrap: balance;
+}
 
 /* In Hebrew an empty field shows its placeholder right-aligned. Fields with
    dir="auto" (names: Hebrew or Latin) or dir="ltr" (links) would otherwise
