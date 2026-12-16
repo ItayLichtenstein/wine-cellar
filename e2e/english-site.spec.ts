@@ -85,6 +85,9 @@ test.describe("the English address", () => {
     await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline");
     await page.goto(`${EN}/privacy`);
     await expect(page.getByRole("heading", { name: "If you live in the EU or the UK" })).toBeVisible();
+    for (const text of [/legitimate interest/, /How long:/, /Your rights:/, /Complaints:/, /Frankfurt, Germany/]) {
+      await expect(page.getByText(text).first()).toBeVisible();
+    }
   });
 
   test("a cellar from the Hebrew site keeps its shekels here", async ({ page }) => {
