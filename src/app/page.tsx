@@ -136,14 +136,12 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
         <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
       )}
 
-      {/* An empty cellar: the cards that help start it, then the empty fridge with its
-          button (user, 16 Dec 2026). With bottles the fridge is what people came for, so
-          the AI comes after it, unless suggestions wait for an answer. */}
-      {(empty || drafts > 0) && ai}
+      {/* The AI comes before the fridge, so people see what they can ask it
+          (user, 16 Dec 2026: below the fridge nobody noticed it). */}
+      {ai}
       {empty && countAndAdd}
 
       <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
-      {!empty && drafts === 0 && ai}
       {user.canEdit && <LabelThumbBackfill cellarId={user.cellarId} />}
     </section>
   );
