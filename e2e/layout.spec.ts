@@ -23,6 +23,20 @@ test("a brand-new user's first screens fit the phone", async ({ page }) => {
   await expectNoSidewaysScroll(page);
 });
 
+test("a new user first picks how to start, and the tour is one of the ways", async ({ page }) => {
+  await signIn(page, "en", "new");
+  await page.context().clearCookies({ name: "guide-seen" });
+  await page.goto("/");
+  await expect(page).toHaveURL(/guide\?first=1/);
+  await expect(page.getByRole("link", { name: /Set up the fridge/ })).toHaveAttribute("href", "/fridges/new");
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: /A short tour first/ }).click();
+  await expect(page.getByRole("tablist")).toBeVisible();
+  // Seen once: the home page no longer sends them here.
+  await page.goto("/");
+  await expect(page).toHaveURL(/localhost:3000\/$/);
+});
+
 // An iPhone gives the page its safe areas (the rounded corners, the home bar)
 // only with viewport-fit=cover: without it the bottom bar was cut at its corners.
 test("the page asks for the iPhone's safe areas, and the bottom bar keeps out of them", async ({ page }) => {
