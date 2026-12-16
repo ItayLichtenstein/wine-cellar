@@ -10,9 +10,12 @@ export const generateMetadata = pageTitle((t) => t.titles.privacy);
 // collecting data (section 11, as amended in 2025): purpose, that giving it is
 // voluntary and what happens if not, who receives it, the right to see and
 // correct it, and who runs the site (by project name, no private names).
+// On the English address it also carries what GDPR and UK GDPR ask for (article 13,
+// and the UK complaints rule of June 2026). The gaps no text can close: ADR 0021, update 5.
 // Keep this page in sync with docs/product-spec.md ("עמוד פרטיות").
 export default async function PrivacyPage() {
   const p = (await getT()).privacy;
+  const abroad = await getEnglishSite();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10 leading-relaxed">
       <header className="flex flex-col gap-2">
@@ -45,7 +48,7 @@ export default async function PrivacyPage() {
       </Section>
 
       <Section title={p.whereTitle}>
-        <p>{p.where}</p>
+        <p>{abroad ? p.abroadWhere : p.where}</p>
       </Section>
 
       <Section title={p.cookiesTitle}>
@@ -55,7 +58,7 @@ export default async function PrivacyPage() {
         <List items={p.control} />
       </Section>
 
-      {(await getEnglishSite()) && (
+      {abroad && (
         <Section title={p.abroadTitle}>
           <List items={p.abroad} />
         </Section>
