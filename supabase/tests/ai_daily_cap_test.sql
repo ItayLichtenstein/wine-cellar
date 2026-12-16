@@ -3,7 +3,8 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
+delete from public.ai_usage; -- a used local database; rolled back at the end
 
 create function pg_temp.login_as(p_user uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -25,6 +26,16 @@ select is((select count(*)::int from ai_usage), 0, 'a user cannot read the count
 select set_config('role', 'postgres', true);
 select is((select calls from ai_usage), 2, 'tool calls are counted');
 select is((select changes from ai_usage), 1, 'an AI change is counted, a change on the site is not');
+
+-- Through the API an AI client passes limit_oauth_clients first: it must let
+-- the count in, also without edit mode, and still refuse the rest.
+select pg_temp.login_as('d0000000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claims', '{"sub":"d0000000-0000-0000-0000-000000000001","client_id":"some-ai"}', true),
+       set_config('request.method', 'POST', true), set_config('request.path', '/rpc/count_ai_call', true);
+select lives_ok($$ select limit_oauth_clients() $$, 'an AI client may count its call');
+select set_config('request.path', '/rpc/admin_ai_usage_today', true);
+select throws_ok($$ select limit_oauth_clients() $$, '42501', null, 'an AI client still cannot call a function that is not listed');
+select set_config('role', 'postgres', true);
 
 -- A busy day: 4,999 so far.
 update ai_usage set changes = 4999;

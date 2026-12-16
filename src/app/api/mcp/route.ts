@@ -54,7 +54,13 @@ async function handle(request: Request): Promise<Response> {
   // answer is sent, so the AI never waits for it.
   if (request.method === "POST") {
     const calls = await request.clone().json().then(countToolCalls, () => 0);
-    if (calls) after(async () => { for (let i = 0; i < calls; i++) await db.rpc("count_ai_call"); });
+    if (calls)
+      after(async () => {
+        for (let i = 0; i < calls; i++) {
+          const { error: countError } = await db.rpc("count_ai_call");
+          if (countError) console.error("count_ai_call failed", countError.code);
+        }
+      });
   }
 
   const server = buildMcpServer({ db, cellarId, siteUrl: origin, canEdit: grant !== null });
