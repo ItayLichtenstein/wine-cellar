@@ -417,6 +417,13 @@ export const en: Dictionary = {
       phone: ["Like an app", "Add it to your home screen, with instructions for iPhone and Android in \"More\" → \"Install as an app\""],
       chat: ["Report a problem", "Something broken or unclear? Write to us in \"More\" → \"Report a problem\""],
     } as Record<string, [string, string]>,
+    ways: {
+      text: "See what's in your wine fridge, where each bottle is, and when to open it. How would you like to start?",
+      fridge: ["Set up the fridge", "Choose how many shelves and how the bottles lie"],
+      ai: ["Let your AI do it", "Take a photo of the fridge, and it sets it up and fills it"],
+      tour: ["A short tour first", "Practice on a sample fridge"],
+      look: "Just look around the app",
+    } as { text: string; fridge: [string, string]; ai: [string, string]; tour: [string, string]; look: string },
     goOn: "From here you can go straight to",
     setupFridge: "Set up a fridge",
     addBottle: "Add a bottle",
