@@ -718,6 +718,7 @@ export const he = {
     pickModel: "בחרו דגם",
     modelIs: (m: string) => `דגם ${m}`,
     brandName: "שם היצרן",
+    otherModel: "דגם אחר",
     modelOptional: "דגם (לא חובה)",
     perMaker: (capacity: number, shelves: number, bottom: boolean) => `לפי היצרן יש ${capacity} בקבוקים ו־${shelves} מדפים${bottom ? ", ועוד אזור תחתון" : ""}`,
     estimate: ["את החלוקה למדפים אנחנו רק מעריכים,", "אז כדאי לבדוק מול המקרר ולתקן"],
@@ -874,6 +875,8 @@ export const he = {
       "אפשר לייצא את כל הנתונים לקובץ מתוך ההגדרות",
       "אפשר למחוק את החשבון מתוך ההגדרות. המחיקה מוחקת את הפרטים שלכם; נתוני מרתף משותף נשארים אצל השותפים האחרים",
     ],
+    abroadTitle: "",
+    abroad: [] as string[], // shown only on the English address
     contactTitle: "יצירת קשר",
     operatorTitle: "מי מפעיל את האתר",
     operator: "מרתף יין מופעל כפרויקט אישי ולא מסחרי, והוא האחראי על המידע. אפשר לפנות אליו בכל עניין במייל שלמטה",

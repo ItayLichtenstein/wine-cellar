@@ -225,14 +225,14 @@ export const DRAFT_FORMAT = `[
 export type CellarLine = { title: string; year: number | null; count: number; state: string; where: string };
 
 /** "Copy for AI": the cellar plus clear instructions, for any AI without MCP. */
-export function buildPrompt(task: "add" | "drink", cellar: CellarLine[], extra: string, layout = ""): string {
+export function buildPrompt(task: "add" | "drink", cellar: CellarLine[], extra: string, layout = "", language = "Hebrew"): string {
   const list = cellar.map((c) => `- ${c.title} ${c.year ?? "NV"} ×${c.count} (${c.state}; ${c.where})`).join("\n");
   if (task === "drink") {
     return [
       "You are helping me choose a wine from my home cellar.",
       extra ? `The occasion: ${extra}` : "Suggest what to open tonight.",
       "Weigh how ready each wine is to drink (prefer ones at or past their peak), the occasion, and style.",
-      "Suggest 3 bottles from the list only, with one short reason each. Answer in Hebrew.",
+      `Suggest 3 bottles from the list only, with one short reason each. Answer in ${language}.`,
       "",
       "My cellar:",
       list || "(empty)",

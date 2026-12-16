@@ -60,6 +60,29 @@ test.describe("the English address", () => {
     expect(await page.locator("body").innerText()).not.toContain("₪");
   });
 
+  test("the fridge form lists brands sold abroad, and a model that is not listed can be typed", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto(`${EN}/dev-login?as=new`);
+    await page.goto(`${EN}/fridges/new`);
+    const brand = page.getByLabel("Brand (optional)");
+    // Chosen before the page is running, the choice is not noticed: choose again.
+    await expect(async () => {
+      await brand.selectOption("");
+      await brand.selectOption("Liebherr");
+      await expect(page.getByLabel("How many bottles?")).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await page.getByLabel("How many bottles?").selectOption("34");
+    await expect(page.getByText("Model UWTes 1672")).toBeVisible();
+    await page.getByLabel("How many bottles?").selectOption({ label: "Another model" });
+    await expect(page.getByLabel("Model (optional)")).toHaveValue("");
+    await brand.selectOption("EuroCave");
+    await expect(page.getByLabel("How many bottles?")).toHaveCount(0);
+    await expect(page.getByLabel("Model (optional)")).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await page.goto(`${EN}/privacy`);
+    await expect(page.getByRole("heading", { name: "If you live in the EU or the UK" })).toBeVisible();
+  });
+
   test("a cellar from the Hebrew site keeps its shekels here", async ({ page }) => {
     await page.goto(`${EN}/dev-login?as=friend`);
     await page.goto(`${EN}/bottles/new`);
@@ -93,6 +116,12 @@ test("the Hebrew address is unchanged: Hebrew by default, with the language pick
   await expect(page.getByRole("radio", { name: "English" })).toBeVisible();
   // Shekels only: no choice of currency, not here and not for a new user.
   await expect(page.getByRole("group", { name: "מטבע" })).toHaveCount(0);
+  // The Israeli brands only, and nothing new in the privacy policy.
+  await page.goto("/fridges/new");
+  await expect(page.getByRole("option", { name: "לנדרס" })).toHaveCount(1);
+  await expect(page.getByRole("option", { name: "Liebherr" })).toHaveCount(0);
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
   await page.goto("/bottles/new");
   await expect(page.getByText("כמה עלה בקבוק (₪, לא חובה)")).toBeVisible();
   await page.goto("/dev-login?as=new");

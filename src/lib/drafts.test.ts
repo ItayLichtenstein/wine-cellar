@@ -110,3 +110,10 @@ describe("more details in a bottle draft", () => {
     expect(bad.ok && [bad.draft.kosher, bad.draft.alcohol, bad.draft.peakFrom]).toEqual([undefined, undefined, undefined]);
   });
 });
+
+describe("the answer's language", () => {
+  it("is Hebrew unless the English address asks for English", () => {
+    expect(buildPrompt("drink", [], "")).toContain("Answer in Hebrew.");
+    expect(buildPrompt("drink", [], "", "", "English")).toContain("Answer in English.");
+  });
+});

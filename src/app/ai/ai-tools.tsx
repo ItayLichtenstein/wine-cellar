@@ -3,7 +3,7 @@
 import { useCurrency } from "@/components/currency";
 import { inCurrency, withSign } from "@/lib/currency";
 import { countryName, grapeNames } from "@/lib/wine-names";
-import { useLocale, useT } from "@/i18n/provider";
+import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -31,6 +31,7 @@ const field = "rounded-lg border border-muted/80 bg-surface px-3 py-2 text-base"
 export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]; cellarId: string; layout: string }) {
   const router = useRouter();
   const locale = useLocale();
+  const englishSite = useEnglishSite();
   const a = useT().ai;
   const symbol = useCurrency();
   const [task, setTask] = useState<"add" | "drink">("add");
@@ -45,7 +46,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(inCurrency(buildPrompt(task, cellar, extra.trim(), layout), symbol));
+      await navigator.clipboard.writeText(inCurrency(buildPrompt(task, cellar, extra.trim(), layout, englishSite ? "English" : "Hebrew"), symbol));
       setCopied(true);
     } catch {
       setCopied(false);

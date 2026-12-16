@@ -1,7 +1,7 @@
 import { MeaningUnits } from "@/components/meaning-units";
 import Link from "@/components/link";
 import { pageTitle } from "@/i18n/metadata";
-import { getT } from "@/i18n/server";
+import { getEnglishSite, getT } from "@/i18n/server";
 
 export const generateMetadata = pageTitle((t) => t.titles.privacy);
 
@@ -54,6 +54,12 @@ export default async function PrivacyPage() {
       <Section title={p.controlTitle}>
         <List items={p.control} />
       </Section>
+
+      {(await getEnglishSite()) && (
+        <Section title={p.abroadTitle}>
+          <List items={p.abroad} />
+        </Section>
+      )}
 
       <Section title={p.operatorTitle}>
         <p>{p.operator}</p>
