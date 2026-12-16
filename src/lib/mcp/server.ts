@@ -5,8 +5,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { BODIES } from "../wine-extra";
 import { buildRows, drinkNow, EMPTY_FILTERS } from "../bottle-list";
-import { DRAFT_FORMAT, DRAFT_TYPES, parseActionDraft, parseBottleDraft } from "../drafts";
-import { bottlePlaces, describeFridges, findBottle, guessYear, pickFridge, resolvePlaces } from "../draft-places";
+import { DRAFT_FORMAT, DRAFT_TYPES, isOutside, OUTSIDE, parseActionDraft, parseBottleDraft } from "../drafts";
+import { bottlePlaces, describeFridges, findBottle, guessYear, pickFridge, resolvePlaces, resolveTarget } from "../draft-places";
 import { applyAdd, applyDrink, applyMove } from "../ai-apply";
 import { getCellarBottles, getFridges, getHistory, getLooseBottles, type Db } from "../fridges";
 import { tasteProfile } from "../stats";
@@ -402,7 +402,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
   // In edit mode they take effect at once; otherwise they become drafts.
   const placeSchema = z.object({
     fridge: z.string().optional().describe("Fridge name or number from fridge_layout; needed when there are several fridges"),
-    shelf: z.number().int().min(1),
+    shelf: z.number().int().min(0).describe("From the top, as in fridge_layout; 0 = outside the fridge"),
     zone: z.number().int().min(1).optional(),
     slot: z.number().int().min(1).optional(),
   });
@@ -411,7 +411,6 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     name: z.string().describe("Exactly as in search_cellar"),
     year: z.number().int().nullable().optional().describe("Vintage; null for NV. Omit it when unsure: if the cellar has this wine in one vintage only, that one is used"),
     at: placeSchema.optional().describe("Where the bottle is, as search_cellar shows it; needed when the same wine is in several places"),
-    outside: z.boolean().optional().describe("true = the bottle that search_cellar shows \"outside the fridge\", when the same wine is also inside it. Instead of at"),
   };
   const ONE_CALL = "Takes a list: several bottles go in one call.";
   const label = (o: { winery: string; name: string; year?: number | null }) => `${o.winery} – ${o.name} ${o.year ?? "NV"}`;
@@ -435,7 +434,8 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     const [fridges, loose] = await Promise.all([getFridges(cellarId, db, { thumbs: false }), getLooseBottles(cellarId, db)]);
     const bottle = findBottle(fridges, loose, r.action);
     if (!bottle) return `${name}: NOT done – ${notFound}.`;
-    const target = r.action.kind === "move" ? resolvePlaces(fridges, [r.action.to])[0] : null;
+    if (r.action.kind === "move" && isOutside(r.action.to) && loose.some((b) => b.id === bottle.id && b.status === "unplaced")) return `${name}: NOT moved – it is already outside the fridge.`;
+    const target = r.action.kind === "move" ? resolveTarget(fridges, r.action.to) : null;
     if (r.action.kind === "move" && !target) {
       const why = r.action.to.fridge && !pickFridge(fridges, r.action.to.fridge) ? `there is no fridge "${r.action.to.fridge}"` : "that place does not exist or is taken";
       return `${name}: NOT moved – ${why} (see fridge_layout).`;
@@ -521,7 +521,7 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
     "suggest_move",
     {
       title: "Move bottles",
-      description: `Moves bottles to other places in the fridge (fridge_layout shows the free slots). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} To swap bottles or whole rows, send every bottle once, with at (its place now) and to (its final place), all in one call: a place that another bottle in the list leaves counts as free, no free slot in between is needed. Without at, a bottle waiting outside the fridge is the one that goes in, also when the same wine is already inside.`,
+      description: `Moves bottles: to another place in the fridge (fridge_layout shows the free slots), into it from outside, or out of it (to shelf 0). At once or as drafts, by the user's setting; the reply says which. ${ONE_CALL} To swap bottles or whole rows, send every bottle once, with at (its place now) and to (its final place), all in one call: a place that another bottle in the list leaves counts as free, no free slot in between is needed. Without at, a bottle waiting outside the fridge is the one that goes in, also when the same wine is already inside.`,
       inputSchema: { bottles: z.array(z.object({ ...bottleRef, to: placeSchema.describe("The new place") })).min(1).max(30) },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -559,10 +559,17 @@ export function buildMcpServer({ db, cellarId, siteUrl, canEdit = false }: { db:
       for (const b of bottles) {
         const [fridges, loose] = await Promise.all([getFridges(cellarId, db, { thumbs: false }), getLooseBottles(cellarId, db)]);
         const year = b.year === undefined ? guessYear(await getCellarBottles(cellarId, db), b) : b.year;
-        const ref = { winery: b.winery, name: b.name, year, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null, outside: b.outside };
+        const ref = { winery: b.winery, name: b.name, year, at: b.at ? { fridge: b.at.fridge ?? "", shelf: b.at.shelf, zone: b.at.zone ?? 1, slot: b.at.slot ?? null } : null };
         const bottle = findBottle(fridges, loose, ref);
         if (!bottle) {
           lines.push(`${label({ ...b, year })}: NOT deleted – ${notFound}.`);
+          continue;
+        }
+        // One inside and one outside, and not said which: never a guess when deleting.
+        // (An app that cached the older tool list still says `outside`, which is dropped on the way here.)
+        const twin = b.at ? null : findBottle(fridges, loose, { ...ref, at: OUTSIDE });
+        if (twin && twin.id !== bottle.id) {
+          lines.push(`${label({ ...b, year })}: NOT deleted – there is one in the fridge and one outside it; say which with at (shelf 0 = outside).`);
           continue;
         }
         const { data: snapshot, error } = await db.rpc("ai_delete_bottle", { p_bottle_id: bottle.id });

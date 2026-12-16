@@ -140,7 +140,7 @@ export function registerMoreTools(
       .string()
       .optional()
       .describe("Fridge name or number from fridge_layout"),
-    shelf: z.number().int().min(1),
+    shelf: z.number().int().min(0).describe("0 = outside the fridge"),
     zone: z.number().int().min(1).optional(),
     slot: z.number().int().min(1).optional(),
   });
@@ -171,7 +171,6 @@ export function registerMoreTools(
                 .describe(
                   "Only for the price, note or link of one bottle: where it is",
                 ),
-              outside: z.boolean().optional().describe("The same for the one bottle outside the fridge: true instead of at"),
               new_winery: z
                 .string()
                 .min(1)
@@ -284,7 +283,7 @@ export function registerMoreTools(
           continue;
         }
         let bottleIds = all.map((b) => b.id);
-        if (w.at || w.outside) {
+        if (w.at) {
           const [fridges, loose] = await Promise.all([
             getFridges(cellarId, db, { thumbs: false }),
             getLooseBottles(cellarId, db),
@@ -293,10 +292,7 @@ export function registerMoreTools(
             winery: w.winery,
             name: w.name,
             year,
-            at: w.at
-              ? { fridge: w.at.fridge ?? "", shelf: w.at.shelf, zone: w.at.zone ?? 1, slot: w.at.slot ?? null }
-              : null,
-            outside: w.outside,
+            at: { fridge: w.at.fridge ?? "", shelf: w.at.shelf, zone: w.at.zone ?? 1, slot: w.at.slot ?? null },
           });
           if (!one) {
             lines.push(`${name}: NOT changed – no bottle of it at that place.`);

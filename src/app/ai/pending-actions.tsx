@@ -3,7 +3,7 @@
 import { useT } from "@/i18n/provider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { FoundBottle, ResolvedPlace } from "@/lib/draft-places";
+import type { FoundBottle, MoveTarget } from "@/lib/draft-places";
 import type { ActionDraft } from "@/lib/drafts";
 import { createClient } from "@/lib/supabase/client";
 import { formatScore } from "@/lib/wine-extra";
@@ -14,8 +14,8 @@ export type PendingAction = {
   action: ActionDraft;
   /** The bottle the AI means, found on the server; null = no such bottle. */
   bottle: FoundBottle | null;
-  /** For a move: the new place, if it exists and is free. */
-  target: ResolvedPlace | null;
+  /** For a move: the new place, if it exists and is free (no zone = outside the fridge). */
+  target: MoveTarget | null;
   targetText: string;
 };
 
@@ -60,7 +60,7 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
     } else if (p.target) {
       const { error } = await supabase.rpc("move_bottle", {
         p_bottle_id: p.bottle.id,
-        p_zone_id: p.target.zoneId,
+        p_zone_id: p.target.zoneId as string, // null = out of the fridge
         p_slot: p.target.slot ?? undefined,
       });
       ok = !error;
