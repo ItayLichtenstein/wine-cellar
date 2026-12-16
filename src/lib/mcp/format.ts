@@ -170,7 +170,7 @@ export function reportGaps(drafts: DraftGaps[], canFix = false): string[] {
  */
 export const PLACE_WORDS =
   "When you tell the user where a bottle is, say it as they see the fridge: the shelf, the zone's name in plain words (e.g. \"קדמי\" → the front row, " +
-  "\"שכבה עליונה\" → the upper layer) rather than \"zone 2\", and the slot counted from the right (slot 1 = rightmost).";
+  "\"שכבה עליונה\" → the upper layer) rather than \"zone 2\", and the slot counted from the right (slot 1 = rightmost). Shelf 0 is only for the tools: to the user it is \"outside the fridge\".";
 
 /** search_cellar shows a short line per vintage; the rest is one call away. */
 export const MORE_DETAILS =
