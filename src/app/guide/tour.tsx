@@ -33,7 +33,7 @@ type Step = { emoji: string; title: string; text: string; desk?: string; demo?: 
  * two each, and a small live demo to touch (the real fridge drawing).
  * Nothing in the demos is saved.
  */
-export function GuideTour() {
+export function GuideTour({ first = false }: { first?: boolean }) {
   const t = useT();
   const g = t.guide;
   const steps: Step[] = [
@@ -101,12 +101,17 @@ export function GuideTour() {
   ];
 
   const [i, setI] = useState(0);
+  const [touring, setTouring] = useState(false);
   // Seen on this device: the home page stops opening it by itself.
   useEffect(() => {
     document.cookie = `${GUIDE_SEEN_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
   }, []);
   const step = steps[i];
   const last = i === steps.length - 1;
+
+  // A new user first picks how to start; the tour is one of the ways, not a
+  // gate (Dec 2026: most people who left, left on the tour's pages).
+  if (first && !touring) return <WaysToStart onTour={() => setTouring(true)} />;
 
   return (
     <section aria-label={g.tour} className="flex flex-1 flex-col gap-4">
@@ -161,6 +166,47 @@ export function GuideTour() {
           </Link>
         )}
       </div>
+    </section>
+  );
+}
+
+function WaysToStart({ onTour }: { onTour: () => void }) {
+  const g = useT().guide;
+  const box = "flex items-center gap-3 rounded-xl border p-4 text-start";
+  const inside = (icon: IconName, [name, text]: [string, string]) => (
+    <>
+      <LineIcon name={icon} className="size-7 shrink-0" />
+      <span className="flex flex-col">
+        <span className="font-medium">{name}</span>
+        <span className="text-sm opacity-80">{text}</span>
+      </span>
+    </>
+  );
+  return (
+    <section className="flex flex-1 flex-col justify-center gap-6">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <div className="text-5xl" aria-hidden="true">
+          🍷
+        </div>
+        <h1 className="text-2xl font-bold">{g.steps.welcome[0]}</h1>
+        <p className="text-muted">
+          <MeaningUnits text={g.ways.text} />
+        </p>
+      </div>
+      <div className="flex flex-col gap-3">
+        <Link href="/fridges/new" className={`${box} border-accent bg-accent text-on-accent`}>
+          {inside("fridge", g.ways.fridge)}
+        </Link>
+        <Link href="/ai" className={`${box} border-accent/40 bg-surface`}>
+          {inside("sparkle", g.ways.ai)}
+        </Link>
+        <button type="button" onClick={onTour} className={`${box} border-muted/30 bg-surface`}>
+          {inside("phone", g.ways.tour)}
+        </button>
+      </div>
+      <Link href="/" className="self-center text-sm text-muted underline underline-offset-2">
+        {g.ways.look}
+      </Link>
     </section>
   );
 }

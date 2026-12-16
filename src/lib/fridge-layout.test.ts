@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shelfDrawing, staggeredZone } from "@/components/fridge-preview";
+import { shelfDrawing } from "@/components/fridge-preview";
 import { CHOOSABLE_PRESETS, FRONT_LABEL, LIMITS, frontZone, withoutFront, SHELF_PRESETS, bottlesIn, clamp, fridgeCapacity, shelfCapacity } from "./fridge-layout";
 
 describe("shelf presets", () => {
@@ -49,25 +49,33 @@ describe("clamp", () => {
 });
 
 
-describe("staggeredZone", () => {
+describe("shelfDrawing", () => {
   const row = (capacity: number) => ({ kind: "row", capacity });
   const stack = (capacity: number) => ({ kind: "stack", capacity });
-  it("shifts the row that is shorter by one", () => {
-    expect(staggeredZone([row(5), row(4)])).toBe(1);
-    expect(staggeredZone([row(4), row(5)])).toBe(0);
+  const shifts = (zones: { kind: string; capacity: number }[]) => shelfDrawing(zones).map((d) => d.shift);
+  it("puts a shorter row in the middle of the longer one (in half slots)", () => {
+    expect(shifts([row(5), row(4)])).toEqual([0, 1]);
+    expect(shifts([row(4), row(5)])).toEqual([1, 0]);
+    expect(shifts([row(5), row(3)])).toEqual([0, 2]);
+    expect(shifts([row(5), row(5), row(2)])).toEqual([0, 0, 3]);
   });
   it("in a pile shifts the shorter layer, or the upper one when equal", () => {
-    const shifts = (zones: { kind: string; capacity: number }[]) => shelfDrawing(zones).map((d) => d.shift);
     expect(shifts([stack(5), stack(6)])).toEqual([1, 0]);
     expect(shifts([stack(6), stack(5)])).toEqual([0, 1]);
     expect(shifts([stack(6), stack(6)])).toEqual([1, 0]);
-    expect(shifts([stack(5), stack(6), row(2)])).toEqual([1, 0, 0]); // a row in front, as in the old app
   });
-  it("leaves equal rows, single rows, mixed shelves and big gaps alone", () => {
-    expect(staggeredZone([row(5), row(5)])).toBeNull();
-    expect(staggeredZone([row(5)])).toBeNull();
-    expect(staggeredZone([stack(4), row(5)])).toBeNull();
-    expect(staggeredZone([row(6), row(4)])).toBeNull();
+  it("centres a row in front of a pile, and a pile behind a wider row", () => {
+    expect(shifts([stack(5), stack(6), row(2)])).toEqual([1, 0, 4]);
+    expect(shifts([stack(3), stack(4), row(6)])).toEqual([3, 2, 0]);
+  });
+  it("on a shelf with a pile all lines are equally wide, so they shrink alike", () => {
+    const zones = [stack(5), stack(6), row(2)];
+    expect(shelfDrawing(zones).map((d, i) => d.shift + 2 * zones[i].capacity + d.tail!)).toEqual([12, 12, 12]);
+    expect(shelfDrawing([row(5), row(3)])[1].tail).toBeUndefined();
+  });
+  it("leaves equal rows and a single row alone", () => {
+    expect(shifts([row(5), row(5)])).toEqual([0, 0]);
+    expect(shifts([row(5)])).toEqual([0]);
   });
 });
 

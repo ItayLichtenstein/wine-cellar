@@ -37,7 +37,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ f
 async function Header() {
   const [user, supabase, t, locale, jar] = await Promise.all([timed("home user", getCurrentUser()), createClient(), getT(), getLocale(), cookies()]);
   // First visit: the guide comes before anything else.
-  if (shouldOpenGuide(user.onboarded, jar.get(GUIDE_SEEN_COOKIE)?.value)) redirect("/guide");
+  if (shouldOpenGuide(user.onboarded, jar.get(GUIDE_SEEN_COOKIE)?.value)) redirect("/guide?first=1");
   // All three at once: each is a round trip to Supabase (100–300ms on the live site).
   const [{ data: members }, { data: cellar }, friends] = await Promise.all([
     // Full members only, in joining order.

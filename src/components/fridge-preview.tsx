@@ -28,28 +28,30 @@ const HALF_STEP: Record<FridgeViewMode, string> = {
   dots: "[--half:1.25rem] sm:[--half:1.5rem]", //      (2.25rem + 0.25rem) / 2, (2.75rem + 0.25rem) / 2
 };
 
-/** Two rows on a shelf where one is shorter by exactly one: the index of the shorter, which is shifted half a slot. */
-export function staggeredZone(zones: { kind: string; capacity: number }[]): number | null {
-  if (zones.length !== 2 || zones.some((z) => z.kind !== "row")) return null;
-  const diff = zones[0].capacity - zones[1].capacity;
-  if (Math.abs(diff) !== 1) return null;
-  return diff < 0 ? 0 : 1;
-}
+type ZoneDrawing = { shift: number; /** Empty room after the line, in half slots. Only on a shelf with a pile: its lines are equally wide, so on a narrow phone they shrink together. */ tail?: number; layer?: "upper" | "lower"; /** 0 = the part at the back; a dashed line sets each part apart from the one behind it. */ part: number };
 
-type ZoneDrawing = { shift: number; /** Empty room after a level, in half slots: a pile's levels are equally wide, so on a narrow phone they shrink together. */ tail?: number; layer?: "upper" | "lower"; /** 0 = the part at the back; a dashed line sets each part apart from the one behind it. */ part: number };
-
-/** How each zone of a shelf is drawn: its shift in half slots, and its place in a pile. */
+/** How each zone of a shelf is drawn: its shift in half slots (a part narrower than the shelf's widest one sits in the middle), and its place in a pile. */
 export function shelfDrawing(zones: { kind: string; capacity: number; label?: string }[]): ZoneDrawing[] {
-  const staggered = staggeredZone(zones);
-  const drawn = shelfParts(zones).flatMap((part, p): ZoneDrawing[] => {
-    if (zones[part[0]].kind === "row") return [{ shift: staggered === part[0] ? 1 : 0, part: p }];
-    const offsets = levelOffsets(part.map((i) => zones[i].capacity));
-    // "lower" = any level resting under another one.
-    return part.map((_, i) => ({ shift: offsets[i], layer: i === 0 ? "upper" : "lower", part: p }));
+  const parts = shelfParts(zones).map((part) => {
+    const pile = zones[part[0]].kind !== "row";
+    const capacities = part.map((i) => zones[i].capacity);
+    const offsets = pile ? levelOffsets(capacities) : [0];
+    return { pile, capacities, offsets, width: Math.max(...capacities.map((c, i) => offsets[i] + 2 * c)) };
   });
-  const end = (d: ZoneDrawing, j: number) => d.shift + 2 * zones[j].capacity;
-  const width = Math.max(0, ...drawn.map((d, j) => (d.layer ? end(d, j) : 0)));
-  return drawn.map((d, j) => (d.layer ? { ...d, tail: width - end(d, j) } : d));
+  const width = Math.max(0, ...parts.map((p) => p.width));
+  const hasPile = parts.some((p) => p.pile);
+  return parts.flatMap((p, part) =>
+    p.capacities.map((capacity, i): ZoneDrawing => {
+      const shift = p.offsets[i] + (width - p.width) / 2;
+      return {
+        shift,
+        part,
+        ...(hasPile && { tail: width - shift - 2 * capacity }),
+        // "lower" = any level resting under another one.
+        ...(p.pile && { layer: i === 0 ? ("upper" as const) : ("lower" as const) }),
+      };
+    }),
+  );
 }
 
 // Slot size per view. On a phone labels are 3rem wide so 5 slots still fit
@@ -122,7 +124,7 @@ export function FridgePreview({ shelves, onPick, picked = [], onBottleClick, onB
                   alone={shelf.zones.length === 1}
                   hideEmpty={hideEmpty}
                   shift={hideEmpty ? 0 : shift}
-                  tail={hideEmpty ? 0 : tail}
+                  tail={hideEmpty && tail !== undefined ? 0 : tail}
                   // A pile: each level is shifted into the grooves of the one below, and sits close above it.
                   layer={layer}
                   line={i > 0 && drawn[i - 1].part !== part}
@@ -155,7 +157,7 @@ function ZoneLine({
   zone,
   alone = false,
   shift = 0,
-  tail = 0,
+  tail,
   layer,
   line = false,
   shelfNo,
@@ -173,6 +175,7 @@ function ZoneLine({
   hideEmpty?: boolean;
   /** In half slots. */
   shift?: number;
+  /** Set on a shelf with a pile: the line shrinks with the others on a narrow phone. */
   tail?: number;
   layer?: "upper" | "lower";
   /** The first line of the shelf's next part (the front row or pile): a dashed line sets it apart from what is behind it. */
@@ -189,8 +192,9 @@ function ZoneLine({
   const t = useT();
   const locale = useLocale();
   const zoneName = alone ? "" : zoneLabel(zone.label ?? "", locale);
-  // A pile layer never wraps (that would break the picture): its bottles shrink instead.
-  const shape = layer ? `${SLOT_SHAPE[view]} min-w-0` : `${SLOT_SHAPE[view]} shrink-0`;
+  // On a shelf with a pile the bottles shrink instead of scrolling, all lines alike.
+  const shrinks = tail !== undefined;
+  const shape = shrinks ? `${SLOT_SHAPE[view]} min-w-0` : `${SLOT_SHAPE[view]} shrink-0`;
   const bottles = zone.bottles ?? [];
   const pickedHere = picked.filter((p) => p.zoneId === zone.id);
 
@@ -208,12 +212,13 @@ function ZoneLine({
   return (
     <div
       className={`flex flex-nowrap items-center gap-1 ${HALF_STEP[view]} ${layerClass}`}
-      style={shift && !layer ? { marginInlineStart: `calc(var(--half) * ${shift})` } : undefined}
+      // Padding, not margin: the dashed line above stays as wide as the shelf.
+      style={shift && !shrinks ? { paddingInlineStart: `calc(var(--half) * ${shift})` } : undefined}
       title={zoneName}
     >
       {/* The row is drawn right to left: in English the label's room comes first, on the right. */}
       {locale !== "he" && view === "dots" && spacer}
-      {layer && <HalfSlots count={shift} />}
+      {shrinks && <HalfSlots count={shift} />}
       {cells.map(({ bottle, picked: isPicked, place, slot }) => {
         if (!bottle && hideEmpty) return null;
         if (bottle) {
@@ -260,7 +265,7 @@ function ZoneLine({
           />
         );
       })}
-      {layer && <HalfSlots count={tail} />}
+      {shrinks && <HalfSlots count={tail} />}
       {/* In the labels view the slots fill the row; the back row is always drawn first. */}
       {/* At the shelf's own edge, across from the shelf number (user, 8 and 10 Dec): the left in Hebrew,
           the right in English. Absolute against the shelf, so a centered row does not carry it inward; it
