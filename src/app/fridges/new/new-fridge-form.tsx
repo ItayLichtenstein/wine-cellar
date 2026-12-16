@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useT } from "@/i18n/provider";
+import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { zoneLabel } from "@/lib/zone-label";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { Stepper } from "./stepper";
 import { ARRANGEMENTS, addFront, arrange, arrangementOf, planBottles, type Arrangement, type LevelZone } from "@/lib/shelf-levels";
 import type { FridgeView } from "@/lib/fridges";
 import { CATALOG, capacityGroups, estimateShelves, type ModelSpec } from "@/lib/fridge-catalog";
+import { CATALOG_ABROAD } from "@/lib/fridge-catalog-abroad";
 import { createClient } from "@/lib/supabase/client";
 import {
   LIMITS,
@@ -47,19 +48,23 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   const router = useRouter();
   const locale = useLocale();
   const f = useT().fridgeSetup;
+  const englishSite = useEnglishSite();
+  const catalog = englishSite ? CATALOG_ABROAD : CATALOG;
   const [kind, setKind] = useState<Kind>(existing?.kind ?? "fridge");
   const [name, setName] = useState(existing?.name ?? f.defaultName);
   const [brand, setBrand] = useState(existing?.brand ?? "");
   const [model, setModel] = useState(existing?.model ?? "");
-  const knownBrand = CATALOG.some((b) => b.brand === existing?.brand);
+  const knownBrand = catalog.some((b) => b.brand === existing?.brand);
   // catalog brand, OTHER, or "" (not chosen)
   const [brandChoice, setBrandChoice] = useState(existing?.brand ? (knownBrand ? existing.brand : OTHER) : "");
   const [spec, setSpec] = useState<ModelSpec | null>(null); // the catalog model the layout came from
   // Step 2 of the picker: bottle count first, so the model list stays short.
   const [capacity, setCapacity] = useState<number | null>(
-    () => CATALOG.find((b) => b.brand === existing?.brand)?.models.find((m) => m.model === existing?.model)?.capacity ?? null,
+    () => catalog.find((b) => b.brand === existing?.brand)?.models.find((m) => m.model === existing?.model)?.capacity ?? null,
   );
-  const groups = brandChoice && brandChoice !== OTHER ? capacityGroups(brandChoice) : [];
+  // The list abroad has only some of each brand's models, so there the model can also be typed.
+  const [typedModel, setTypedModel] = useState(englishSite && knownBrand && capacity === null && !!existing?.model);
+  const groups = brandChoice && brandChoice !== OTHER ? capacityGroups(brandChoice, catalog) : [];
   const sameCapacity = groups.find((g) => g.capacity === capacity)?.models ?? [];
   const [shelves, setShelves] = useState<FormShelf[]>(() =>
     existing
@@ -101,12 +106,14 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
     setSpec(null);
     setModel("");
     setCapacity(null);
+    setTypedModel(false);
     setBrand(value === OTHER ? "" : value);
   }
 
   /** One model with that many bottles is picked at once; several open a short model list. */
   function chooseCapacity(value: string) {
-    const n = value ? Number(value) : null;
+    setTypedModel(value === OTHER);
+    const n = value && value !== OTHER ? Number(value) : null;
     setCapacity(n);
     const models = groups.find((g) => g.capacity === n)?.models ?? [];
     if (models.length === 1) chooseModel(models[0]);
@@ -227,7 +234,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
             <span className="text-muted">{f.brand}</span>
             <select value={brandChoice} onChange={(e) => chooseBrand(e.target.value)} className={selectClass}>
               <option value="">{f.pickOptional}</option>
-              {CATALOG.map((b) => (
+              {catalog.map((b) => (
                 <option key={b.brand} value={b.brand}>
                   {b.brand}
                 </option>
@@ -238,13 +245,14 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
           {groups.length > 0 && (
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">{f.howMany}</span>
-              <select value={capacity ?? ""} onChange={(e) => chooseCapacity(e.target.value)} className={selectClass}>
+              <select value={typedModel ? OTHER : (capacity ?? "")} onChange={(e) => chooseCapacity(e.target.value)} className={selectClass}>
                 <option value="">{f.pick}</option>
                 {groups.map((g) => (
                   <option key={g.capacity} value={g.capacity}>
                     {g.capacity}{g.models.length > 1 ? f.models(g.models.length) : ""}
                   </option>
                 ))}
+                {englishSite && <option value={OTHER}>{f.otherModel}</option>}
               </select>
             </label>
           )}
@@ -274,7 +282,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
           </div>
         )}
         {/* A listed brand without catalog models: the model is typed. */}
-        {brandChoice && brandChoice !== OTHER && groups.length === 0 && (
+        {brandChoice && brandChoice !== OTHER && (groups.length === 0 || typedModel) && (
           <TextField label={f.modelOptional} value={model} onChange={setModel} />
         )}
         {spec && (

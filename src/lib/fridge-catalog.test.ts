@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, capacityGroups, estimateShelves, type ModelSpec } from "./fridge-catalog";
+import { CATALOG_ABROAD } from "./fridge-catalog-abroad";
 import { LIMITS, fridgeCapacity } from "./fridge-layout";
 
-const all = CATALOG.flatMap((b) => b.models.map((m) => ({ brand: b.brand, ...m })));
+const all = [...CATALOG, ...CATALOG_ABROAD].flatMap((b) => b.models.map((m) => ({ brand: b.brand, ...m })));
 
 describe("fridge catalog", () => {
   it("every model's layout adds up to exactly its published capacity", () => {
@@ -26,7 +27,7 @@ describe("fridge catalog", () => {
   });
 
   it("model names are unique within a brand and sources are https", () => {
-    for (const b of CATALOG) {
+    for (const b of [...CATALOG, ...CATALOG_ABROAD]) {
       const names = b.models.map((m) => m.model);
       expect(new Set(names).size).toBe(names.length);
       for (const m of b.models) expect(m.source).toMatch(/^https:\/\//);
@@ -68,5 +69,17 @@ describe("capacityGroups", () => {
   });
   it("is empty for a brand not in the catalog", () => {
     expect(capacityGroups("אחר")).toEqual([]);
+  });
+});
+
+describe("the catalog abroad", () => {
+  it("has no Hebrew, and its brands are in alphabetical order", () => {
+    expect(JSON.stringify(CATALOG_ABROAD)).not.toMatch(/[֐-׿]/);
+    const names = CATALOG_ABROAD.map((b) => b.brand);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
+  });
+  it("capacityGroups reads the catalog it is given", () => {
+    expect(capacityGroups("EdgeStar", CATALOG_ABROAD).map((g) => [g.capacity, g.models.length])).toEqual([[18, 1], [46, 2]]);
+    expect(capacityGroups("EdgeStar")).toEqual([]);
   });
 });
