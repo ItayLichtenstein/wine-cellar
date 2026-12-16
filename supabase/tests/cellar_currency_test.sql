@@ -25,7 +25,7 @@ select is((select count(*)::int from cellars where currency is not null and id i
 select pg_temp.login_as('abababab-0000-0000-0000-000000000001');
 update cellars set currency = 'USD' where id = current_setting('test.a')::uuid;
 select is((select currency from cellars where id = current_setting('test.a')::uuid), 'USD', 'an editor picks a currency');
-select throws_ok($$ update cellars set currency = 'XXX' where id = current_setting('test.a')::uuid $$, '23514', null, 'an unknown currency is refused');
+select throws_ok($$ update cellars set currency = 'dollars' where id = current_setting('test.a')::uuid $$, '23514', null, 'anything but a three-letter code is refused');
 
 select pg_temp.login_as('abababab-0000-0000-0000-000000000003');
 select is(cellar_currency(current_setting('test.a')::uuid), 'USD', 'a friend knows it');

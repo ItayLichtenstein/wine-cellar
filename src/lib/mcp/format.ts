@@ -1,7 +1,7 @@
 // Short, plain-text answers for AI tools (spec: short answers, robust for
 // weaker models). Pure, so they are tested.
 
-import { SHEKEL, type CurrencySymbol } from "../currency";
+import { SHEKEL, withSign, type CurrencySymbol } from "../currency";
 import type { ListRow } from "../bottle-list";
 import type { HistoryEntry } from "../fridges";
 
@@ -29,7 +29,7 @@ export function formatRows(rows: ListRow[], limit = 40, places?: Map<string, str
       STATE_EN[b.state],
       b.drinkBy ? `drink by ${b.drinkBy}` : "",
       places ? whereAll(r, places) : b.where,
-      b.price !== null ? `${symbol}${b.price}` : "",
+      b.price !== null ? withSign(b.price, symbol) : "",
       notesOf(r, places),
     ];
     return `- ${parts.filter(Boolean).join(" · ")}`;
@@ -232,7 +232,7 @@ const range = (from: number | null, to: number | null) => (from && to ? `${from}
  * alcohol, peak or the price paid before) and fills only what is missing.
  */
 export function formatWineFacts(wines: WineFacts[], symbol: CurrencySymbol = SHEKEL): string {
-  const amounts = (xs: (number | null)[]) => [...new Set(xs.filter((x) => x !== null))].map((x) => `${symbol}${x}`).join("/");
+  const amounts = (xs: (number | null)[]) => [...new Set(xs.filter((x) => x !== null))].map((x) => withSign(x, symbol)).join("/");
   if (wines.length === 0) return "";
   const lines = wines.filter((w) => w.vintages.length > 0).slice(0, 10).flatMap((w) => {
     const head = [

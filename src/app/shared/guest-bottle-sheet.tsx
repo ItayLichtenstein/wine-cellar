@@ -1,5 +1,6 @@
 "use client";
 
+import { withSign } from "@/lib/currency";
 import { useCurrency } from "@/components/currency";
 import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
@@ -41,7 +42,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
     [t.bottle.alcohol, b.alcohol ? `${b.alcohol}%` : ""],
     [t.bottle.kosher, englishSite ? "" : b.kosher === "yes" ? t.bottle.kosherYes : b.kosher === "no" ? t.bottle.kosherNo : ""],
     [t.guest.where, b.where],
-    [t.bottle.price, showPrice && b.price !== null ? `${symbol}${b.price}` : ""],
+    [t.bottle.price, showPrice && b.price !== null ? withSign(b.price, symbol) : ""],
   ];
 
   return (

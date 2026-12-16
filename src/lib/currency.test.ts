@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 import { he } from "@/i18n/he";
-import { currencyOf, currencySymbol, inCurrency, money } from "./currency";
+import { CURRENCIES, type Currency, currencyOf, currencySymbol, inCurrency, money } from "./currency";
 
 describe("currency", () => {
   it("nothing stored, or something unknown, is shekels", () => {
@@ -16,6 +16,15 @@ describe("currency", () => {
   it("rewrites a text's sign, and leaves a shekel cellar's text as it is", () => {
     expect(inCurrency("We paid (₪)", "$")).toBe("We paid ($)");
     expect(inCurrency(he.bottleForm.paid, "₪")).toBe(he.bottleForm.paid);
+  });
+  it("every sign is different, so a price says its currency", () => {
+    expect(new Set(Object.values(CURRENCIES)).size).toBe(Object.keys(CURRENCIES).length);
+    for (const c of Object.keys(CURRENCIES) as Currency[]) expect(currencyOf(CURRENCIES[c])).toBe(c);
+  });
+  it("a sign made of letters keeps a space before the amount", () => {
+    expect(money(1250, "CHF")).toBe("CHF 1,250");
+    expect(money(1250, "A$")).toBe("A$1,250");
+    expect(inCurrency("bought for ₪120 each (₪)", "CHF")).toBe("bought for CHF 120 each (CHF)");
   });
   it("writes amounts", () => {
     expect(money(1250.4)).toBe("₪1,250");

@@ -19,6 +19,8 @@ export const he = {
     look: "מראה",
     language: "שפה",
     currency: "מטבע",
+    currencyOther: "אחר",
+    currencyMore: "מטבעות נוספים",
     currencyHint: "למחירים במרתף הזה, ושינוי שלו לא ממיר מחירים שכבר נשמרו",
     myData: "הנתונים",
     terms: "תנאי שימוש",

@@ -33,24 +33,30 @@ test.describe("the English address", () => {
       await name.fill("Emma");
       await expect(page.getByRole("button", { name: "Save" }).first()).toBeEnabled({ timeout: 1000 });
     }).toPass();
-    await page.getByRole("radio", { name: "€ EUR" }).click();
+    await page.getByRole("button", { name: "€ EUR" }).click();
     await page.getByRole("button", { name: "Save" }).first().click();
     await expect(page.getByText("Hi Emma")).toBeVisible();
-    await expect(page.getByRole("radiogroup", { name: "Currency" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Currency" })).toHaveCount(0);
 
     await page.goto(`${EN}/bottles/new`);
     await expect(page.getByText("Price per bottle (€, optional)")).toBeVisible();
     await page.goto(`${EN}/settings`);
-    await expect(page.getByRole("radio", { name: "€ EUR" })).toBeChecked();
-    // Changed in settings.
-    await page.getByRole("radio", { name: "$ USD" }).click();
-    await expect(page.getByRole("radio", { name: "$ USD" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "€ EUR" })).toHaveAttribute("aria-pressed", "true");
+    // Changed in settings, to one from the longer list.
+    await page.getByRole("button", { name: "Other" }).click();
+    const list = page.getByRole("dialog", { name: "More currencies" });
+    await expect(list).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await list.getByRole("button", { name: /Swiss Franc/ }).click();
+    await expect(list).toBeHidden();
+    await expect(page.getByRole("button", { name: "CHF" })).toBeEnabled();
     // Saved, and the page's own refresh is over (it would cut the next navigation).
     await page.waitForLoadState("networkidle");
     await page.reload();
-    await expect(page.getByRole("radio", { name: "$ USD" })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Other" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "CHF" })).toHaveAttribute("aria-pressed", "true");
     await page.goto(`${EN}/bottles/new`);
-    await expect(page.getByText("Price per bottle ($, optional)")).toBeVisible();
+    await expect(page.getByText("Price per bottle (CHF, optional)")).toBeVisible();
     expect(await page.locator("body").innerText()).not.toContain("₪");
   });
 
@@ -86,11 +92,11 @@ test("the Hebrew address is unchanged: Hebrew by default, with the language pick
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("radio", { name: "English" })).toBeVisible();
   // Shekels only: no choice of currency, not here and not for a new user.
-  await expect(page.getByRole("radiogroup", { name: "מטבע" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "מטבע" })).toHaveCount(0);
   await page.goto("/bottles/new");
   await expect(page.getByText("כמה עלה בקבוק (₪, לא חובה)")).toBeVisible();
   await page.goto("/dev-login?as=new");
   await expect(page.getByRole("textbox").first()).toBeVisible();
-  await expect(page.getByRole("radiogroup")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "מטבע" })).toHaveCount(0);
   expect((await (await request.get("/manifest.webmanifest")).json()).lang).toBe("he");
 });

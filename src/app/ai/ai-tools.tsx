@@ -1,7 +1,7 @@
 "use client";
 
 import { useCurrency } from "@/components/currency";
-import { inCurrency } from "@/lib/currency";
+import { inCurrency, withSign } from "@/lib/currency";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { useLocale, useT } from "@/i18n/provider";
 import Link from "@/components/link";
@@ -258,7 +258,7 @@ export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDr
                   d.places.length ? `📍 ${d.places.length === 1 ? placeText(fridges, d.places[0], locale) : placesSummary(d.places)}` : "",
                   grapeNames(d.grape, locale),
                   countryName(d.country, locale),
-                  d.price ? `${symbol}${d.price}` : "",
+                  d.price ? withSign(d.price, symbol) : "",
                   source === "mcp" ? a.fromConnected : a.fromPasted,
                 ]
                   .filter(Boolean)
