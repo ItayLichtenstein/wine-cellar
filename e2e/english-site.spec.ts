@@ -26,7 +26,13 @@ test.describe("the English address", () => {
   test("a new user picks a currency with the name, and prices are in it everywhere", async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto(`${EN}/dev-login?as=new`);
-    await page.getByRole("textbox", { name: "What should we call you?" }).first().fill("Emma");
+    const name = page.getByRole("textbox", { name: "What should we call you?" });
+    // Typed before the page is running, the name is not noticed and Save stays off: type again.
+    await expect(async () => {
+      await name.fill("");
+      await name.fill("Emma");
+      await expect(page.getByRole("button", { name: "Save" }).first()).toBeEnabled({ timeout: 1000 });
+    }).toPass();
     await page.getByRole("radio", { name: "€ EUR" }).click();
     await page.getByRole("button", { name: "Save" }).first().click();
     await expect(page.getByText("Hi Emma")).toBeVisible();
