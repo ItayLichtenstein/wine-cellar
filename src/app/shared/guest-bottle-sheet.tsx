@@ -1,5 +1,7 @@
 "use client";
 
+import { withSign } from "@/lib/currency";
+import { useCurrency } from "@/components/currency";
 import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
 import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
@@ -19,6 +21,7 @@ import { criticSummary } from "@/lib/wine-extra";
  */
 export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: SharedBottle; showPrice: boolean; onClose: () => void }) {
   const t = useT();
+  const symbol = useCurrency();
   const englishSite = useEnglishSite();
   const locale = useLocale();
   const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose);
@@ -39,7 +42,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
     [t.bottle.alcohol, b.alcohol ? `${b.alcohol}%` : ""],
     [t.bottle.kosher, englishSite ? "" : b.kosher === "yes" ? t.bottle.kosherYes : b.kosher === "no" ? t.bottle.kosherNo : ""],
     [t.guest.where, b.where],
-    [t.bottle.price, showPrice && b.price !== null ? `₪${b.price}` : ""],
+    [t.bottle.price, showPrice && b.price !== null ? withSign(b.price, symbol) : ""],
   ];
 
   return (

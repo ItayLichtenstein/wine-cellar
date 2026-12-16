@@ -1,5 +1,7 @@
 "use client";
 
+import { useCurrency } from "@/components/currency";
+import { inCurrency, withSign } from "@/lib/currency";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { useLocale, useT } from "@/i18n/provider";
 import Link from "@/components/link";
@@ -30,6 +32,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
   const router = useRouter();
   const locale = useLocale();
   const a = useT().ai;
+  const symbol = useCurrency();
   const [task, setTask] = useState<"add" | "drink">("add");
   const [extra, setExtra] = useState("");
   const [copied, setCopied] = useState(false);
@@ -42,7 +45,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(buildPrompt(task, cellar, extra.trim(), layout));
+      await navigator.clipboard.writeText(inCurrency(buildPrompt(task, cellar, extra.trim(), layout), symbol));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -126,7 +129,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
           }}
           dir="auto"
           maxLength={200}
-          placeholder={task === "drink" ? a.extraDrink : a.extraAdd}
+          placeholder={task === "drink" ? a.extraDrink : inCurrency(a.extraAdd, symbol)}
           className={field}
         />
         <button type="button" onClick={copy} className="self-start rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
@@ -186,6 +189,7 @@ export function ManualTools({ cellar, cellarId, layout }: { cellar: CellarLine[]
 export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDraft[]; fridges: FridgeView[]; cellarId: string }) {
   const router = useRouter();
   const a = useT().ai;
+  const symbol = useCurrency();
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<ApproveResult | null>(null);
@@ -254,7 +258,7 @@ export function PendingDrafts({ drafts, fridges, cellarId }: { drafts: PendingDr
                   d.places.length ? `📍 ${d.places.length === 1 ? placeText(fridges, d.places[0], locale) : placesSummary(d.places)}` : "",
                   grapeNames(d.grape, locale),
                   countryName(d.country, locale),
-                  d.price ? `₪${d.price}` : "",
+                  d.price ? withSign(d.price, symbol) : "",
                   source === "mcp" ? a.fromConnected : a.fromPasted,
                 ]
                   .filter(Boolean)

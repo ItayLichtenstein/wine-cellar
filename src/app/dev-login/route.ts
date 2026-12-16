@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
     if (cellarId) {
       await supabase.from("wines").delete().eq("cellar_id", cellarId);
       await supabase.from("fridges").delete().eq("cellar_id", cellarId);
+      await supabase.from("cellars").update({ currency: null }).eq("id", cellarId);
     }
     await supabase
       .from("profiles")

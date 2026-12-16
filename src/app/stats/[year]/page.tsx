@@ -1,3 +1,4 @@
+import { money } from "@/lib/currency";
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
 import { BackLink } from "@/components/back-link";
@@ -7,7 +8,7 @@ import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
 import { yearSummary } from "@/lib/stats";
 import { getStatsData } from "@/lib/stats-data";
-import { Card, nis, today } from "../parts";
+import { Card, today } from "../parts";
 
 export const generateMetadata = pageTitle((t) => t.titles.yearInReview);
 
@@ -27,7 +28,7 @@ export default async function YearPage({ params }: PageProps<"/stats/[year]">) {
 async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"] }) {
   const { year: raw } = await params;
   // The user first: reading the session makes the page per-request, so today() is allowed (not prerendered).
-  const [{ cellarId }, t] = await Promise.all([getCurrentUser(), getT()]);
+  const [{ cellarId, currency }, t] = await Promise.all([getCurrentUser(), getT()]);
   const year = Number(raw);
   const thisYear = Number(today().slice(0, 4));
   if (!/^\d{4}$/.test(raw) || year < 1990 || year > thisYear) return <NotFoundView />;
@@ -57,7 +58,7 @@ async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"
       <div className="grid grid-cols-3 gap-2">
         <Card big={String(s.drunk)} small={st.drunk} />
         <Card big={String(s.bought)} small={st.bought} />
-        <Card big={nis(s.spent)} small={st.spent} />
+        <Card big={money(s.spent, currency)} small={st.spent} />
       </div>
 
       {/* No prices at all: "₪0 → ₪0 (+₪0)" would be noise. */}
@@ -66,13 +67,13 @@ async function Summary({ params }: { params: PageProps<"/stats/[year]">["params"
           <h2 className="font-semibold">{st.value}</h2>
           <p>
             <span className="inline-block">
-              {st.valueChange(nis(s.valueStart), nis(s.valueEnd), year === thisYear)}
+              {st.valueChange(money(s.valueStart, currency), money(s.valueEnd, currency), year === thisYear)}
             </span>{" "}
             <span className="inline-block text-muted">
               {/* ltr: the sign stays before the number in Hebrew too ("+1,100", not "1,100+"). */}
               (<span dir="ltr">
                 {diff >= 0 ? "+" : "−"}
-                {nis(Math.abs(diff))}
+                {money(Math.abs(diff), currency)}
               </span>
               )
             </span>

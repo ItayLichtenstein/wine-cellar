@@ -1,5 +1,7 @@
 "use client";
 
+import { inCurrency } from "@/lib/currency";
+import { useCurrency } from "@/components/currency";
 import { attachDraftImage } from "@/lib/draft-image";
 import {
   markAiHintSeen,
@@ -88,6 +90,7 @@ export function AddBottlesForm({
 }) {
   const router = useRouter();
   const t = useT();
+  const symbol = useCurrency();
 
   const [winery, setWinery] = useState(prefill?.winery ?? "");
   const [name, setName] = useState(prefill?.name ?? "");
@@ -408,7 +411,7 @@ export function AddBottlesForm({
             max={48}
           />
         </div>
-        <Field label={t.bottleForm.paidOptional}>
+        <Field label={inCurrency(t.bottleForm.paidOptional, symbol)}>
           <input
             value={paid}
             onChange={(e) => setPaid(e.target.value)}
@@ -426,7 +429,7 @@ export function AddBottlesForm({
           </button>
         ) : (
           <div className="flex flex-wrap items-end gap-4">
-            <Field label={t.bottleForm.regular}>
+            <Field label={inCurrency(t.bottleForm.regular, symbol)}>
               <input
                 value={regular}
                 onChange={(e) => setRegular(e.target.value)}

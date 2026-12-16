@@ -1,3 +1,4 @@
+import { CurrencyProvider } from "@/components/currency";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { Suspense } from "react";
@@ -21,6 +22,10 @@ export default async function BottlesPage() {
 }
 
 async function ListWithData() {
-  const [{ cellarId }, locale] = await Promise.all([getCurrentUser(), getLocale()]);
-  return <BottleList bottles={await getCellarBottles(cellarId, undefined, locale)} />;
+  const [{ cellarId, currency }, locale] = await Promise.all([getCurrentUser(), getLocale()]);
+  return (
+    <CurrencyProvider symbol={currency}>
+      <BottleList bottles={await getCellarBottles(cellarId, undefined, locale)} />
+    </CurrencyProvider>
+  );
 }

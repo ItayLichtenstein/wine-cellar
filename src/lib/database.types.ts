@@ -211,14 +211,14 @@ isOneToOne: true
                   ]
                 },"cellars": {
                   Row: {
-                    "changed_at": string,"created_at": string,"custom_name": string | null,"id": string,"name": string,"name_is_custom": boolean,"updated_at": string
+                    "changed_at": string,"created_at": string,"currency": string | null,"custom_name": string | null,"id": string,"name": string,"name_is_custom": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "changed_at"?: string,"created_at"?: string,"custom_name"?: string | null,"id"?: string,"name": string,"name_is_custom"?: boolean,"updated_at"?: string
+                    "changed_at"?: string,"created_at"?: string,"currency"?: string | null,"custom_name"?: string | null,"id"?: string,"name": string,"name_is_custom"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "changed_at"?: string,"created_at"?: string,"custom_name"?: string | null,"id"?: string,"name"?: string,"name_is_custom"?: boolean,"updated_at"?: string
+                    "changed_at"?: string,"created_at"?: string,"currency"?: string | null,"custom_name"?: string | null,"id"?: string,"name"?: string,"name_is_custom"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -763,6 +763,9 @@ isOneToOne: false
                            },
 "fridge_shape":
 { Args: { "p_fridge_id": string }; Returns: string
+                           },
+"cellar_currency":
+{ Args: { "p_cellar_id": string }; Returns: string
                            },
 "friend_cellar_names":
 { Args: Record<PropertyKey, never>; Returns: {

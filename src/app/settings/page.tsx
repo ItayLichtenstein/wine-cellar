@@ -9,6 +9,8 @@ import { LanguagePicker } from "@/i18n/language-picker";
 import { getEnglishSite, getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { currencyOf } from "@/lib/currency";
+import { CurrencyPicker } from "./currency-picker";
 import { DeleteAccount } from "./delete-account";
 import { ExportButton } from "./export-button";
 import { MyName } from "./my-name";
@@ -45,6 +47,12 @@ async function Settings() {
         <h2 className="text-lg font-semibold">{t.settings.look}</h2>
         <ThemePicker heading={false} />
       </section>
+      {englishSite && user.canEdit && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">{t.settings.currency}</h2>
+          <CurrencyPicker cellarId={user.cellarId} initial={currencyOf(user.currency)} />
+        </section>
+      )}
       {/* The English address has one language. */}
       {!englishSite && (
         <section className="flex flex-col gap-2">

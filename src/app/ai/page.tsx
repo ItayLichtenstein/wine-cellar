@@ -1,3 +1,4 @@
+import { CurrencyProvider } from "@/components/currency";
 import { AiChanges, type AiChange } from "./ai-changes";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
@@ -120,7 +121,7 @@ async function WithData() {
   const first = connectedKeys[0];
 
   return (
-    <>
+    <CurrencyProvider symbol={user.currency}>
       {/* What waits on the user comes first. */}
       <PendingActions actions={actions} />
       <PendingDrafts drafts={drafts} fridges={fridges} cellarId={user.cellarId} />
@@ -164,7 +165,7 @@ async function WithData() {
       )}
 
       <ManualTools cellar={cellar} cellarId={user.cellarId} layout={describeFridges(fridges)} />
-    </>
+    </CurrencyProvider>
   );
 }
 

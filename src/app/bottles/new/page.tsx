@@ -1,3 +1,4 @@
+import { CurrencyProvider } from "@/components/currency";
 import { pageTitle } from "@/i18n/metadata";
 import { getConnectedAis } from "@/lib/ai-grants";
 import { BackLink } from "@/components/back-link";
@@ -33,7 +34,7 @@ export default async function AddBottlesPage({ searchParams }: { searchParams: S
 }
 
 async function FormWithData({ searchParams }: { searchParams: SearchParams }) {
-  const { cellarId } = await getCurrentUser();
+  const { cellarId, currency } = await getCurrentUser();
   const [fridges, wines, params, ais] = await Promise.all([
     getFridges(cellarId),
     getWineNames(cellarId),
@@ -41,13 +42,15 @@ async function FormWithData({ searchParams }: { searchParams: SearchParams }) {
     getConnectedAis(),
   ]);
   return (
-    <AddBottlesForm
-      fridges={fridges}
-      wines={wines}
-      initialPlace={findEmptyPlace(fridges, params)}
-      aiConnected={ais.length > 0}
-      prefill={params.wish ? await loadWish(cellarId, params.wish) : params.draft ? await loadDraft(cellarId, params.draft, fridges) : undefined}
-    />
+    <CurrencyProvider symbol={currency}>
+      <AddBottlesForm
+        fridges={fridges}
+        wines={wines}
+        initialPlace={findEmptyPlace(fridges, params)}
+        aiConnected={ais.length > 0}
+        prefill={params.wish ? await loadWish(cellarId, params.wish) : params.draft ? await loadDraft(cellarId, params.draft, fridges) : undefined}
+      />
+    </CurrencyProvider>
   );
 }
 

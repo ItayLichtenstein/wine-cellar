@@ -1,3 +1,4 @@
+import { currencySymbol } from "@/lib/currency";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createClient } from "@supabase/supabase-js";
 import { after } from "next/server";
@@ -46,9 +47,12 @@ async function handle(request: Request): Promise<Response> {
   // Edit mode: the user chose "make changes itself" for this AI (ADR 0013).
   // The database guard checks the same row on every write.
   const clientId = typeof claims.claims.client_id === "string" ? claims.claims.client_id : null;
-  const { data: grant } = clientId
-    ? await db.from("ai_edit_grants").select("client_id").eq("client_id", clientId).maybeSingle()
-    : { data: null };
+  // And the cellar's currency, in which the AI reads and writes prices (shekels
+  // unless another was chosen). Both at once, so no call waits longer for it.
+  const [{ data: grant }, { data: cellar }] = await Promise.all([
+    clientId ? db.from("ai_edit_grants").select("client_id").eq("client_id", clientId).maybeSingle() : { data: null },
+    db.from("cellars").select("currency").eq("id", cellarId).maybeSingle(),
+  ]);
 
   // AI usage per cellar per day (ADR 0019, update 1): counted after the
   // answer is sent, so the AI never waits for it.
@@ -63,7 +67,7 @@ async function handle(request: Request): Promise<Response> {
       });
   }
 
-  const server = buildMcpServer({ db, cellarId, siteUrl: origin, canEdit: grant !== null });
+  const server = buildMcpServer({ db, cellarId, siteUrl: origin, canEdit: grant !== null, symbol: currencySymbol(cellar?.currency) });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(request);

@@ -5,8 +5,6 @@ export function today(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
 }
 
-export const nis = (n: number) => `₪${Math.round(n).toLocaleString("he-IL")}`;
-
 export function Card({ big, small }: { big: string; small: string }) {
   return (
     <div className="flex flex-col items-center gap-1 rounded-xl bg-surface px-2 py-3 text-center shadow-sm">

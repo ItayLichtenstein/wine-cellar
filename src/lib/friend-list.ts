@@ -1,3 +1,4 @@
+import { currencySymbol, type CurrencySymbol } from "@/lib/currency";
 import { getLocale } from "@/i18n/server";
 import { cellarTitle } from "@/lib/cellar-title";
 import { createClient } from "@/lib/supabase/server";
@@ -14,4 +15,10 @@ export async function getFriendList(): Promise<FriendEntry[]> {
       title: cellarTitle(f.names, custom?.find((c) => c.cellar_id === f.cellar_id)?.custom_name, locale),
     }))
     .sort((a, b) => a.title.localeCompare(b.title, locale));
+}
+
+/** The sign a friend's prices are shown with: their currency, not mine. */
+export async function getCellarCurrency(cellarId: string): Promise<CurrencySymbol> {
+  const { data } = await (await createClient()).rpc("cellar_currency", { p_cellar_id: cellarId });
+  return currencySymbol(data);
 }

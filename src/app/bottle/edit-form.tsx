@@ -1,5 +1,7 @@
 "use client";
 
+import { inCurrency } from "@/lib/currency";
+import { useCurrency } from "@/components/currency";
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
@@ -18,6 +20,7 @@ const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s));
  */
 export function EditForm({ details: d, onCancel, onDone }: { details: BottleDetails; onCancel: () => void; onDone: () => void }) {
   const t = useT();
+  const symbol = useCurrency();
   const [winery, setWinery] = useState(d.winery);
   const [name, setName] = useState(d.name);
   const [type, setType] = useState<WineType>(d.type);
@@ -128,10 +131,10 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
         <Field label={t.bottleForm.toYear}>
           <input value={drinkTo} onChange={(e) => setDrinkTo(e.target.value)} inputMode="numeric" maxLength={4} className={inputClass} />
         </Field>
-        <Field label={t.bottleForm.paid}>
+        <Field label={inCurrency(t.bottleForm.paid, symbol)}>
           <input value={paid} onChange={(e) => setPaid(e.target.value)} inputMode="decimal" className={inputClass} />
         </Field>
-        <Field label={t.bottleForm.regular}>
+        <Field label={inCurrency(t.bottleForm.regular, symbol)}>
           <input value={regular} onChange={(e) => setRegular(e.target.value)} inputMode="decimal" className={inputClass} />
         </Field>
       </div>
