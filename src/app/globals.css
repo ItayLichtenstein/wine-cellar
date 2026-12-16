@@ -380,3 +380,30 @@ input[type="radio"],
 input[type="file"] {
   cursor: pointer;
 }
+
+/* Score slider before a score is given (score-input.tsx): a bare track, no
+   thumb, so it does not look as if 3 was chosen. */
+.range-empty {
+  appearance: none;
+  height: 1rem;
+  background: transparent;
+}
+.range-empty::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+}
+.range-empty::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 0.375rem;
+  opacity: 0;
+}
+.range-empty::-moz-range-track {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+}
+.range-empty::-moz-range-thumb {
+  opacity: 0;
+}
