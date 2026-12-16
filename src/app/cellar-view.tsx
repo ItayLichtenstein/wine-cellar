@@ -15,7 +15,8 @@ import { bottlesIn, fridgeCapacity } from "@/lib/fridge-layout";
 import type { FridgeView, LooseBottle } from "@/lib/fridges";
 import { applyMove } from "@/lib/optimistic-move";
 import { useClosedThisVisit } from "./use-closed-this-visit";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { placeInFridges } from "@/lib/where";
 import { createClient } from "@/lib/supabase/client";
 import { BottleSheet, type SheetPreview } from "./bottle-sheet";
 import { prefetchBottleDetails } from "./bottle/details";
@@ -51,6 +52,7 @@ export function CellarView({
 }) {
   const router = useRouter();
   const t = useT();
+  const locale = useLocale();
   const [openId, setOpenId] = useState<string | null>(null);
   const closeSheet = useBackToClose(openId !== null, () => setOpenId(null));
   const [movingId, setMovingId] = useState<string | null>(null);
@@ -143,6 +145,7 @@ export function CellarView({
       {/* Stays while moving, so the fridge below does not jump up. */}
       {drinkNow.length > 0 && <DrinkNow rows={drinkNow} onOpen={(id) => !movingId && setOpenId(id)} />}
 
+      {hasBottles && (
       <div className="flex items-center justify-end">
         {/* One on/off button: labels are on unless the user turns them off. */}
         <button
@@ -156,6 +159,7 @@ export function CellarView({
           {t.cellar.showLabels}
         </button>
       </div>
+      )}
 
       {fridges.length > 1 && (
         // Scrolls sideways only. py-2 holds the buttons' 44px tap area (hit-44),
@@ -238,6 +242,7 @@ export function CellarView({
       {openId && !sheet && (
         <BottleSheet
           bottleId={openId}
+          place={placeInFridges(fridges, openId, locale)}
           preview={previewOf(openId, fridges, loose, drinkNow)}
           onClose={closeSheet}
           onMove={() => {
