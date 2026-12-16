@@ -14,7 +14,7 @@ import {
 } from "@/lib/bottle-list";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { BODIES } from "@/lib/wine-extra";
-import { useLocale, useT } from "@/i18n/provider";
+import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { countryName } from "@/lib/wine-names";
 import { prefetchBottleDetails } from "@/app/bottle/details";
 import { refreshAfterChange } from "@/lib/own-change";
@@ -24,6 +24,7 @@ const SORT_KEYS: SortKey[] = ["price", "state", "name", "year"];
 export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
   const router = useRouter();
   const t = useT();
+  const englishSite = useEnglishSite();
   const locale = useLocale();
   // Countries in the reader's language, so the filter has one "Spain", not "Spain" and "ספרד".
   const bottles = useMemo(() => saved.map((b) => ({ ...b, country: countryName(b.country, locale) })), [saved, locale]);
@@ -148,10 +149,12 @@ export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 pb-2">
-              <input type="checkbox" checked={filters.kosherOnly} onChange={(e) => set("kosherOnly", e.target.checked)} />
-              {l.kosherOnly}
-            </label>
+            {!englishSite && (
+              <label className="flex items-center gap-2 pb-2">
+                <input type="checkbox" checked={filters.kosherOnly} onChange={(e) => set("kosherOnly", e.target.checked)} />
+                {l.kosherOnly}
+              </label>
+            )}
           </div>
           {active > 0 && (
             <button type="button" onClick={() => setFilters({ ...EMPTY_FILTERS, text: filters.text })} className="self-start underline underline-offset-2">

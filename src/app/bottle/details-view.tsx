@@ -2,7 +2,7 @@
 
 import Link from "@/components/link";
 import { useState } from "react";
-import { useLocale, useT } from "@/i18n/provider";
+import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { YearRange } from "@/components/year-range";
 import { createClient } from "@/lib/supabase/client";
@@ -30,6 +30,7 @@ export function DetailsView({
   onWinePage?: boolean;
 }) {
   const t = useT();
+  const englishSite = useEnglishSite();
   const locale = useLocale();
   // Same inputs as the fridge badge (including the peak), so both always agree.
   const state = drinkState(
@@ -83,7 +84,7 @@ export function DetailsView({
           [t.bottle.origin, [d.extra.region, countryName(d.extra.country, locale)].filter(Boolean).join(", ")],
           [t.bottle.critics, criticSummary(d.extra.critics, t) ?? ""],
           [t.bottle.alcohol, d.extra.alcohol ? `${d.extra.alcohol}%` : ""],
-          [t.bottle.kosher, d.extra.kosher === "yes" ? t.bottle.kosherYes : d.extra.kosher === "no" ? t.bottle.kosherNo : ""],
+          [t.bottle.kosher, englishSite ? "" : d.extra.kosher === "yes" ? t.bottle.kosherYes : d.extra.kosher === "no" ? t.bottle.kosherNo : ""],
           [t.bottle.shape, d.extra.shape === "burgundy" ? t.bottle.burgundy : ""],
           // Only a size that is not the ordinary one: a standard bottle says so only on the wine page.
           [t.bottle.size, d.size && d.size !== "standard" ? t.bottleSize[d.size] : ""],

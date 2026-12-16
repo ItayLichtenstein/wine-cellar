@@ -1,17 +1,19 @@
 import type { MetadataRoute } from "next";
+import { getEnglishSite } from "@/i18n/server";
 
 /**
  * Lets the site be installed as an app (spec: PWA only, no app stores):
  * its own icon on the home screen, full screen, the burgundy theme.
  * No service worker yet, so nothing (and certainly no user data) is cached.
  */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const english = await getEnglishSite();
   return {
     name: "Wine Cellar",
     short_name: "Wine Cellar",
-    description: "עוזר לך להחליט איזה בקבוק פותחים הערב",
-    lang: "he",
-    dir: "rtl",
+    description: english ? "Helps you decide which bottle to open tonight" : "עוזר לך להחליט איזה בקבוק פותחים הערב",
+    lang: english ? "en" : "he",
+    dir: english ? "ltr" : "rtl",
     start_url: "/",
     display: "standalone",
     // The launch screen color (Android, and newer iPhones that draw it from the manifest):

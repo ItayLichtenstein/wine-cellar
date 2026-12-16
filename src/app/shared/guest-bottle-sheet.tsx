@@ -2,7 +2,7 @@
 
 import { YearRange, yearRangeText } from "@/components/year-range";
 import { useEffect } from "react";
-import { useLocale, useT } from "@/i18n/provider";
+import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { countryName, grapeNames } from "@/lib/wine-names";
 import { DragHandle } from "@/components/drag-handle";
 import { PageDim } from "@/components/page-dim";
@@ -19,6 +19,7 @@ import { criticSummary } from "@/lib/wine-extra";
  */
 export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: SharedBottle; showPrice: boolean; onClose: () => void }) {
   const t = useT();
+  const englishSite = useEnglishSite();
   const locale = useLocale();
   const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose);
   useEffect(() => {
@@ -36,7 +37,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
     [t.bottle.peak, range(b.peakFrom, b.peakTo), b.peakFrom && b.peakTo ? "ltr" : "auto"],
     [t.bottle.critics, criticSummary(b.critics, t) ?? "", "auto"],
     [t.bottle.alcohol, b.alcohol ? `${b.alcohol}%` : ""],
-    [t.bottle.kosher, b.kosher === "yes" ? t.bottle.kosherYes : b.kosher === "no" ? t.bottle.kosherNo : ""],
+    [t.bottle.kosher, englishSite ? "" : b.kosher === "yes" ? t.bottle.kosherYes : b.kosher === "no" ? t.bottle.kosherNo : ""],
     [t.guest.where, b.where],
     [t.bottle.price, showPrice && b.price !== null ? `₪${b.price}` : ""],
   ];

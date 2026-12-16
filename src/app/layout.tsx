@@ -5,7 +5,8 @@ import { BottomNav } from "@/components/bottom-nav";
 import { UndoDrinkBar } from "@/components/undo-drink-bar";
 import { ErrorReporter } from "@/components/error-reporter";
 import { I18nProvider } from "@/i18n/provider";
-import { getLocale, getT } from "@/i18n/server";
+import { getEnglishSite, getLocale, getT } from "@/i18n/server";
+import { ENGLISH_HOST } from "@/lib/site";
 import { splashLinks } from "@/lib/splash";
 import "./globals.css";
 
@@ -24,6 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { title, text, locale } = t.preview;
   return {
     ...BASE_METADATA,
+    // The English address shares its own links and picture, not the Hebrew one's.
+    ...((await getEnglishSite()) && process.env.VERCEL && { metadataBase: new URL(`https://${ENGLISH_HOST}`) }),
     title: t.titles.app,
     description: text,
     openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website" },
@@ -88,5 +91,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
 /** Reads the cookie (dynamic, hence inside Suspense) and hands the language down. */
 async function WithLocale({ children }: { children: React.ReactNode }) {
-  return <I18nProvider locale={await getLocale()}>{children}</I18nProvider>;
+  return (
+    <I18nProvider locale={await getLocale()} englishSite={await getEnglishSite()}>
+      {children}
+    </I18nProvider>
+  );
 }
