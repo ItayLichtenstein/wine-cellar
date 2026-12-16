@@ -2,8 +2,9 @@
 // and describing the fridges back to the AI in the same words. Pure, so
 // both directions are tested; used by the MCP server and the approval screen.
 
+import { dictionaries } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
-import type { DraftPlace } from "./drafts";
+import { isOutside, type DraftPlace } from "./drafts";
 import { zoneLabel } from "./zone-label";
 
 type Zone = { id: string; kind: "row" | "stack"; capacity: number; label: string; bottles: { slot: number | null; id?: string; title?: string; year?: number | null }[] };
@@ -71,6 +72,11 @@ export function resolvePlaces(fridges: Fridge[], places: DraftPlace[], taken: Se
   return out.filter(Boolean);
 }
 
+/** Where a moved bottle goes: a free place, or outside the fridge (no zone). Null = the place does not exist or is taken. */
+export type MoveTarget = { zoneId: string | null; slot: number | null };
+export const resolveTarget = (fridges: Fridge[], to: DraftPlace): MoveTarget | null =>
+  isOutside(to) ? { zoneId: null, slot: null } : (resolvePlaces(fridges, [to])[0] ?? null);
+
 /** The fridges as the AI should read them: numbered like the screen, with free slots. */
 export function describeFridges(fridges: Fridge[]): string {
   if (fridges.length === 0) return "No fridge yet. Offer to set one up with create_fridge (from a photo of it, its brand and model, or the user's description), or the user can do it on the site.";
@@ -88,6 +94,7 @@ export function describeFridges(fridges: Fridge[]): string {
       return [`Fridge ${i + 1}: "${f.name}"${cabinet}`, ...shelves].join("\n");
     })
     .join("\n")
+    .concat("\nShelf 0 = outside the fridge, in every tool that takes a place of a bottle in the cellar.")
     .concat(fridges.length > 1 ? `\n${fridges.length} fridges: always pass \`fridge\` (its name, or its number as above) in every place.` : "");
 }
 
@@ -115,20 +122,21 @@ export type FoundBottle = { id: string; where: string };
  * case) and vintage; if the AI said where it is, the one there. Bottles in
  * the fridge first, then the ones outside it. A move without a place is the
  * other way round: it puts away the bottle waiting outside, and must not
- * shuffle the same wine already in the fridge (15 Dec 2026). Null = not found.
+ * shuffle the same wine already in the fridge (15 Dec 2026), unless it is the
+ * move that takes a bottle out. Null = not found.
  */
 export function findBottle(
   fridges: Fridge[],
   loose: { id: string; title: string; year: number | null; status?: "unplaced" | "in_transit" }[],
-  ref: { kind?: string; winery: string; name: string; year: number | null; at: DraftPlace | null; outside?: boolean },
+  ref: { kind?: string; winery: string; name: string; year: number | null; at: DraftPlace | null; to?: DraftPlace },
 ): FoundBottle | null {
   const title = `${ref.winery} – ${ref.name}`.toLowerCase();
   const same = (b: { title?: string; year?: number | null }) => b.title?.toLowerCase() === title && (b.year ?? null) === ref.year;
   const waiting = loose.find((b) => same(b) && b.status !== "in_transit");
   const outside = waiting ?? loose.find(same);
   const found = (b: { id: string }) => ({ id: b.id, where: "מחוץ למקרר" });
-  if (!ref.at && ref.outside) return outside ? found(outside) : null;
-  if (!ref.at && ref.kind === "move" && waiting) return found(waiting);
+  if (isOutside(ref.at)) return outside ? found(outside) : null;
+  if (!ref.at && ref.kind === "move" && waiting && !isOutside(ref.to)) return found(waiting);
   const multi = fridges.length > 1;
   for (const f of fridges) {
     for (const [si, shelf] of f.shelves.entries()) {
@@ -154,6 +162,7 @@ export function findBottle(
  * fridge drawing.
  */
 export function placeText(fridges: Fridge[], p: DraftPlace, locale: Locale = "he"): string {
+  if (isOutside(p)) return dictionaries[locale].where.unplaced;
   const fridge = pickFridge(fridges, p.fridge);
   const zones = fridge?.shelves[p.shelf - 1]?.zones ?? [];
   const zone = zones.length > 1 ? zones[p.zone - 1] : undefined;

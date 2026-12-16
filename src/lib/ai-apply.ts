@@ -4,7 +4,7 @@
 // so both follow the same rules (ADR 0013).
 
 import { attachDraftImage } from "./draft-image";
-import { resolvePlaces } from "./draft-places";
+import { resolvePlaces, type MoveTarget } from "./draft-places";
 import type { ActionDraft, BottleDraft } from "./drafts";
 import type { Db, FridgeView } from "./fridges";
 
@@ -88,10 +88,10 @@ export async function applyDrink(db: Db, bottleId: string, a: Extract<ActionDraf
   return { ok: true, undo: { bottle: bottleId, tasting, status: was.status, zone_id: was.zone_id, slot: was.slot } };
 }
 
-/** Moves a bottle to a free place (target already checked by resolvePlaces). */
-export async function applyMove(db: Db, bottleId: string, target: { zoneId: string; slot: number | null }): Promise<ActionResult> {
+/** Moves a bottle to a free place or outside the fridge (target already checked by resolveTarget). */
+export async function applyMove(db: Db, bottleId: string, target: MoveTarget): Promise<ActionResult> {
   const was = await before(db, bottleId);
-  const { error } = await db.rpc("move_bottle", { p_bottle_id: bottleId, p_zone_id: target.zoneId, p_slot: target.slot ?? undefined });
+  const { error } = await db.rpc("move_bottle", { p_bottle_id: bottleId, p_zone_id: target.zoneId as string, p_slot: target.slot ?? undefined });
   if (error || !was) return { ok: false };
   return { ok: true, undo: { bottle: bottleId, zone_id: was.zone_id, slot: was.slot } };
 }

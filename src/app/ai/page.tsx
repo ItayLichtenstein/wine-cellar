@@ -15,7 +15,7 @@ import { ManualTools, PendingDrafts, type PendingDraft } from "./ai-tools";
 import { getConnectedAis } from "@/lib/ai-grants";
 import { AI_PROVIDERS, type AiKey, CONNECTABLE } from "@/lib/ai-providers";
 import { AiLogo } from "@/components/ai-logos";
-import { describeFridges, findBottle, placeText, resolvePlaces } from "@/lib/draft-places";
+import { describeFridges, findBottle, placeText, resolveTarget } from "@/lib/draft-places";
 import { ConnectAi, MixedText } from "./connect-ai";
 import { PendingActions, type PendingAction } from "./pending-actions";
 import { ConnectedAis } from "./connected-ais";
@@ -111,7 +111,7 @@ async function WithData() {
     const r = parseActionDraft(d.kind, d.payload);
     if (!r.ok) return [];
     const bottle = findBottle(fridges, loose, r.action);
-    const target = r.action.kind === "move" ? (resolvePlaces(fridges, [r.action.to])[0] ?? null) : null;
+    const target = r.action.kind === "move" ? resolveTarget(fridges, r.action.to) : null;
     const targetText = r.action.kind === "move" ? placeText(fridges, r.action.to, locale) : "";
     return [{ id: d.id, action: r.action, bottle, target, targetText }];
   });

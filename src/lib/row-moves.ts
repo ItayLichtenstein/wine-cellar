@@ -4,12 +4,12 @@
 // all are lifted first and put down together, with move_bottles().
 
 import { findBottle, firstFree, pickFridge } from "./draft-places";
-import type { DraftPlace } from "./drafts";
+import { isOutside, type DraftPlace } from "./drafts";
 
 type Bottle = { slot: number | null; id?: string; title?: string; year?: number | null };
 type Zone = { id: string; kind: "row" | "stack"; capacity: number; label: string; bottles: Bottle[] };
 type Fridge = { name: string; shelves: { zones: Zone[] }[] };
-export type MoveRef = { winery: string; name: string; year: number | null; at: DraftPlace | null; outside?: true; to: DraftPlace };
+export type MoveRef = { winery: string; name: string; year: number | null; at: DraftPlace | null; to: DraftPlace };
 /** One bottle as move_bottles() takes it; no zone = outside the fridge. */
 export type BottleMove = { bottle: string; zone: string | null; slot: number | null };
 
@@ -33,10 +33,10 @@ export function planTogether(fridges: Fridge[], loose: Parameters<typeof findBot
   for (const i of refs.map((_, n) => n).sort((a, b) => Number(!refs[a].at) - Number(!refs[b].at))) {
     const { to } = refs[i];
     const found = findBottle(rest(), loose.filter((b) => !lifted.has(b.id)), { ...refs[i], kind: "move" });
-    const zone = pickFridge(fridges, to.fridge)?.shelves[to.shelf - 1]?.zones[to.zone - 1];
-    if (!found || !zone) return null;
+    const zone = isOutside(to) ? null : pickFridge(fridges, to.fridge)?.shelves[to.shelf - 1]?.zones[to.zone - 1];
+    if (!found || zone === undefined) return null;
     lifted.add(found.id);
-    moves[i] = { bottle: found.id, zone: zone.id, slot: to.slot };
+    moves[i] = { bottle: found.id, zone: zone?.id ?? null, slot: zone ? to.slot : null };
   }
 
   let swaps = false;

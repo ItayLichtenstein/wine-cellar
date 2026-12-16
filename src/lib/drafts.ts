@@ -53,8 +53,11 @@ export type BottleDraft = {
  * slot 2". Shelves and slots count from 1, as on screen; zone 1 is the
  * first part of the shelf (back row / upper layer / the only row), zone 2
  * the next (front row / lower layer), and so on. No fridge = the first one.
+ * Shelf 0 is outside the fridge: a place like any other, without zones or slots.
  */
 export type DraftPlace = { fridge: string; shelf: number; zone: number; slot: number | null };
+export const OUTSIDE: DraftPlace = { fridge: "", shelf: 0, zone: 1, slot: null };
+export const isOutside = (p: DraftPlace | null | undefined) => p?.shelf === 0;
 
 const TYPE_ALIASES: Record<string, DraftWineType> = {
   red: "red", אדום: "red", rouge: "red", tinto: "red", rosso: "red",
@@ -119,7 +122,7 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
   const peakFrom = int(pick(o, "peak_from", "peakFrom")) ?? undefined;
   const peakTo = int(pick(o, "peak_to", "peakTo")) ?? undefined;
   const badPeak = [peakFrom, peakTo].some((y) => y !== undefined && (y < 1900 || y > 2100)) || (peakFrom !== undefined && peakTo !== undefined && peakTo < peakFrom);
-  const places = onTheWay ? [] : (Array.isArray(rawPlaces) ? rawPlaces : rawPlaces ? [rawPlaces] : []).flatMap(parsePlace).slice(0, quantity);
+  const places = onTheWay ? [] : (Array.isArray(rawPlaces) ? rawPlaces : rawPlaces ? [rawPlaces] : []).flatMap(parsePlace).filter((p) => !isOutside(p)).slice(0, quantity);
   const linkText = text(pick(o, "link_url", "link", "url"), 2048);
   const link = /^https?:\/\/\S+$/.test(linkText) ? linkText : "";
   return {
@@ -157,7 +160,9 @@ export function parseBottleDraft(input: unknown, thisYear: number): ParseResult 
 export function parsePlace(input: unknown): DraftPlace[] {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return [];
   const o = input as Record<string, unknown>;
-  const shelf = int(pick(o, "shelf", "מדף"));
+  const rawShelf = pick(o, "shelf", "מדף");
+  if (rawShelf === 0 || rawShelf === "0") return [OUTSIDE];
+  const shelf = int(rawShelf);
   if (shelf === null || shelf > 30) return [];
   const zone = int(pick(o, "zone", "row", "layer", "part")) ?? 1;
   const slot = int(pick(o, "slot", "position", "מקום"));
@@ -262,8 +267,8 @@ export function buildPrompt(task: "add" | "drink", cellar: CellarLine[], extra: 
  * it is if there are several); the site finds it and shows which one.
  */
 export type ActionDraft =
-  | { kind: "drink"; winery: string; name: string; year: number | null; at: DraftPlace | null; outside?: true; date: string | null; notes: string; score: number | null }
-  | { kind: "move"; winery: string; name: string; year: number | null; at: DraftPlace | null; outside?: true; to: DraftPlace };
+  | { kind: "drink"; winery: string; name: string; year: number | null; at: DraftPlace | null; date: string | null; notes: string; score: number | null }
+  | { kind: "move"; winery: string; name: string; year: number | null; at: DraftPlace | null; to: DraftPlace };
 
 export function parseActionDraft(kind: string, input: unknown): { ok: true; action: ActionDraft } | { ok: false; error: string } {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return { ok: false, error: "Expected an object." };
@@ -273,19 +278,19 @@ export function parseActionDraft(kind: string, input: unknown): { ok: true; acti
   if (!winery || !name) return { ok: false, error: "\"winery\" and \"name\" are required, exactly as in search_cellar." };
   const rawYear = pick(o, "year", "vintage");
   const year = typeof rawYear === "string" && /^n\.?v\.?$/i.test(rawYear.trim()) ? null : int(rawYear);
-  const at = parsePlace(pick(o, "at", "from", "place"))[0] ?? null;
-  const outside = !at && o.outside === true ? { outside: true as const } : {};
+  // `outside: true` is how drafts until 16 Dec 2026 said shelf 0.
+  const at = parsePlace(pick(o, "at", "from", "place"))[0] ?? (o.outside === true ? OUTSIDE : null);
   if (kind === "move") {
     const to = parsePlace(pick(o, "to", "destination"))[0];
-    if (!to) return { ok: false, error: "\"to\" is required: { \"shelf\": 2, \"zone\": 1, \"slot\": 3 } (see fridge_layout)." };
-    return { ok: true, action: { kind: "move", winery, name, year, at, ...outside, to } };
+    if (!to) return { ok: false, error: "\"to\" is required: { \"shelf\": 2, \"zone\": 1, \"slot\": 3 } (see fridge_layout), or { \"shelf\": 0 } for outside the fridge." };
+    return { ok: true, action: { kind: "move", winery, name, year, at, to } };
   }
   if (kind === "drink") {
     const rawDate = text(pick(o, "date", "tasted_on"), 10);
     const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
     const rawScore = Number(pick(o, "score", "rating"));
     const score = Number.isFinite(rawScore) && rawScore >= 1 && rawScore <= 5 ? Math.round(rawScore * 10) / 10 : null;
-    return { ok: true, action: { kind: "drink", winery, name, year, at, ...outside, date, notes: text(pick(o, "notes", "note"), 1000), score } };
+    return { ok: true, action: { kind: "drink", winery, name, year, at, date, notes: text(pick(o, "notes", "note"), 1000), score } };
   }
   return { ok: false, error: "Unknown kind." };
 }

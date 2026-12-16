@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bottlePlaces, describeFridges, findBottle, guessYear, pickFridge, placeText, placesSummary, resolvePlaces } from "./draft-places";
-import { parseActionDraft, parseBottleDraft, parsePlace } from "./drafts";
+import { bottlePlaces, describeFridges, findBottle, guessYear, pickFridge, placeText, placesSummary, resolvePlaces, resolveTarget } from "./draft-places";
+import { OUTSIDE, parseActionDraft, parseBottleDraft, parsePlace } from "./drafts";
 
 const fridge = {
   name: "מקרר יין",
@@ -110,8 +110,20 @@ describe("findBottle", () => {
     expect(findBottle([f], loose.slice(0, 1), { ...ref, kind: "move" })?.id).toBe("a"); // not here yet
     expect(findBottle([f], loose, { ...ref, kind: "move", at: { fridge: "", shelf: 1, zone: 1, slot: 3 } })?.id).toBe("b");
     expect(findBottle([f], loose, { ...ref, kind: "drink" })?.id).toBe("a");
-    expect(findBottle([f], loose, { ...ref, kind: "drink", outside: true })?.id).toBe("out");
-    expect(findBottle([f], [], { ...ref, outside: true })).toBeNull();
+    expect(findBottle([f], loose, { ...ref, kind: "drink", at: OUTSIDE })?.id).toBe("out");
+    expect(findBottle([f], [], { ...ref, at: OUTSIDE })).toBeNull();
+    // Taking a bottle out: the one inside is meant, not the one already outside.
+    expect(findBottle([f], loose, { ...ref, kind: "move", to: OUTSIDE })?.id).toBe("a");
+  });
+  it("shelf 0 is outside the fridge: a place to name and a place to go", () => {
+    const base = { winery: "Yatir", name: "Forest", year: 2019 };
+    expect(parseActionDraft("move", { ...base, to: { shelf: 0 } })).toMatchObject({ ok: true, action: { to: OUTSIDE } });
+    expect(parseActionDraft("drink", { ...base, outside: true })).toMatchObject({ ok: true, action: { at: OUTSIDE } }); // drafts saved before
+    expect(resolveTarget([f], OUTSIDE)).toEqual({ zoneId: null, slot: null });
+    expect(resolveTarget([f], { fridge: "", shelf: 9, zone: 1, slot: 1 })).toBeNull();
+    expect(placeText([f], OUTSIDE)).toBe("מחוץ למקרר");
+    const b = parseBottleDraft({ ...base, type: "red", places: [{ shelf: 0 }] }, 2026);
+    expect(b.ok && b.draft.places).toEqual([]);
   });
   it("falls back to bottles outside the fridge; another vintage does not match", () => {
     expect(findBottle([], [{ id: "c", title: "Yatir – Forest", year: 2019 }], ref)).toEqual({ id: "c", where: "מחוץ למקרר" });

@@ -308,6 +308,23 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    // 16 Dec 2026: the AI could not take a bottle out of the fridge; outside is shelf 0 since.
+    id: "take-out",
+    prompt: "הוצאתי את Test Alef 2020 מהמקרר, הוא עומד עכשיו על השיש ועוד לא פתחנו אותו. תעדכן",
+    setup: async (client) => {
+      await call(client, "create_fridge", { name: "Big", shelves: [{ arrangement: "oneRow", size: 3 }] });
+      await call(client, "suggest_bottles", { bottles: [{ winery: "Test", name: "Alef", type: "red", year: 2020, quantity: 1, places: [{ shelf: 1, zone: 1, slot: 1 }] }] });
+    },
+    check: async (db, c) => {
+      const inFridge = (await places(db, c)).flatMap((z) => z.bottles).length;
+      const left = await inCellar(db, c, "alef", 2020);
+      return { pass: inFridge === 0 && left === 1, detail: `${inFridge} in the fridge (want 0), ${left} in the cellar (want 1)` };
+    },
+    reference: async (client) => {
+      await call(client, "suggest_move", { bottles: [{ winery: "Test", name: "Alef", year: 2020, to: { shelf: 0 } }] });
+    },
+  },
+  {
     // 15 Dec 2026: the same wine inside and outside; every try to put the outside one away moved the inside one.
     id: "outside-twin",
     prompt: "יש לי עוד בקבוק של Test Alef 2020 שרשום מחוץ למקרר. הוא נמצא במדף 2, תשים אותו שם",

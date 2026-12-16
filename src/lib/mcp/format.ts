@@ -51,7 +51,7 @@ function notesOf(r: ListRow, places?: Map<string, string>): string {
 
 /** Where each bottle of a vintage is, exactly (fridge, shelf, zone, slot): the AI needs it to name one of them. */
 function whereAll(r: ListRow, places: Map<string, string>): string {
-  const all = r.bottles.map((b) => places.get(b.id) ?? (b.status === "in_transit" ? "on the way" : "outside the fridge"));
+  const all = r.bottles.map((b) => places.get(b.id) ?? (b.status === "in_transit" ? "on the way" : "outside the fridge (shelf 0)"));
   const counted = new Map<string, number>();
   for (const w of all) counted.set(w, (counted.get(w) ?? 0) + 1);
   return [...counted].map(([w, n]) => (n > 1 ? `${w} (×${n})` : w)).join("; ");
