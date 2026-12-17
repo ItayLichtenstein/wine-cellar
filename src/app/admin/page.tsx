@@ -160,7 +160,7 @@ async function AdminData() {
         )}
       </section>
 
-      <UsersPanel users={users.data ?? []} />
+      <UsersPanel users={users.data ?? []} now={new Date().toISOString()} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{a.logTitle}</h2>

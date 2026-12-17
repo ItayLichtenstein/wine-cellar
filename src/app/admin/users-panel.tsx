@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { inputClass } from "@/app/bottle/details";
 import { useT } from "@/i18n/provider";
 import { daysAgo } from "@/lib/admin";
@@ -27,12 +27,13 @@ type Action = "ban" | "unban" | "sign_out" | "delete_user" | "add_admin" | "remo
  * The user list with a search box. Tapping a user opens their actions.
  * Destructive actions ask once, with an optional reason that goes to the log;
  * deleting also asks to type the confirmation word.
+ * `now` comes from the server: with a clock of its own the browser could count
+ * another day than the HTML it received, and React throws the page away (#418).
  */
-export function UsersPanel({ users }: { users: AdminUser[] }) {
+export function UsersPanel({ users, now }: { users: AdminUser[]; now: string }) {
   const a = useT().admin;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const now = useMemo(() => new Date(), []);
   const q = query.trim().toLowerCase();
   const shown = q ? users.filter((u) => `${u.display_name} ${u.cellar_name ?? ""}`.toLowerCase().includes(q)) : users;
 
@@ -50,7 +51,7 @@ export function UsersPanel({ users }: { users: AdminUser[] }) {
       />
       <ul className="flex flex-col divide-y divide-muted/15 rounded-xl bg-surface shadow-sm">
         {shown.map((u) => {
-          const days = daysAgo(u.last_active, now);
+          const days = daysAgo(u.last_active, new Date(now));
           return (
             <li key={u.user_id}>
               <button
