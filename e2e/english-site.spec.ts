@@ -23,6 +23,17 @@ test.describe("the English address", () => {
     expect(await page.title()).not.toMatch(HEBREW);
   });
 
+  test("a shared link shows the picture in its own language", async ({ request }) => {
+    for (const [host, lang] of [[EN, "en"], ["http://localhost:3000", "he"]]) {
+      // As a link preview bot: no cookies, and only the first HTML.
+      const html = await (await request.get(`${host}/login`, { headers: { "user-agent": "facebookexternalhit/1.1", cookie: "" } })).text();
+      const picture = html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "";
+      expect(picture).toContain(`/opengraph-image-${lang}.jpg`);
+      const file = await request.get(`${host}/opengraph-image-${lang}.jpg`);
+      expect(file.headers()["content-type"]).toBe("image/jpeg");
+    }
+  });
+
   test("a new user picks a currency with the name, and prices are in it everywhere", async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto(`${EN}/dev-login?as=new`);

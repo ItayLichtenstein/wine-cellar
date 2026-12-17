@@ -1,6 +1,6 @@
 # Image credits
 
-`readme-cellar-light.jpg` and `readme-cellar-dark.jpg` show the demo cellar (`scripts/demo-cellar/`). The label photos in it come from Wikimedia Commons, cropped and resized. Each is used under its own license, and the screenshots themselves are shared under CC BY-SA 4.0. Links lead to each photo's page with its author.
+`readme-cellar-light.jpg` and `readme-cellar-dark.jpg` show the demo cellar (`scripts/demo-cellar/`). So do the phone screens in `public/opengraph-image-he.jpg` and `public/opengraph-image-en.jpg`. The label photos in it come from Wikimedia Commons, cropped and resized. Each is used under its own license, and the screenshots themselves are shared under CC BY-SA 4.0. Links lead to each photo's page with its author.
 
 - [2003 Antinori Tiganello](https://commons.wikimedia.org/wiki/File:2003_Antinori_Tiganello.jpg) – CC BY-SA 2.0
 - [Brunello di Montalcino - Biondi Santi - Bottle](https://commons.wikimedia.org/wiki/File:Brunello_di_Montalcino_-_Biondi_Santi_-_Bottle.jpg) – CC BY-SA 3.0

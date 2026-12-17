@@ -783,7 +783,7 @@ export const he = {
     signOut: "התנתקות",
   },
   // The preview a shared link gets (WhatsApp, LinkedIn, GitHub).
-  preview: { title: "מרתף יין · יודעים בדיוק מה יש במקרר", text: "עוזר להחליט איזה בקבוק פותחים הערב", locale: "he_IL" },
+  preview: { title: "מרתף יין · יודעים בדיוק מה יש במקרר", text: "עוזר להחליט איזה בקבוק פותחים הערב", locale: "he_IL", image: "/opengraph-image-he.jpg" },
   titles: {
     admin: "ניהול",
     app: "מרתף יין",

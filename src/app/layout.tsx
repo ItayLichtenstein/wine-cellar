@@ -23,14 +23,16 @@ const heebo = Heebo({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   const { title, text, locale } = t.preview;
+  // The picture shows the app's own screens, so each language has its own.
+  const images = [{ url: t.preview.image, width: 1200, height: 630, type: "image/jpeg", alt: t.titles.app }];
   return {
     ...BASE_METADATA,
     // The English address shares its own links and picture, not the Hebrew one's.
     ...((await getEnglishSite()) && process.env.VERCEL && { metadataBase: new URL(`https://${ENGLISH_HOST}`) }),
     title: t.titles.app,
     description: text,
-    openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website" },
-    twitter: { card: "summary_large_image", title, description: text },
+    openGraph: { title, description: text, siteName: t.titles.app, locale, type: "website", images },
+    twitter: { card: "summary_large_image", title, description: text, images },
   };
 }
 
