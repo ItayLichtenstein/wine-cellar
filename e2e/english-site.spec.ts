@@ -28,8 +28,8 @@ test.describe("the English address", () => {
       // As a link preview bot: no cookies, and only the first HTML.
       const html = await (await request.get(`${host}/login`, { headers: { "user-agent": "facebookexternalhit/1.1", cookie: "" } })).text();
       const picture = html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "";
-      expect(picture).toContain(`/opengraph-image-${lang}.jpg`);
-      const file = await request.get(`${host}/opengraph-image-${lang}.jpg`);
+      expect(picture).toContain(`/opengraph-image-fridge-${lang}.jpg`);
+      const file = await request.get(`${host}/opengraph-image-fridge-${lang}.jpg`);
       expect(file.headers()["content-type"]).toBe("image/jpeg");
     }
   });
