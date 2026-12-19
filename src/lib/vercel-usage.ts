@@ -21,6 +21,24 @@ export function deploymentsToDelete(deployments: Deployment[], nowMs: number): s
 }
 
 /**
+ * `vercel remove --safe` skips deployments that hold an alias, but it also
+ * finds no canceled or failed ones, and with nothing found it fails. Those
+ * were never served, so no alias can point at them: they go without --safe.
+ */
+export function removalBatches(deployments: Deployment[], ids: string[]): { neverServed: string[]; safe: string[] } {
+  const state = new Map(deployments.map((d) => [d.id, d.state]));
+  return {
+    neverServed: ids.filter((id) => state.get(id) === "CANCELED" || state.get(id) === "ERROR"),
+    safe: ids.filter((id) => state.get(id) !== "CANCELED" && state.get(id) !== "ERROR"),
+  };
+}
+
+/** `--safe` found nothing it may remove (all still have an alias): not a failure. */
+export function isNothingUnaliased(cliOutput: string): boolean {
+  return /could not find unaliased deployments/i.test(cliOutput);
+}
+
+/**
  * Did Vercel refuse the token (expired, revoked, missing scope)? The CLI's
  * JSON error says so with "login_required" or a 401/403; anything else is
  * a passing failure and only fails the run.
