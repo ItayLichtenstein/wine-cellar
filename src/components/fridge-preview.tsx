@@ -57,7 +57,7 @@ export function shelfDrawing(zones: { kind: string; capacity: number; label?: st
 // Slot size per view. On a phone labels are 3rem wide so 5 slots still fit
 // a row; from the sm breakpoint (640px) there is room for bigger slots.
 const SLOT_SHAPE: Record<FridgeViewMode, string> = {
-  labels: "h-14 w-12 sm:h-20 sm:w-16 rounded-lg", // portrait, like a label
+  labels: "h-14 w-12 sm:h-20 sm:w-16 rounded-[0.5rem]", // portrait, like a label; corners kept as before the rounder theme
   dots: "size-9 sm:size-11 rounded-full",
 };
 
