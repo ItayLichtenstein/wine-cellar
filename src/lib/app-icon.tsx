@@ -33,3 +33,15 @@ export function appIcon(size: number, padding = 0.12, rounded = false): ImageRes
     { width: size, height: size },
   );
 }
+
+/**
+ * The browser tab icon: the same drawing with narrower margins (padding 0).
+ * Safari puts a white plate, a little larger than the icon, behind an icon
+ * when one dark colour covers more than half of it and the tab bar is dark;
+ * it showed as a white frame (user, 22 Dec). With the wider margins burgundy
+ * was over half. Checked with Safari's own rule on macOS 27.2;
+ * app-icon.test.ts keeps burgundy under half.
+ */
+export function tabIcon(): ImageResponse {
+  return appIcon(64, 0, true);
+}
