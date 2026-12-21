@@ -27,7 +27,7 @@
   --shelf: #7a5132;
   --slot: #4a2f1b; /* an empty place: a hollow in the wood */
   --on-fridge: #f2ebe6;
-  /* Depth behind the page (body::before): the background darkens towards
+  /* Depth behind the page (body, below): the background darkens towards
      the bottom and the edges, under a soft glow at the top. */
   --background-deep: #dfbfb9;
   --glow: rgb(255 246 242 / 0.55);
@@ -121,7 +121,20 @@
    the bar is exactly as dark as the dimmed screen. The page looks the same. */
 body {
   background-color: var(--background);
-  background-image: linear-gradient(var(--background), var(--background));
+  /* Depth behind the page: a gentle darkening downwards, a soft glow, darker
+     sides and a fine grain. All on body's own background, never a fixed
+     layer: iPhone Safari paints its status bar one solid colour when a fixed
+     layer reaches the top. The first layer keeps the top edge exactly the
+     page's colour, so the status bar and the browser's tab bar (theme-color)
+     match the page; the effects start below it (e2e/theme.spec.ts). */
+  background-image:
+    linear-gradient(var(--background) calc(env(safe-area-inset-top) + 1.5rem), transparent calc(env(safe-area-inset-top) + 12rem)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 60%),
+    linear-gradient(90deg, var(--vignette), transparent 22%, transparent 78%, var(--vignette)),
+    linear-gradient(var(--background), var(--background-deep) 100lvh);
+  background-size: 100% 100%, 160px 160px, 100% 100lvh, 100% 100%, 100% 100%;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat, no-repeat;
   color: var(--foreground);
   font-family: var(--font-heebo), system-ui, sans-serif;
   /* viewport-fit=cover (layout.tsx): keep the page out of the notch and the
@@ -129,25 +142,6 @@ body {
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
-}
-
-/* Depth behind the page: a glow at the top, a gentle darkening downwards, a
-   vignette at the edges and a fine grain, so the background is not one flat
-   colour. A fixed layer under everything (z-index -1), not body's own
-   background: body's colour still tints Safari's status bar (above), and on
-   iOS background-attachment: fixed is ignored, which would stretch the
-   gradient over the whole page. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 60%),
-    radial-gradient(140% 100% at 50% 40%, transparent 55%, var(--vignette)),
-    linear-gradient(var(--background), var(--background-deep));
 }
 
 /* The fridge (or cabinet) stands out from the page with a soft shadow and
