@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./helpers";
 
 // The look follows the phone unless the user picks one (decision 4ב).
@@ -61,36 +61,76 @@ test("while a sheet is open, the page's colour is the dimmed one, in the light l
   await expect.poll(async () => (await body()).color).toBe("rgb(236, 211, 206)");
 });
 
-// The status bar (iPhone) and the tab bar (Safari on a computer) take the
-// page's colour, so the page's own top edge must be exactly that colour,
-// with no glow or grain (user, 21 Dec). A fixed layer reaching the top would
-// also make iPhone Safari paint its bar one solid colour.
+// The browser's bars (the iPhone status bar, the tab bar, an installed app's
+// title bar on a computer) are one flat colour: the page's. So the page's own
+// background must be that same flat colour everywhere, at every scroll
+// position, with no glow, grain or seam (user, 21 Dec: three rounds of this).
+// Checked in pixels: the top rows, and a strip down the page's empty edge,
+// on a phone and on a computer, in both looks, at the top, middle and end.
+async function worstDifference(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const png = await page.screenshot({ clip, animations: "disabled" });
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = data;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, img.width, img.height).data;
+    const want = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
+    let worst = 0;
+    let where = "";
+    for (let i = 0; i < px.length; i += 4)
+      for (let k = 0; k < 3; k++) {
+        const d = Math.abs(px[i + k] - want[k]);
+        if (d > worst) [worst, where] = [d, `x ${(i / 4) % img.width}, y ${Math.floor(i / 4 / img.width)}: ${px[i]},${px[i + 1]},${px[i + 2]}`];
+      }
+    return { worst, where };
+  }, `data:image/png;base64,${png.toString("base64")}`);
+}
+
 for (const look of ["light", "dark"] as const) {
-  test(`the top edge of the page is the page's colour, ${look}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: look });
-    await signIn(page, "he", "friend");
-    await expect(page.locator(".wood").first()).toBeVisible();
-    const png = await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 6 }, animations: "disabled" });
-    const { want, top } = await page.evaluate(async (data) => {
-      const img = new Image();
-      img.src = data;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.width;
-      c.height = img.height;
-      const g = c.getContext("2d")!;
-      g.drawImage(img, 0, 0);
-      const px = g.getImageData(0, 0, img.width, img.height).data;
-      let worst = 0;
-      const [r, gr, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
-      for (let i = 0; i < px.length; i += 4) worst = Math.max(worst, Math.abs(px[i] - r), Math.abs(px[i + 1] - gr), Math.abs(px[i + 2] - b));
-      const fixedAtTop = [...document.querySelectorAll("body *")].some((el) => {
-        const s = getComputedStyle(el);
-        return s.position === "fixed" && el.getBoundingClientRect().top <= 0 && s.visibility !== "hidden" && s.display !== "none";
-      }) || getComputedStyle(document.body, "::before").position === "fixed";
-      return { want: worst, top: fixedAtTop };
-    }, `data:image/png;base64,${png.toString("base64")}`);
-    expect(want).toBeLessThanOrEqual(2);
-    expect(top).toBe(false);
-  });
+  for (const [device, size] of [["phone", null], ["computer", { width: 1280, height: 800 }]] as const) {
+    test(`the page's background is one flat colour, ${look}, ${device}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: look });
+      if (size) await page.setViewportSize(size);
+      await signIn(page, "he", "friend");
+      await expect(page.locator(".wood").first()).toBeVisible();
+      const { width, height } = page.viewportSize()!;
+      // No coloured fixed layer may reach the top: iPhone Safari then paints its bar one solid colour.
+      // (A computer's side menu is fixed from the top on purpose, in the page's colour.)
+      const fixedAtTop = await page.evaluate(() => {
+        const painted = (s: CSSStyleDeclaration) =>
+          s.display !== "none" && s.visibility !== "hidden" && (s.backgroundImage !== "none" || !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor));
+        const found = [...document.querySelectorAll("body *")]
+          .filter((el) => {
+            if (innerWidth >= 768 && el.classList.contains("app-nav")) return false;
+            const s = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return s.position === "fixed" && r.top <= 0 && r.height > 0 && painted(s);
+          })
+          .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
+        for (const pseudo of ["::before", "::after"]) if (getComputedStyle(document.body, pseudo).position === "fixed") found.push(`body${pseudo}`);
+        return found;
+      });
+      expect(fixedAtTop).toEqual([]);
+      // On a computer the side menu (and its border line) is on the right; the page is left of it.
+      const pageWidth = size ? Math.floor(await page.locator(".app-nav").evaluate((el) => el.getBoundingClientRect().left)) : width;
+      const top = await worstDifference(page, { x: 0, y: 0, width: pageWidth, height: 6 });
+      expect(top.worst, top.where).toBeLessThanOrEqual(2);
+      // A long page, as a big cellar makes it (the seam of 21 Dec sat one screen down).
+      await page.evaluate(() => document.querySelector("main")!.insertAdjacentHTML("beforeend", '<div style="height:300vh"></div>'));
+      const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      expect(max).toBeGreaterThan(height * 2);
+      for (const at of [0, 0.5, 1]) {
+        await page.evaluate((y) => window.scrollTo(0, y), Math.round(max * at));
+        await page.waitForTimeout(100);
+        // The left edge is empty page in both layouts (the side menu is on the right); the bottom bar is left out.
+        const edge = await worstDifference(page, { x: 0, y: 0, width: 6, height: height - 100 });
+        expect(edge.worst, `scrolled to ${at}, ${edge.where}`).toBeLessThanOrEqual(2);
+      }
+    });
+  }
 }
