@@ -27,6 +27,11 @@
   --shelf: #7a5132;
   --slot: #4a2f1b; /* an empty place: a hollow in the wood */
   --on-fridge: #f2ebe6;
+  /* Depth behind the page (body::before): the background darkens towards
+     the bottom and the edges, under a soft glow at the top. */
+  --background-deep: #dfbfb9;
+  --glow: rgb(255 246 242 / 0.55);
+  --vignette: rgb(90 30 40 / 0.14);
 }
 
 /* Burgundy (dark) theme, the default. "Light" in "More" turns it off, and
@@ -36,12 +41,15 @@
   --background-dim: #150609;
   --foreground: #f4e4c1;
   --muted: #c4ad8a;
-  --surface: #3a131c;
+  --surface: #3d1520;
   --accent: #f2b8c2;
   --on-accent: #000000;
   --danger: oklch(70.4% 0.191 22.216);
   --on-danger: #000000;
   --gold: #c9a96e;
+  --background-deep: #14050a;
+  --glow: rgb(160 40 60 / 0.35);
+  --vignette: rgb(0 0 0 / 0.45);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
@@ -49,12 +57,15 @@
     --background-dim: #150609;
     --foreground: #f4e4c1;
     --muted: #c4ad8a;
-    --surface: #3a131c;
+    --surface: #3d1520;
     --accent: #f2b8c2;
     --on-accent: #000000;
     --danger: oklch(70.4% 0.191 22.216);
     --on-danger: #000000;
     --gold: #c9a96e;
+    --background-deep: #14050a;
+    --glow: rgb(160 40 60 / 0.35);
+    --vignette: rgb(0 0 0 / 0.45);
   }
 }
 
@@ -86,6 +97,11 @@
   --color-on-fridge: var(--on-fridge);
   --color-gold: var(--gold);
   --font-sans: var(--font-heebo);
+  /* Rounder corners everywhere (design refresh, Dec 2026). */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
 }
 
 :root {
@@ -113,6 +129,36 @@ body {
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* Depth behind the page: a glow at the top, a gentle darkening downwards, a
+   vignette at the edges and a fine grain, so the background is not one flat
+   colour. A fixed layer under everything (z-index -1), not body's own
+   background: body's colour still tints Safari's status bar (above), and on
+   iOS background-attachment: fixed is ignored, which would stretch the
+   gradient over the whole page. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 60%),
+    radial-gradient(140% 100% at 50% 40%, transparent 55%, var(--vignette)),
+    linear-gradient(var(--background), var(--background-deep));
+}
+
+/* The fridge (or cabinet) stands out from the page with a soft shadow and
+   a faint light on its top edge. */
+.bg-fridge,
+.bg-cabinet {
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+/* Cards lift slightly off the page. */
+.bg-surface {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 18px -10px rgb(0 0 0 / 0.6);
 }
 
 /* A computer or a tablet (768px and up): the navigation is a side menu
@@ -290,6 +336,21 @@ p, li {
 .wood:nth-child(4n + 2) { background-position: 0 0, 35% 30%; }
 .wood:nth-child(4n + 3) { background-position: 0 0, 15% 65%; }
 .wood:nth-child(4n + 4) { background-position: 0 0, 55% 100%; }
+/* The shelves come in one after another when the fridge appears.
+   "backwards" only: once done, the animation leaves the shelf alone. */
+@keyframes shelf-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+.wood { animation: shelf-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.wood:nth-child(2) { animation-delay: 80ms; }
+.wood:nth-child(3) { animation-delay: 160ms; }
+.wood:nth-child(4) { animation-delay: 240ms; }
+.wood:nth-child(5) { animation-delay: 320ms; }
+.wood:nth-child(6) { animation-delay: 400ms; }
+.wood:nth-child(n + 7) { animation-delay: 480ms; }
+@media (prefers-reduced-motion: reduce) {
+  .wood { animation: none; }
+}
 
 /* Score cheer (score-input.tsx): a soft pop, and sparks flying outwards. */
 @keyframes cheer-pop {
