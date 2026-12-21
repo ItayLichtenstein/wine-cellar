@@ -91,7 +91,7 @@ for (const look of ["light", "dark"] as const) {
     test(`the page's background is one flat colour, ${look}, ${device}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: look });
       if (size) await page.setViewportSize(size);
-      await signIn(page, "he");
+      await signIn(page, "he", "friend");
       await expect(page.locator(".wood").first()).toBeVisible();
       const { width, height } = page.viewportSize()!;
       // No fixed layer may reach the top: iPhone Safari then paints its bar one solid colour.
@@ -103,9 +103,10 @@ for (const look of ["light", "dark"] as const) {
       );
       expect(fixedAtTop).toBe(false);
       expect(await worstDifference(page, { x: 0, y: 0, width, height: 6 })).toBeLessThanOrEqual(2);
-      // The page is taller than the screen, or the scroll checks below prove nothing.
+      // A long page, as a big cellar makes it (the seam of 21 Dec sat one screen down).
+      await page.evaluate(() => document.querySelector("main")!.insertAdjacentHTML("beforeend", '<div style="height:300vh"></div>'));
       const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      expect(max).toBeGreaterThan(200);
+      expect(max).toBeGreaterThan(height * 2);
       for (const at of [0, 0.5, 1]) {
         await page.evaluate((y) => window.scrollTo(0, y), Math.round(max * at));
         await page.waitForTimeout(100);
