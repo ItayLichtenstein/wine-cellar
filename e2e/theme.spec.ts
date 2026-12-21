@@ -94,14 +94,21 @@ for (const look of ["light", "dark"] as const) {
       await signIn(page, "he", "friend");
       await expect(page.locator(".wood").first()).toBeVisible();
       const { width, height } = page.viewportSize()!;
-      // No fixed layer may reach the top: iPhone Safari then paints its bar one solid colour.
-      const fixedAtTop = await page.evaluate(() =>
-        [...document.querySelectorAll("body *")].some((el) => {
-          const s = getComputedStyle(el);
-          return s.position === "fixed" && el.getBoundingClientRect().top <= 0 && s.display !== "none" && s.visibility !== "hidden";
-        }) || getComputedStyle(document.body, "::before").position === "fixed" || getComputedStyle(document.body, "::after").position === "fixed",
-      );
-      expect(fixedAtTop).toBe(false);
+      // No coloured fixed layer may reach the top: iPhone Safari then paints its bar one solid colour.
+      const fixedAtTop = await page.evaluate(() => {
+        const painted = (s: CSSStyleDeclaration) =>
+          s.display !== "none" && s.visibility !== "hidden" && (s.backgroundImage !== "none" || !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor));
+        const found = [...document.querySelectorAll("body *")]
+          .filter((el) => {
+            const s = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return s.position === "fixed" && r.top <= 0 && r.height > 0 && painted(s);
+          })
+          .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
+        for (const pseudo of ["::before", "::after"]) if (getComputedStyle(document.body, pseudo).position === "fixed") found.push(`body${pseudo}`);
+        return found;
+      });
+      expect(fixedAtTop).toEqual([]);
       expect(await worstDifference(page, { x: 0, y: 0, width, height: 6 })).toBeLessThanOrEqual(2);
       // A long page, as a big cellar makes it (the seam of 21 Dec sat one screen down).
       await page.evaluate(() => document.querySelector("main")!.insertAdjacentHTML("beforeend", '<div style="height:300vh"></div>'));

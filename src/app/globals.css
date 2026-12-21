@@ -27,11 +27,6 @@
   --shelf: #7a5132;
   --slot: #4a2f1b; /* an empty place: a hollow in the wood */
   --on-fridge: #f2ebe6;
-  /* Depth behind the page (body, below): the background darkens towards
-     the bottom and the edges, under a soft glow at the top. */
-  --background-deep: #dfbfb9;
-  --glow: rgb(255 246 242 / 0.55);
-  --vignette: rgb(90 30 40 / 0.14);
 }
 
 /* Burgundy (dark) theme, the default. "Light" in "More" turns it off, and
@@ -47,9 +42,6 @@
   --danger: oklch(70.4% 0.191 22.216);
   --on-danger: #000000;
   --gold: #c9a96e;
-  --background-deep: #14050a;
-  --glow: rgb(160 40 60 / 0.35);
-  --vignette: rgb(0 0 0 / 0.45);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
@@ -63,9 +55,6 @@
     --danger: oklch(70.4% 0.191 22.216);
     --on-danger: #000000;
     --gold: #c9a96e;
-    --background-deep: #14050a;
-    --glow: rgb(160 40 60 / 0.35);
-    --vignette: rgb(0 0 0 / 0.45);
   }
 }
 
@@ -121,20 +110,12 @@
    the bar is exactly as dark as the dimmed screen. The page looks the same. */
 body {
   background-color: var(--background);
-  /* Depth behind the page: a gentle darkening downwards, a soft glow, darker
-     sides and a fine grain. All on body's own background, never a fixed
-     layer: iPhone Safari paints its status bar one solid colour when a fixed
-     layer reaches the top. The first layer keeps the top edge exactly the
-     page's colour, so the status bar and the browser's tab bar (theme-color)
-     match the page; the effects start below it (e2e/theme.spec.ts). */
-  background-image:
-    linear-gradient(var(--background) calc(env(safe-area-inset-top) + 1.5rem), transparent calc(env(safe-area-inset-top) + 12rem)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 60%),
-    linear-gradient(90deg, var(--vignette), transparent 22%, transparent 78%, var(--vignette)),
-    linear-gradient(var(--background), var(--background-deep) 100lvh);
-  background-size: 100% 100%, 160px 160px, 100% 100lvh, 100% 100%, 100% 100%;
-  background-repeat: no-repeat, repeat, no-repeat, no-repeat, no-repeat;
+  /* One flat colour, on purpose. The browser's bars (the iPhone status bar,
+     the tab bar and an installed app's title bar on a computer) are one flat
+     colour taken from this, so a gradient, glow or grain on the page shows a
+     seam under them once the page scrolls (user, 21 Dec). An image of the
+     same colour, so dimming body's colour for a sheet tints only the bar. */
+  background-image: linear-gradient(var(--background), var(--background));
   color: var(--foreground);
   font-family: var(--font-heebo), system-ui, sans-serif;
   /* viewport-fit=cover (layout.tsx): keep the page out of the notch and the
