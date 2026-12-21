@@ -16,12 +16,15 @@ export const ART_URL = `data:image/svg+xml;base64,${Buffer.from(ART).toString("b
  * The app icon, drawn in code (no image files to keep in sync). Few, large
  * shapes, so it still reads as a fridge with a bottle at a 16px browser tab.
  * `padding` leaves the safe zone Android needs for maskable icons.
+ * `rounded`: transparent corners, for a browser tab. Safari drew a square
+ * icon on its own white plate, and the white showed at the corners (user,
+ * 10 Dec). Home screen icons stay square: the phone rounds them itself.
  */
-export function appIcon(size: number, padding = 0.12): ImageResponse {
+export function appIcon(size: number, padding = 0.12, rounded = false): ImageResponse {
   const inner = Math.round(size * (1 - padding * 2));
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#8c2539" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#8c2539", borderRadius: rounded ? "22%" : 0 }}>
         {/* A data URI drawn by the image renderer, not a page image, so next/image does not apply. */}
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         <img src={ART_URL} width={inner} height={inner} />
@@ -31,27 +34,14 @@ export function appIcon(size: number, padding = 0.12): ImageResponse {
   );
 }
 
-// The tab icon: the same bottle on its shelf, larger, on a brighter red and
-// without the black fridge. Safari puts a white plate, a little larger than
-// the icon, behind an icon that is too close to a dark tab bar; the plate
-// showed as a white frame (user, 22 Dec), and no icon can cover it. The red
-// stands out from both a dark and a light tab bar (app-icon.test.ts).
-export const TAB_RED = "#d4506a";
-const TAB_ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<rect width="64" height="64" rx="14" fill="${TAB_RED}"/>
-<path transform="translate(64,0) rotate(90)" fill="#fff6ec" d="M27 6h9v13c0 5 8 7 8 15v20a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V34c0-8 8-10 8-15z"/>
-<rect x="6" y="49" width="52" height="5" rx="2.5" fill="#6b1a2a"/>
-</svg>`;
-
-/** The browser tab icon, with transparent corners outside the rounded square. */
-export function tabIcon(size: number): ImageResponse {
-  return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-        <img src={`data:image/svg+xml;base64,${Buffer.from(TAB_ART).toString("base64")}`} width={size} height={size} />
-      </div>
-    ),
-    { width: size, height: size },
-  );
+/**
+ * The browser tab icon: the same drawing with narrower margins (padding 0).
+ * Safari puts a white plate, a little larger than the icon, behind an icon
+ * when one dark colour covers more than half of it and the tab bar is dark;
+ * it showed as a white frame (user, 22 Dec). With the wider margins burgundy
+ * was over half. Checked with Safari's own rule on macOS 27.2;
+ * app-icon.test.ts keeps burgundy under half.
+ */
+export function tabIcon(): ImageResponse {
+  return appIcon(64, 0, true);
 }

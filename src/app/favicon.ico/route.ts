@@ -6,7 +6,7 @@ import { tabIcon } from "@/lib/app-icon";
  * at this address) replaces the scaffold's Next.js icon there too.
  */
 export function GET() {
-  const res = tabIcon(64);
+  const res = tabIcon();
   res.headers.set("Cache-Control", "public, max-age=86400");
   return res;
 }

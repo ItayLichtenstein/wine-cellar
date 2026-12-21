@@ -1,25 +1,20 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { TAB_RED } from "./app-icon";
+import { appIcon, tabIcon } from "./app-icon";
 
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+async function burgundyShare(icon: Response): Promise<number> {
+  const raw = await sharp(Buffer.from(await icon.arrayBuffer())).ensureAlpha().raw().toBuffer();
+  const seen = Array.from({ length: raw.length / 4 }, (_, i) => [...raw.subarray(i * 4, i * 4 + 4)]).filter((p) => p[3] > 127);
+  const burgundy = seen.filter(([r, g, b]) => Math.abs(r - 0x8c) + Math.abs(g - 0x25) + Math.abs(b - 0x39) < 40);
+  return burgundy.length / seen.length;
 }
 
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-// Safari frames a tab icon that is too close to the tab bar's colour in white.
-describe("the tab icon's red", () => {
-  it("stands out from Safari's dark tab bar over the app (measured on a screenshot)", () => {
-    expect(contrast(TAB_RED, "#57373e")).toBeGreaterThan(2.4);
+// Over half, Safari frames the icon in white on a dark tab bar (app-icon.tsx).
+describe("the tab icon", () => {
+  it("is less than half burgundy", async () => {
+    expect(await burgundyShare(tabIcon())).toBeLessThan(0.48);
   });
-  it("stands out from the light theme's bar", () => {
-    expect(contrast(TAB_RED, "#ecd3ce")).toBeGreaterThan(2.4);
+  it("was over half with the margins that got the white frame", async () => {
+    expect(await burgundyShare(appIcon(64, 0.08, true))).toBeGreaterThan(0.5);
   });
 });
