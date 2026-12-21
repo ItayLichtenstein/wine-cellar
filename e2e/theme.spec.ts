@@ -60,3 +60,37 @@ test("while a sheet is open, the page's colour is the dimmed one, in the light l
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect.poll(async () => (await body()).color).toBe("rgb(236, 211, 206)");
 });
+
+// The status bar (iPhone) and the tab bar (Safari on a computer) take the
+// page's colour, so the page's own top edge must be exactly that colour,
+// with no glow or grain (user, 21 Dec). A fixed layer reaching the top would
+// also make iPhone Safari paint its bar one solid colour.
+for (const look of ["light", "dark"] as const) {
+  test(`the top edge of the page is the page's colour, ${look}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: look });
+    await signIn(page, "he", "friend");
+    await expect(page.locator(".wood").first()).toBeVisible();
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 6 }, animations: "disabled" });
+    const { want, top } = await page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = data;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext("2d")!;
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, img.width, img.height).data;
+      let worst = 0;
+      const [r, gr, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
+      for (let i = 0; i < px.length; i += 4) worst = Math.max(worst, Math.abs(px[i] - r), Math.abs(px[i + 1] - gr), Math.abs(px[i + 2] - b));
+      const fixedAtTop = [...document.querySelectorAll("body *")].some((el) => {
+        const s = getComputedStyle(el);
+        return s.position === "fixed" && el.getBoundingClientRect().top <= 0 && s.visibility !== "hidden" && s.display !== "none";
+      }) || getComputedStyle(document.body, "::before").position === "fixed";
+      return { want: worst, top: fixedAtTop };
+    }, `data:image/png;base64,${png.toString("base64")}`);
+    expect(want).toBeLessThanOrEqual(2);
+    expect(top).toBe(false);
+  });
+}
