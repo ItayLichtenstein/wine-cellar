@@ -116,7 +116,9 @@ for (const look of ["light", "dark"] as const) {
         return found;
       });
       expect(fixedAtTop).toEqual([]);
-      const top = await worstDifference(page, { x: 0, y: 0, width, height: 6 });
+      // On a computer the side menu (and its border line) is on the right; the page is left of it.
+      const pageWidth = size ? Math.floor(await page.locator(".app-nav").evaluate((el) => el.getBoundingClientRect().left)) : width;
+      const top = await worstDifference(page, { x: 0, y: 0, width: pageWidth, height: 6 });
       expect(top.worst, top.where).toBeLessThanOrEqual(2);
       // A long page, as a big cellar makes it (the seam of 21 Dec sat one screen down).
       await page.evaluate(() => document.querySelector("main")!.insertAdjacentHTML("beforeend", '<div style="height:300vh"></div>'));
