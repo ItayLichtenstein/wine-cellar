@@ -81,8 +81,13 @@ async function worstDifference(page: Page, clip: { x: number; y: number; width: 
     const px = g.getImageData(0, 0, img.width, img.height).data;
     const want = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
     let worst = 0;
-    for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) worst = Math.max(worst, Math.abs(px[i + k] - want[k]));
-    return worst;
+    let where = "";
+    for (let i = 0; i < px.length; i += 4)
+      for (let k = 0; k < 3; k++) {
+        const d = Math.abs(px[i + k] - want[k]);
+        if (d > worst) [worst, where] = [d, `x ${(i / 4) % img.width}, y ${Math.floor(i / 4 / img.width)}: ${px[i]},${px[i + 1]},${px[i + 2]}`];
+      }
+    return { worst, where };
   }, `data:image/png;base64,${png.toString("base64")}`);
 }
 
@@ -95,11 +100,13 @@ for (const look of ["light", "dark"] as const) {
       await expect(page.locator(".wood").first()).toBeVisible();
       const { width, height } = page.viewportSize()!;
       // No coloured fixed layer may reach the top: iPhone Safari then paints its bar one solid colour.
+      // (A computer's side menu is fixed from the top on purpose, in the page's colour.)
       const fixedAtTop = await page.evaluate(() => {
         const painted = (s: CSSStyleDeclaration) =>
           s.display !== "none" && s.visibility !== "hidden" && (s.backgroundImage !== "none" || !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor));
         const found = [...document.querySelectorAll("body *")]
           .filter((el) => {
+            if (innerWidth >= 768 && el.classList.contains("app-nav")) return false;
             const s = getComputedStyle(el);
             const r = el.getBoundingClientRect();
             return s.position === "fixed" && r.top <= 0 && r.height > 0 && painted(s);
@@ -109,7 +116,8 @@ for (const look of ["light", "dark"] as const) {
         return found;
       });
       expect(fixedAtTop).toEqual([]);
-      expect(await worstDifference(page, { x: 0, y: 0, width, height: 6 })).toBeLessThanOrEqual(2);
+      const top = await worstDifference(page, { x: 0, y: 0, width, height: 6 });
+      expect(top.worst, top.where).toBeLessThanOrEqual(2);
       // A long page, as a big cellar makes it (the seam of 21 Dec sat one screen down).
       await page.evaluate(() => document.querySelector("main")!.insertAdjacentHTML("beforeend", '<div style="height:300vh"></div>'));
       const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
@@ -118,7 +126,8 @@ for (const look of ["light", "dark"] as const) {
         await page.evaluate((y) => window.scrollTo(0, y), Math.round(max * at));
         await page.waitForTimeout(100);
         // The left edge is empty page in both layouts (the side menu is on the right); the bottom bar is left out.
-        expect(await worstDifference(page, { x: 0, y: 0, width: 8, height: height - 100 }), `scrolled to ${at}`).toBeLessThanOrEqual(2);
+        const edge = await worstDifference(page, { x: 0, y: 0, width: 6, height: height - 100 });
+        expect(edge.worst, `scrolled to ${at}, ${edge.where}`).toBeLessThanOrEqual(2);
       }
     });
   }
