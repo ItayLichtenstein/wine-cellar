@@ -71,3 +71,18 @@ test("a new cellar still offers the AI, the guide and the import after the cards
   await later.goto("/");
   await offers(later, all);
 });
+
+test("closing a card does not bring the keyboard back up over the list", async ({ page }) => {
+  await signIn(page, "he", "friend");
+  await page.goto("/bottles");
+  await page.waitForLoadState("networkidle");
+  const search = page.getByRole("searchbox", { name: "חיפוש" }).filter({ visible: true });
+  await search.focus();
+  // A click by script leaves the search box focused, as a tap on an iPhone does.
+  await page.locator("main:visible li button").first().evaluate((row: HTMLElement) => row.click());
+  const card = page.getByRole("dialog");
+  await expect(card).toBeFocused();
+  await card.getByRole("button", { name: "סגירה" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(search).not.toBeFocused();
+});

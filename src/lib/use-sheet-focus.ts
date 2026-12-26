@@ -28,7 +28,9 @@ export function useSheetFocus(ref: RefObject<HTMLElement | null>, open = true) {
     panel.addEventListener("keydown", onKey);
     return () => {
       panel.removeEventListener("keydown", onKey);
-      before?.focus({ preventScroll: true });
+      // Never back to a text field: on an iPhone a tap on a row leaves the search
+      // box focused, and focusing it again brings the keyboard up over the list.
+      if (!before?.matches("input, textarea, select")) before?.focus({ preventScroll: true });
     };
   }, [ref, open]);
 }
