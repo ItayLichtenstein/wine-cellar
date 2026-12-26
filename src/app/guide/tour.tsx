@@ -3,9 +3,10 @@
 import { LineIcon, type IconName } from "@/components/line-icon";
 import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
-import { GUIDE_SEEN_COOKIE } from "@/lib/guide-first";
+import { markGuideSeen } from "@/lib/guide-first";
 import { MeaningUnits } from "@/components/meaning-units";
 import { useT } from "@/i18n/provider";
+import { LaterReminder } from "@/app/later-reminder";
 import { useDragToMove } from "@/components/drag-to-move";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { ScoreInput } from "@/components/score-input";
@@ -103,9 +104,7 @@ export function GuideTour({ first = false }: { first?: boolean }) {
   const [i, setI] = useState(0);
   const [touring, setTouring] = useState(false);
   // Seen on this device: the home page stops opening it by itself.
-  useEffect(() => {
-    document.cookie = `${GUIDE_SEEN_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
-  }, []);
+  useEffect(markGuideSeen, []);
   const step = steps[i];
   const last = i === steps.length - 1;
 
@@ -133,6 +132,12 @@ export function GuideTour({ first = false }: { first?: boolean }) {
         <span className="text-xs text-muted tabular-nums">
           {g.of(i + 1, steps.length)}
         </span>
+        {/* Back to the ways to start: a new user has no other way out of the tour. */}
+        {first && (
+          <button type="button" onClick={() => setTouring(false)} className="hit-44 text-sm underline underline-offset-2">
+            {g.skip}
+          </button>
+        )}
       </div>
 
       <article key={i} className="flex flex-col gap-3 rounded-2xl bg-surface p-5 shadow-sm" aria-live="polite">
@@ -178,7 +183,7 @@ function WaysToStart({ onTour }: { onTour: () => void }) {
       <LineIcon name={icon} className="size-7 shrink-0" />
       <span className="flex flex-col">
         <span className="font-medium">{name}</span>
-        <span className="text-sm opacity-80">{text}</span>
+        <span className="text-sm text-balance opacity-80">{text}</span>
       </span>
     </>
   );
@@ -194,19 +199,23 @@ function WaysToStart({ onTour }: { onTour: () => void }) {
         </p>
       </div>
       <div className="flex flex-col gap-3">
-        <Link href="/fridges/new" className={`${box} border-accent bg-accent text-on-accent`}>
+        {/* One bottle first: most new users left at "how many shelves" (Dec 2026). */}
+        <Link href="/bottles/first" className={`${box} border-accent bg-accent text-on-accent`}>
+          {inside("glass", g.ways.bottle)}
+        </Link>
+        <Link href="/fridges/new" className={`${box} border-accent/40 bg-surface`}>
           {inside("fridge", g.ways.fridge)}
         </Link>
         <Link href="/ai" className={`${box} border-accent/40 bg-surface`}>
           {inside("sparkle", g.ways.ai)}
         </Link>
-        <button type="button" onClick={onTour} className={`${box} border-muted/30 bg-surface`}>
-          {inside("phone", g.ways.tour)}
-        </button>
       </div>
-      <Link href="/" className="self-center text-sm text-muted underline underline-offset-2">
-        {g.ways.look}
-      </Link>
+      <div className="flex flex-col items-center gap-4">
+        <button type="button" onClick={onTour} className="hit-44 text-sm text-muted underline underline-offset-2">
+          {g.ways.tour}
+        </button>
+        <LaterReminder />
+      </div>
     </section>
   );
 }

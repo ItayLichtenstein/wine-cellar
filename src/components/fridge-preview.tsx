@@ -57,7 +57,7 @@ export function shelfDrawing(zones: { kind: string; capacity: number; label?: st
 // Slot size per view. On a phone labels are 3rem wide so 5 slots still fit
 // a row; from the sm breakpoint (640px) there is room for bigger slots.
 const SLOT_SHAPE: Record<FridgeViewMode, string> = {
-  labels: "h-14 w-12 sm:h-20 sm:w-16 rounded-[0.5rem]", // portrait, like a label; corners kept as before the rounder theme
+  labels: "h-[min(3.5rem,56px)] w-[min(3rem,48px)] sm:h-[min(5rem,80px)] sm:w-[min(4rem,64px)] rounded-[0.5rem]", // portrait, like a label; corners kept as before the rounder theme
   dots: "size-9 sm:size-11 rounded-full",
 };
 
@@ -99,7 +99,7 @@ export function FridgePreview({ shelves, onPick, picked = [], onBottleClick, onB
   if (shown.length === 0) return <p className="text-center text-sm text-muted">{t.fridge.empty}</p>;
   return (
     // w-fit: the fridge is as wide as its widest shelf, not the whole page.
-    <ol className={`mx-auto flex w-fit min-w-72 max-w-full touch-manipulation flex-col gap-2 ${cabinet ? "rounded-md bg-cabinet" : "rounded-2xl bg-fridge"} p-3 select-none [-webkit-touch-callout:none]`} aria-label={t.fridge.drawing}>
+    <ol className={`mx-auto flex w-fit min-w-[min(18rem,100%)] max-w-full touch-manipulation flex-col gap-2 ${cabinet ? "rounded-md bg-cabinet" : "rounded-2xl bg-fridge"} p-3 select-none [-webkit-touch-callout:none]`} aria-label={t.fridge.drawing}>
       {shown.map(({ shelf, no }) => (
         <li key={no} className="wood relative flex items-center gap-2 rounded-lg p-2">
           <span className="w-5 shrink-0 text-center text-xs text-on-fridge/80" aria-hidden="true">

@@ -140,6 +140,9 @@ export type LooseBottle = {
   title: string;
   winery: string;
   name: string;
+  /** The drinking window; not in a shared cellar's list. */
+  drinkFrom?: number | null;
+  drinkTo?: number | null;
 };
 
 export async function getLooseBottles(cellarId: string, db?: Db): Promise<LooseBottle[]> {
@@ -165,6 +168,8 @@ export async function getLooseBottles(cellarId: string, db?: Db): Promise<LooseB
       title: v?.wines ? `${v.wines.winery} – ${v.wines.name}` : "",
       winery: v?.wines?.winery ?? "",
       name: v?.wines?.name ?? "",
+      drinkFrom: v?.drink_from ?? null,
+      drinkTo: v?.drink_to ?? null,
     };
   });
 }

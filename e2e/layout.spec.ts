@@ -30,7 +30,7 @@ test("a new user first picks how to start, and the tour is one of the ways", asy
   await expect(page).toHaveURL(/guide\?first=1/);
   await expect(page.getByRole("link", { name: /Set up the fridge/ })).toHaveAttribute("href", "/fridges/new");
   await expectNoSidewaysScroll(page);
-  await page.getByRole("button", { name: /A short tour first/ }).click();
+  await page.getByRole("button", { name: "A short tour" }).click();
   await expect(page.getByRole("tablist")).toBeVisible();
   // Seen once: the home page no longer sends them here.
   await page.goto("/");

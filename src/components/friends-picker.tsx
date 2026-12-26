@@ -33,7 +33,7 @@ export function FriendsPicker({ friends, currentId }: { friends: FriendEntry[]; 
         {t.friends.mine}
         <span aria-hidden="true" className="text-xs text-muted">▾</span>
       </summary>
-      <ul className="absolute end-0 z-30 mt-2 flex max-h-80 w-64 flex-col overflow-y-auto rounded-2xl bg-surface p-2 shadow-lg ring-1 ring-muted/20">
+      <ul className="absolute end-0 z-30 mt-2 flex max-h-80 w-64 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-2xl bg-surface p-2 shadow-lg ring-1 ring-muted/20">
         {others.length === 0 && <li className="px-3 py-2 text-sm text-muted">{t.friends.none}</li>}
         {others.map((f) => (
           <li key={f.id}>

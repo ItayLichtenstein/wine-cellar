@@ -3,19 +3,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/provider";
 import { quotedParts } from "@/lib/meaning-units";
-
-type Platform = "ios" | "android" | "other";
+import { detectPlatform, isInstalled, type Platform } from "@/lib/platform";
 
 // Chrome on Android fires this when the site can be installed; prompt() opens its own install dialog.
 type InstallPrompt = Event & { prompt: () => Promise<void> };
-
-function detect(): Platform {
-  const ua = navigator.userAgent;
-  // iPadOS reports itself as a Mac, but a Mac has no touch screen.
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
-  if (/Android/.test(ua)) return "android";
-  return "other";
-}
 
 const noop = () => () => {};
 
@@ -26,10 +17,10 @@ const noop = () => () => {};
  */
 export function InstallSteps() {
   const t = useT();
-  const platform = useSyncExternalStore<Platform>(noop, detect, () => "other");
+  const platform = useSyncExternalStore<Platform>(noop, detectPlatform, () => "other");
   const installed = useSyncExternalStore(
     noop,
-    () => window.matchMedia("(display-mode: standalone)").matches,
+    isInstalled,
     () => false,
   );
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);

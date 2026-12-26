@@ -2,7 +2,8 @@
  * The demo cellar: one fridge of 5 shelves × 5 places, 23 bottles.
  * from / to = drinking window relative to the current year (null = none),
  * chosen for a mix of colours: past its window, best this year, ready, young.
- * photo = file name in ./labels (credits in ./CREDITS.md).
+ * photo = file name in public/demo (small) and scripts/demo-cellar/labels
+ * (credits in scripts/demo-cellar/CREDITS.md). Also the public /demo page.
  */
 type Wine = {
   shelf: number;

@@ -4,6 +4,7 @@ import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { zoneLabel } from "@/lib/zone-label";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFreshForm } from "@/lib/use-fresh-form";
 import { FridgePreview } from "@/components/fridge-preview";
 import { DeleteFridge } from "./delete-fridge";
 import { Stepper } from "./stepper";
@@ -45,6 +46,13 @@ const ADD_FRONT = "add-front";
 
 /** The new-fridge form; with `existing` it edits that fridge instead. */
 export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
+  const [round, saved] = useFreshForm();
+  // The layout is part of the key: edited again in the same visit, the form starts from what was saved.
+  const layout = existing && JSON.stringify([existing.name, existing.brand, existing.model, existing.kind, existing.shelves.map((s) => s.zones.map((z) => [z.id, z.kind, z.capacity, z.label]))]);
+  return <Form key={`${round} ${layout}`} existing={existing} onSaved={saved} />;
+}
+
+function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => void }) {
   const router = useRouter();
   const locale = useLocale();
   const f = useT().fridgeSetup;
@@ -200,6 +208,7 @@ export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
       setError(f.saveFailed);
       return;
     }
+    onSaved();
     // Back home on this fridge, not the first one.
     router.push(fridgeId ? `/?fridge=${fridgeId}` : "/");
     refreshAfterChange(router);
