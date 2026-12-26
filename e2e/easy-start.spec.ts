@@ -152,7 +152,8 @@ test("a bottle added before the fridge goes in with one button, which waits for 
   await expectNoSidewaysScroll(page);
 
   await expect(put).toBeInViewport({ ratio: 1 }); // seen without scrolling, above the bottom bar
-  await expect(page.getByLabel("איך לקרוא לך?")).toBeHidden();
+  // The name waits below the fridge.
+  expect((await page.getByLabel("איך לקרוא לך?").boundingBox())!.y).toBeGreaterThan((await page.locator("button[data-zone]").last().boundingBox())!.y);
   const picking = page.getByRole("status").filter({ hasText: "בחרו מקום במקרר" });
   await put.click();
   await expect(picking).toBeVisible();

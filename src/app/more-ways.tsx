@@ -20,12 +20,12 @@ export function MoreWays({ ai, aiCard = false, noFridge = false }: { ai: boolean
     ["/import?from=home", w.import],
   ];
   return (
-    <nav aria-label={w.label} className="flex flex-wrap justify-center gap-2">
+    <div role="group" aria-label={w.label} className="flex flex-wrap justify-center gap-2">
       {links.map(([href, text]) => (
         <Link key={href} href={href} className="hit-44 rounded-full border border-muted/40 px-3 py-1.5 text-sm">
           {text}
         </Link>
       ))}
-    </nav>
+    </div>
   );
 }
