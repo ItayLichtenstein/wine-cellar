@@ -66,6 +66,11 @@ export function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose:
     <dialog
       ref={ref}
       onClose={onClose}
+      // Escape: slides away like every other way to close.
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
       // A tap on the backdrop (the dialog element itself, outside the panel) closes it, sliding down.
       onClick={(e) => e.target === e.currentTarget && dismiss()}
       aria-label={t.more.title}
@@ -80,7 +85,7 @@ export function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose:
         <DragHandle />
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{t.more.title}</h2>
-          <button type="button" onClick={onClose} aria-label={t.common.close} className="size-9 rounded-full text-xl text-muted hover:bg-surface">
+          <button type="button" onClick={dismiss} aria-label={t.common.close} className="size-9 rounded-full text-xl text-muted hover:bg-surface">
             ×
           </button>
         </div>

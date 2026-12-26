@@ -79,3 +79,23 @@ test("a card comes from below the screen, and goes all the way out", async ({ pa
   expect(end, "goes down below the edge").toBeGreaterThanOrEqual(800);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("the keyboard goes into a card and back, and every way to close slides it away", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForLoadState("networkidle");
+  const bottle = page.getByRole("button", { name: /Tignanello 2003/ }).first();
+  for (const close of ["Escape", "x"]) {
+    await bottle.focus();
+    await page.keyboard.press("Enter");
+    const card = page.getByRole("dialog");
+    await expect(card).toBeFocused();
+    await card.getByRole("button").focus(); // its only control
+    await page.keyboard.press("Tab"); // stays in the card
+    await expect(card.getByRole("button")).toBeFocused();
+    if (close === "x") await card.getByRole("button").click();
+    else await page.keyboard.press("Escape");
+    await expect(page.locator(".sheet-closing")).toHaveCount(1); // on its way down, not gone at once
+    await expect(card).toHaveCount(0);
+    await expect(bottle).toBeFocused();
+  }
+});

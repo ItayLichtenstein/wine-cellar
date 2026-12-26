@@ -200,13 +200,13 @@ function WaysToStart({ onTour }: { onTour: () => void }) {
       </div>
       <div className="flex flex-col gap-3">
         {/* One bottle first: most new users left at "how many shelves" (Dec 2026). */}
-        <Link href="/bottles/first" className={`${box} border-accent bg-accent text-on-accent`}>
+        <Link href="/bottles/first?from=start" className={`${box} border-accent bg-accent text-on-accent`}>
           {inside("glass", g.ways.bottle)}
         </Link>
-        <Link href="/fridges/new" className={`${box} border-accent/40 bg-surface`}>
+        <Link href="/fridges/new?from=start" className={`${box} border-accent/40 bg-surface`}>
           {inside("fridge", g.ways.fridge)}
         </Link>
-        <Link href="/ai" className={`${box} border-accent/40 bg-surface`}>
+        <Link href="/ai?from=start" className={`${box} border-accent/40 bg-surface`}>
           {inside("sparkle", g.ways.ai)}
         </Link>
       </div>

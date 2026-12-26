@@ -63,6 +63,11 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
     <dialog
       ref={ref}
       onClose={onClose}
+      // Escape: slides away like every other way to close.
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
       onClick={(e) => e.target === e.currentTarget && dismiss()}
       aria-label={t.feedback.title}
       className="sheet-gentle-dialog m-0 mt-auto w-full max-w-none overflow-clip md:overflow-visible bg-transparent p-0 open:flex sm:mx-auto sm:max-w-xl md:my-auto md:max-w-lg md:p-6"
@@ -72,7 +77,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
         <DragHandle />
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{t.feedback.title}</h2>
-          <button type="button" onClick={onClose} aria-label={t.common.close} className="size-9 rounded-full text-xl text-muted hover:bg-surface">
+          <button type="button" onClick={dismiss} aria-label={t.common.close} className="size-9 rounded-full text-xl text-muted hover:bg-surface">
             ×
           </button>
         </div>

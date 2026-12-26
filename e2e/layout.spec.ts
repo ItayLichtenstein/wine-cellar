@@ -28,7 +28,7 @@ test("a new user first picks how to start, and the tour is one of the ways", asy
   await page.context().clearCookies({ name: "guide-seen" });
   await page.goto("/");
   await expect(page).toHaveURL(/guide\?first=1/);
-  await expect(page.getByRole("link", { name: /Set up the fridge/ })).toHaveAttribute("href", "/fridges/new");
+  await expect(page.getByRole("link", { name: /Set up the fridge/ })).toHaveAttribute("href", "/fridges/new?from=start");
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "A short tour" }).click();
   await expect(page.getByRole("tablist")).toBeVisible();

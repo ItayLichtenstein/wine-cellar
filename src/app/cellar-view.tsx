@@ -4,7 +4,7 @@ import { textDir } from "@/lib/text-dir";
 import Link from "@/components/link";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { MeaningUnits } from "@/components/meaning-units";
 import { CloseButton } from "@/components/close-button";
@@ -58,6 +58,8 @@ export function CellarView({
   const [openId, setOpenId] = useState<string | null>(null);
   const closeSheet = useBackToClose(openId !== null, () => setOpenId(null));
   const [movingId, setMovingId] = useState<string | null>(null);
+  // Leaving the page drops the move: Next.js keeps the page as it was, and it came back waiting for a place.
+  useEffect(() => () => setMovingId(null), []);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useFridgeView();
   // A move shows at once (applyMove), before the server answers; the fresh
@@ -320,13 +322,15 @@ function LooseList({ title, bottles, withState, onOpen, onPlace }: { title: stri
         {bottles.map((b) => (
           <li key={b.id} className="flex items-center">
             <button type="button" onPointerDown={() => prefetchBottleDetails(b.id)} onClick={() => onOpen(b.id)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-start">
-              {/* A new user may not know the year, nor what NV means: no badge then. */}
-              {(b.year || !withState) && (
+              {/* A new user may not know the year, nor what NV means: no badge then,
+                  only its room when other bottles have one, so the names line up. */}
+              {(b.year || !withState || bottles.some((x) => x.year)) && (
                 <span
-                  className="rounded-sm px-1 text-xs font-bold leading-5 text-black tabular-nums"
+                  aria-hidden={withState && !b.year}
+                  className={`${withState && !b.year ? "invisible " : ""}rounded-sm px-1 text-xs font-bold leading-5 text-black tabular-nums`}
                   style={{ backgroundColor: DRINK_STATES[b.state].color }}
                 >
-                  {b.year ?? "NV"}
+                  {b.year ?? (withState ? "0000" : "NV")}
                 </span>
               )}
               <span className="flex min-w-0 flex-1 flex-col">

@@ -109,6 +109,7 @@
    while a sheet dims the page the colour turns dim too (body:has below), so
    the bar is exactly as dark as the dimmed screen. The page looks the same. */
 body {
+  overflow-wrap: break-word; /* a very long name breaks instead of pushing the page sideways */
   background-color: var(--background);
   /* One flat colour, on purpose. The browser's bars (the iPhone status bar,
      the tab bar and an installed app's title bar on a computer) are one flat

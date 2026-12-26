@@ -205,7 +205,7 @@ function ZoneLine({
   const shrinks = tail !== undefined;
   const size = small ? phoneOnly(SLOT_SHAPE[view]) : SLOT_SHAPE[view];
   const half = small ? phoneOnly(HALF_STEP[view]) : HALF_STEP[view];
-  const shape = shrinks ? `${size} min-w-0` : `${size} shrink-0`;
+  const shape = shrinks || small ? `${size} min-w-0` : `${size} shrink-0`;
   const bottles = zone.bottles ?? [];
   const pickedHere = picked.filter((p) => p.zoneId === zone.id);
 
