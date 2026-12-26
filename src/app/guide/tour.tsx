@@ -7,6 +7,7 @@ import { markGuideSeen } from "@/lib/guide-first";
 import { MeaningUnits } from "@/components/meaning-units";
 import { useT } from "@/i18n/provider";
 import { LaterReminder } from "@/app/later-reminder";
+import { StartWays } from "@/components/start-ways";
 import { useDragToMove } from "@/components/drag-to-move";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { ScoreInput } from "@/components/score-input";
@@ -177,16 +178,6 @@ export function GuideTour({ first = false }: { first?: boolean }) {
 
 function WaysToStart({ onTour }: { onTour: () => void }) {
   const g = useT().guide;
-  const box = "flex items-center gap-3 rounded-xl border p-4 text-start";
-  const inside = (icon: IconName, [name, text]: [string, string]) => (
-    <>
-      <LineIcon name={icon} className="size-7 shrink-0" />
-      <span className="flex flex-col">
-        <span className="font-medium">{name}</span>
-        <span className="text-sm text-balance opacity-80">{text}</span>
-      </span>
-    </>
-  );
   return (
     <section className="flex flex-1 flex-col justify-center gap-6">
       <div className="flex flex-col items-center gap-2 text-center">
@@ -198,18 +189,7 @@ function WaysToStart({ onTour }: { onTour: () => void }) {
           <MeaningUnits text={g.ways.text} />
         </p>
       </div>
-      <div className="flex flex-col gap-3">
-        {/* One bottle first: most new users left at "how many shelves" (Dec 2026). */}
-        <Link href="/bottles/first?from=start" className={`${box} border-accent bg-accent text-on-accent`}>
-          {inside("glass", g.ways.bottle)}
-        </Link>
-        <Link href="/fridges/new?from=start" className={`${box} border-accent/40 bg-surface`}>
-          {inside("fridge", g.ways.fridge)}
-        </Link>
-        <Link href="/ai?from=start" className={`${box} border-accent/40 bg-surface`}>
-          {inside("sparkle", g.ways.ai)}
-        </Link>
-      </div>
+      <StartWays from="?from=start" />
       <div className="flex flex-col items-center gap-4">
         <button type="button" onClick={onTour} className="hit-44 text-sm text-muted underline underline-offset-2">
           {g.ways.tour}

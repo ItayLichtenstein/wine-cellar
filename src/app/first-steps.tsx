@@ -99,16 +99,6 @@ export function FirstSteps({
           </li>
         ))}
       </ol>
-      <p className="text-sm">
-        {f.moreHelp}{" "}
-        <Link href="/guide" onClick={() => save("using")} className="underline underline-offset-2">
-          {f.guide}
-        </Link>
-        {f.and}
-        <Link href="/import" onClick={() => save("using")} className="underline underline-offset-2">
-          {f.import}
-        </Link>
-      </p>
     </section>
   );
 }

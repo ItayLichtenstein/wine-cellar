@@ -5,6 +5,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
 import Link from "@/components/link";
 import { Suspense } from "react";
+import { FirstBottleLink } from "@/components/first-bottle-link";
 import { PageLoading } from "@/components/page-loading";
 import { WINE_TYPES } from "@/app/bottle/details";
 import { getCurrentUser } from "@/lib/auth";
@@ -44,7 +45,12 @@ async function Stats() {
 
   const open = bottles.filter((b) => b.status !== "consumed");
   if (open.length === 0 && bottles.length === 0) {
-    return <p className="text-muted">{st.empty}</p>;
+    return (
+    <>
+      <p className="text-muted">{st.empty}</p>
+      <FirstBottleLink />
+    </>
+  );
   }
 
   const value = cellarValue(bottles);

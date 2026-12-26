@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
 import { getCellarBottles } from "@/lib/fridges";
+import { FirstBottleLink } from "@/components/first-bottle-link";
 import { BottleList } from "./bottle-list";
 
 export const generateMetadata = pageTitle((t) => t.titles.list);
@@ -23,9 +24,11 @@ export default async function BottlesPage() {
 
 async function ListWithData() {
   const [{ cellarId, currency }, locale] = await Promise.all([getCurrentUser(), getLocale()]);
+  const bottles = await getCellarBottles(cellarId, undefined, locale);
   return (
     <CurrencyProvider symbol={currency}>
-      <BottleList bottles={await getCellarBottles(cellarId, undefined, locale)} />
+      <BottleList bottles={bottles} />
+      {bottles.length === 0 && <FirstBottleLink />}
     </CurrencyProvider>
   );
 }

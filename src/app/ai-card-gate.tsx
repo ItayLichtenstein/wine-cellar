@@ -55,6 +55,11 @@ function save(key: string, value: string, store: "local" | "session" = "local") 
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** Whether the invitation is on screen now (false on the server). */
+export function useAiCardShown(): boolean {
+  return useSyncExternalStore(subscribe, () => read() === "show", () => false);
+}
+
 export function AiCardGate({ children }: { children: React.ReactNode }) {
   const t = useT();
   // The server renders it hidden, so a dismissed card never flashes in.

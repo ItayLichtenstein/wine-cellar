@@ -54,7 +54,7 @@ test("the home screen hint comes with the first bottle, once", async ({ page, co
   await arrive(page);
   await page.waitForLoadState("networkidle");
   await page.getByRole("navigation").last().getByRole("link", { name: "המקרר" }).click();
-  await expect(page.getByRole("heading", { name: "מתחילים מבקבוק אחד" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "איך מתחילים?" })).toBeVisible();
   const hint = page.getByRole("region", { name: "מומלץ! שמרו את האפליקציה במסך הבית" });
   await expect(hint).toHaveCount(0);
 
