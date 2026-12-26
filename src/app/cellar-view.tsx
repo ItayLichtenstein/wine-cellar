@@ -13,6 +13,8 @@ import type { ListRow } from "@/lib/bottle-list";
 import { DRINK_STATES, DRINK_STATE_ORDER } from "@/lib/drink-state";
 import { bottlesIn, fridgeCapacity } from "@/lib/fridge-layout";
 import type { FridgeView, LooseBottle } from "@/lib/fridges";
+import { openYear } from "@/lib/open-plan";
+import type { Dictionary } from "@/i18n/dictionaries";
 import { applyMove } from "@/lib/optimistic-move";
 import { useClosedThisVisit } from "./use-closed-this-visit";
 import { useLocale, useT } from "@/i18n/provider";
@@ -105,14 +107,28 @@ export function CellarView({
     refresh();
   }
 
+  /** "Put in the fridge", next to a waiting bottle: the usual move, with the fridge brought into view to pick a place. */
+  function startPlacing(bottleId: string) {
+    setMovingId(bottleId);
+    fridgesRef.current?.scrollIntoView({ block: "start" });
+  }
+
   // Long-press a bottle and drag it to another place (drag-to-move.tsx).
   const fridgesRef = useRef<HTMLDivElement>(null);
   useDragToMove(fridgesRef, canEdit && !movingId && !sheet, (bottleId, place) => void moveTo(place, bottleId));
 
   const unplaced = loose.filter((b) => b.status === "unplaced");
+  // One's own bottles before there is a fridge: a plain list, with no color key to learn.
+  const listOnly = canEdit && fridges.length === 0;
   const hasBottles =
     loose.length > 0 || fridges.some((f) => f.shelves.some((s) => s.zones.some((z) => z.bottles.length > 0)));
   const inTransit = loose.filter((b) => b.status === "in_transit");
+
+  // An empty fridge with bottles waiting: they come first, or a new user sees only the empty fridge.
+  const waitingFirst = canEdit && unplaced.length > 0 && fridges.length > 0 && fridges.every((f) => bottlesIn(f.shelves) === 0);
+  const waiting = (
+    <LooseList title={listOnly ? t.cellar.myBottles : t.cellar.outside} bottles={unplaced} withState={listOnly || waitingFirst} onOpen={setOpenId} onPlace={canEdit && fridges.length > 0 && !movingId ? startPlacing : undefined} />
+  );
 
   return (
     <>
@@ -122,7 +138,7 @@ export function CellarView({
         <div className="fixed inset-x-0 bottom-[calc(4rem+var(--nav-safe))] z-30 mx-auto max-w-xl px-4 md:start-56 md:bottom-6">
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent px-4 py-3 text-on-accent shadow-lg">
             <span className="font-medium">
-              <MeaningUnits text={t.cellar.moving} />
+              <MeaningUnits text={loose.some((b) => b.id === movingId) ? t.cellar.pickPlace : t.cellar.moving} />
             </span>
             {/* Here, not only at the top of the page, which is scrolled out of sight. */}
             <ErrorNote message={error} />
@@ -145,7 +161,7 @@ export function CellarView({
       {/* Stays while moving, so the fridge below does not jump up. */}
       {drinkNow.length > 0 && <DrinkNow rows={drinkNow} onOpen={(id) => !movingId && setOpenId(id)} />}
 
-      {hasBottles && (
+      {hasBottles && fridges.length > 0 && !waitingFirst && (
       <div className="flex items-center justify-end">
         {/* One on/off button: labels are on unless the user turns them off. */}
         <button
@@ -182,6 +198,8 @@ export function CellarView({
           })}
         </div>
       )}
+
+      {waitingFirst && waiting}
 
       <div ref={fridgesRef} className="flex flex-col gap-6">
       {shown.map((fridge) => (
@@ -223,11 +241,11 @@ export function CellarView({
       ))}
       </div>
 
-      <LooseList title={t.cellar.outside} bottles={unplaced} onOpen={setOpenId} />
-      <LooseList title={t.cellar.inTransit} bottles={inTransit} onOpen={setOpenId} />
+      {!waitingFirst && waiting}
+      <LooseList title={t.cellar.inTransit} bottles={inTransit} withState={listOnly} onOpen={setOpenId} />
 
       {/* Wherever the fridge is drawn (home, a friend's cellar, a view link), so are the colors' meanings. */}
-      {hasBottles && <Legend />}
+      {hasBottles && !listOnly && <Legend />}
 
       {/* An empty cellar of one's own: offer to bring an existing list (spec: "ייבוא מקובץ"). */}
       {!hasBottles && canEdit && !sheet && fridges.length > 0 && (
@@ -245,10 +263,15 @@ export function CellarView({
           place={placeInFridges(fridges, openId, locale)}
           preview={previewOf(openId, fridges, loose, drinkNow)}
           onClose={closeSheet}
-          onMove={() => {
-            setMovingId(openId);
-            closeSheet();
-          }}
+          // No fridge yet: nowhere to move it to.
+          onMove={
+            fridges.length > 0
+              ? () => {
+                  setMovingId(openId);
+                  closeSheet();
+                }
+              : undefined
+          }
           onChanged={refresh}
         />
       )}
@@ -273,7 +296,20 @@ function previewOf(id: string, fridges: FridgeView[], loose: LooseBottle[], drin
   return null;
 }
 
-function LooseList({ title, bottles, onOpen }: { title: string; bottles: LooseBottle[]; onOpen: (id: string) => void }) {
+/** "Open from 2031" / "Open by 2027": plainer than the state's name, for someone with a first bottle. */
+function whenText(b: LooseBottle, t: Dictionary): string {
+  const year = openYear(b);
+  if (!year) return t.drinkState[b.state];
+  return "from" in year ? t.cellar.openFrom(year.from) : t.cellar.openBy(year.until);
+}
+
+/**
+ * `withState`: say in words how ripe each one is, where no color key is shown.
+ * `onPlace`: a button that puts the bottle in the fridge. Without it a new
+ * user tapped an empty place instead, which adds another bottle.
+ */
+function LooseList({ title, bottles, withState, onOpen, onPlace }: { title: string; bottles: LooseBottle[]; withState: boolean; onOpen: (id: string) => void; onPlace?: (id: string) => void }) {
+  const t = useT();
   if (bottles.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
@@ -282,16 +318,32 @@ function LooseList({ title, bottles, onOpen }: { title: string; bottles: LooseBo
       </h2>
       <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">
         {bottles.map((b) => (
-          <li key={b.id}>
-            <button type="button" onPointerDown={() => prefetchBottleDetails(b.id)} onClick={() => onOpen(b.id)} className="flex w-full items-center gap-3 px-4 py-3 text-start">
-              <span
-                className="rounded-sm px-1 text-xs font-bold leading-5 text-black tabular-nums"
-                style={{ backgroundColor: DRINK_STATES[b.state].color }}
-              >
-                {b.year ?? "NV"}
+          <li key={b.id} className="flex items-center">
+            <button type="button" onPointerDown={() => prefetchBottleDetails(b.id)} onClick={() => onOpen(b.id)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-start">
+              {/* A new user may not know the year, nor what NV means: no badge then. */}
+              {(b.year || !withState) && (
+                <span
+                  className="rounded-sm px-1 text-xs font-bold leading-5 text-black tabular-nums"
+                  style={{ backgroundColor: DRINK_STATES[b.state].color }}
+                >
+                  {b.year ?? "NV"}
+                </span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span>{b.title}</span>
+                {withState && b.state !== "none" && <span className="text-sm text-muted">{whenText(b, t)}</span>}
               </span>
-              <span className="flex-1">{b.title}</span>
             </button>
+            {onPlace && (
+              <button
+                type="button"
+                onClick={() => onPlace(b.id)}
+                aria-label={`${t.cellar.putInFridge}, ${b.title}`}
+                className="hit-44 me-3 shrink-0 rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-on-accent"
+              >
+                {t.cellar.putInFridge}
+              </button>
+            )}
           </li>
         ))}
       </ul>

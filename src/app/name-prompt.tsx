@@ -43,7 +43,7 @@ export function NamePrompt({ userId, initial, newCellarId }: { userId: string; i
   }
 
   return (
-    <form onSubmit={save} className="mt-3 flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm">
+    <form onSubmit={save} className="flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm">
       <label htmlFor="display-name" className="font-medium">
         {t.home.namePrompt.label}
       </label>

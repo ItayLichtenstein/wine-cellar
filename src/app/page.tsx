@@ -13,13 +13,15 @@ import { GUIDE_SEEN_COOKIE, shouldOpenGuide } from "@/lib/guide-first";
 import { getFriendList } from "@/lib/friend-list";
 import { FriendsPicker } from "@/components/friends-picker";
 import { createClient } from "@/lib/supabase/server";
-import { getCellarBottles, getFridges, getLooseBottles } from "@/lib/fridges";
+import { getCellarBottles, getFridges, getLooseBottles, type LooseBottle } from "@/lib/fridges";
 import { LineIcon } from "@/components/line-icon";
 import { noteFirstRequest, timed } from "@/lib/timing";
 import { AiCard } from "./ai-card";
 import { CellarView } from "./cellar-view";
 import { LabelThumbBackfill } from "./label-thumb-backfill";
 import { FirstSteps } from "./first-steps";
+import { InstallHint } from "./install-hint";
+import { LaterReminder } from "./later-reminder";
 import { NamePrompt } from "./name-prompt";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ fridge?: string }> }) {
@@ -49,9 +51,6 @@ async function Header() {
     timed("home cellar name", supabase.from("cellars").select("custom_name").eq("id", user.cellarId).maybeSingle()),
     timed("home friends", getFriendList()),
   ]);
-  // The English address: a new, empty cellar picks its currency with the name.
-  // A cellar that already has bottles (someone joined a family) keeps its own.
-  const askCurrency = !user.onboarded && (await getEnglishSite()) && (await isEmptyCellar(user.cellarId));
   const names = (members ?? []).map((m) => m.profiles?.display_name ?? "");
   return (
     <header>
@@ -65,9 +64,18 @@ async function Header() {
         {/* Friends' fridges one tap away (before: More → Sharing, mid-page). */}
         <FriendsPicker friends={friends} />
       </div>
-      {!user.onboarded && <NamePrompt userId={user.id} initial={user.displayName === "משתמש חדש" ? "" : user.displayName} newCellarId={askCurrency ? user.cellarId : undefined} />}
     </header>
   );
+}
+
+/** "What should we call you?", until it is answered. */
+async function NameCard() {
+  const user = await getCurrentUser();
+  if (user.onboarded) return null;
+  // The English address: a new, empty cellar picks its currency with the name.
+  // A cellar that already has bottles (someone joined a family) keeps its own.
+  const askCurrency = (await getEnglishSite()) && (await isEmptyCellar(user.cellarId));
+  return <NamePrompt userId={user.id} initial={user.displayName === "משתמש חדש" ? "" : user.displayName} newCellarId={askCurrency ? user.cellarId : undefined} />;
 }
 
 /** No bottle yet, drunk ones included, and nobody picked a currency. */
@@ -96,27 +104,20 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
   const connected = [...new Set(ais.flatMap((a) => (a.key ? [a.key] : [])))];
 
   if (fridges.length === 0) {
-    return (
+    // The AI is offered before there is a fridge too: it can set the fridge
+    // up itself, from a photo or its model (user, 5 Dec 2026).
+    const ai = user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty />;
+    return loose.length > 0 ? (
+      // The "connect an AI" invitation waits for the next step: after a first bottle, one offer is enough.
+      <CurrencyProvider symbol={user.currency}>
+        <NoFridgeYet loose={loose} canEdit={user.canEdit} ai={(connected.length > 0 || drafts > 0) && ai} />
+        {/* The first bottle is what they came to see; the name waits below it. */}
+        <NameCard />
+      </CurrencyProvider>
+    ) : (
       <>
-        <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-8 text-center shadow-sm">
-          <span className="text-accent">
-            <LineIcon name="fridge" className="size-10" strokeWidth={1.4} />
-          </span>
-          <h2 className="text-xl font-semibold">{t.home.noFridgeTitle}</h2>
-          <p className="text-muted">
-            <span className="inline-block">{t.home.noFridgeText[0]}</span>{" "}
-            <span className="inline-block">{t.home.noFridgeText[1]}</span>
-          </p>
-          <Link href="/fridges/new" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
-            {t.home.setUpFirst}
-          </Link>
-          <Link href="/guide" className="rounded-full border border-muted/40 px-5 py-3 text-sm font-medium">
-            {t.home.guideLink}
-          </Link>
-        </section>
-        {/* The AI is offered before there is a fridge too: it can set the fridge
-            up itself, from a photo or its model (user, 5 Dec 2026). */}
-        {user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty />}
+        <NameCard />
+        <NothingYet canEdit={user.canEdit} ai={ai} />
       </>
     );
   }
@@ -126,7 +127,9 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
   const inTransit = loose.length - unplaced;
 
   const empty = stored.length + loose.length === 0;
-  const ai = user.canEdit && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty={stored.length + loose.length < 6} />;
+  // Bottles waiting beside an empty fridge: putting them in comes first, every other card after.
+  const placing = user.canEdit && stored.length === 0 && unplaced > 0;
+  const ai = user.canEdit && !(placing && connected.length === 0 && drafts === 0) && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty={stored.length + loose.length < 6} />;
   const countAndAdd = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted">
@@ -144,9 +147,10 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
 
   return (
     <section className="flex flex-col gap-6">
+      {!placing && <NameCard />}
       {!empty && countAndAdd}
 
-      {user.canEdit && user.firstSteps !== "closed" && (
+      {user.canEdit && !placing && user.firstSteps !== "closed" && (
         <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
       )}
 
@@ -158,7 +162,74 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
       <CurrencyProvider symbol={user.currency}>
         <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
       </CurrencyProvider>
+      {user.canEdit && !empty && all.length <= NEW_CELLAR && <InstallHint />}
       {user.canEdit && <LabelThumbBackfill cellarId={user.cellarId} />}
+    </section>
+  );
+}
+
+/** Up to this many bottles the cellar is new, and worth the "add to home screen" hint. */
+const NEW_CELLAR = 12;
+
+async function NothingYet({ canEdit, ai }: { canEdit: boolean; ai: React.ReactNode }) {
+  const t = await getT();
+  return (
+    <>
+      <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-8 text-center shadow-sm">
+        <span className="text-accent">
+          <LineIcon name="glass" className="size-10" strokeWidth={1.4} />
+        </span>
+        <h2 className="text-xl font-semibold">{t.home.nothingTitle}</h2>
+        <p className="text-muted">
+          {t.home.nothingText}
+        </p>
+        {canEdit && (
+          <>
+            <Link href="/bottles/first" className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
+              {t.home.firstBottle}
+            </Link>
+            <Link href="/fridges/new" className="rounded-full border border-muted/40 px-5 py-3 text-sm font-medium">
+              {t.home.setUpFirst}
+            </Link>
+          </>
+        )}
+        <Link href="/guide" className="text-sm text-muted underline underline-offset-2">
+          {t.home.guideLink}
+        </Link>
+      </section>
+      {ai}
+      {canEdit && <LaterReminder />}
+    </>
+  );
+}
+
+/** Bottles, and no fridge: they are a plain list, and the fridge is an offer. */
+async function NoFridgeYet({ loose, canEdit, ai }: { loose: LooseBottle[]; canEdit: boolean; ai: React.ReactNode }) {
+  const t = await getT();
+  return (
+    <section className="flex flex-col gap-6">
+      <CellarView fridges={[]} loose={loose} drinkNow={[]} canEdit={canEdit} />
+      {canEdit && (
+        <>
+          <Link href="/bottles/first" className="self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
+            {t.home.anotherBottle}
+          </Link>
+          <Link href="/fridges/new" className="flex items-center gap-3 rounded-xl border border-accent/30 bg-surface p-4 shadow-sm hover:border-accent">
+            <span className="text-accent">
+              <LineIcon name="fridge" className="size-7" />
+            </span>
+            <span className="flex flex-1 flex-col">
+              <span className="font-medium">{t.home.arrange[0]}</span>
+              <span className="text-sm text-balance text-muted">{t.home.arrange[1]}</span>
+            </span>
+            <span className="text-accent" aria-hidden="true">
+              {t.common.forward}
+            </span>
+          </Link>
+          {ai}
+          <InstallHint />
+        </>
+      )}
     </section>
   );
 }

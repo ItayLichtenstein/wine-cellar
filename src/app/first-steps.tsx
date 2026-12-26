@@ -89,7 +89,7 @@ export function FirstSteps({
               {s.done && "✓"}
             </span>
             {s.done ? (
-              <span className="text-muted line-through decoration-muted/50">{s.label}</span>
+              <span className="line-through decoration-muted">{s.label}</span>
             ) : (
               <Link href={s.href} onClick={() => save("using")} className="underline-offset-2 hover:underline">
                 {s.label} {f.go}
@@ -99,7 +99,7 @@ export function FirstSteps({
           </li>
         ))}
       </ol>
-      <p className="text-sm text-muted">
+      <p className="text-sm">
         {f.moreHelp}{" "}
         <Link href="/guide" onClick={() => save("using")} className="underline underline-offset-2">
           {f.guide}

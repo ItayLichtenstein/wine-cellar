@@ -6,12 +6,20 @@ import { useState } from "react";
 import { WINE_TYPES, inputClass, type WineType } from "@/app/bottle/details";
 import { ErrorNote } from "@/app/bottle/error-note";
 import { createClient } from "@/lib/supabase/client";
+import { useFreshForm } from "@/lib/use-fresh-form";
 import { ScoreInput } from "@/components/score-input";
 import { refreshAfterChange } from "@/lib/own-change";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
-export function OutsideTastingForm({ wines }: { wines: { winery: string; name: string }[] }) {
+type Wines = { winery: string; name: string }[];
+
+export function OutsideTastingForm({ wines }: { wines: Wines }) {
+  const [round, saved] = useFreshForm();
+  return <Form key={round} wines={wines} onSaved={saved} />;
+}
+
+function Form({ wines, onSaved }: { wines: Wines; onSaved: () => void }) {
   const router = useRouter();
   const t = useT();
   const h = t.history;
@@ -58,6 +66,7 @@ export function OutsideTastingForm({ wines }: { wines: { winery: string; name: s
       setError(h.saveFailed);
       return;
     }
+    onSaved();
     router.push("/history");
     refreshAfterChange(router);
   }

@@ -1,7 +1,10 @@
 import { pageTitle } from "@/i18n/metadata";
 import Link from "@/components/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { DemoPeek } from "@/app/demo/demo-view";
+import { demoCellar } from "@/lib/demo-cellar";
 import { AuthError } from "./auth-error";
 import { GoogleSignInButton } from "./google-sign-in-button";
 
@@ -33,10 +36,15 @@ export default async function LoginPage() {
 
         <GoogleSignInButton />
 
+        <Suspense fallback={null}>
+          <SamplePeek />
+        </Suspense>
+
         <p className="text-sm text-muted">
           <span className="inline-block">{t.keep}</span>{" "}
-          <span className="inline-block">
-            {t.notShown}{" "}
+          <span className="inline-block">{t.notShown}</span>
+          {/* The two links stay together, on a line of their own. */}
+          <span data-legal className="mt-1 block whitespace-nowrap">
             <Link href="/privacy" className="underline underline-offset-2">
               {t.privacy}
             </Link>
@@ -48,5 +56,18 @@ export default async function LoginPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+/** What is behind the door: two shelves of the sample cellar, which opens without signing in. */
+async function SamplePeek() {
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  await connection(); // the year is read per request, not at build time
+  const year = new Date().getFullYear();
+  return (
+    <Link href="/demo" aria-label={t.login.peek} className="flex w-full flex-col items-center gap-3">
+      <span className="text-sm font-medium underline underline-offset-4">{t.login.peek}</span>
+      <DemoPeek json={demoCellar(year, locale, t.demo.fridge)} year={year} />
+    </Link>
   );
 }

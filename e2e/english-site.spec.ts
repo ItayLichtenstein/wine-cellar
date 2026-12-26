@@ -111,7 +111,7 @@ test.describe("the English address", () => {
     test.setTimeout(180_000);
     await page.goto(`${EN}/dev-login?as=new`);
     await expect(page.getByRole("navigation").last()).toBeVisible();
-    for (const path of ["/", "/guide", "/guide?first=1", "/fridges/new", "/bottles", "/bottles/new", "/wishlist", "/history", "/stats", "/friends", "/sharing", "/ai", "/import", "/settings", "/privacy", "/terms"]) {
+    for (const path of ["/", "/guide", "/guide?first=1", "/fridges/new", "/bottles", "/bottles/new", "/wishlist", "/history", "/stats", "/friends", "/sharing", "/ai", "/import", "/settings", "/privacy", "/terms", "/demo", "/bottles/first"]) {
       await page.goto(`${EN}${path}`);
       await expect(page.locator("main").last()).toBeVisible();
       await page.waitForTimeout(400);

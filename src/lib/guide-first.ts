@@ -9,3 +9,8 @@ export const GUIDE_SEEN_COOKIE = "guide-seen";
 export function shouldOpenGuide(onboarded: boolean, seenCookie: string | undefined): boolean {
   return !onboarded && seenCookie !== "1";
 }
+
+/** Seen on this device: the home page stops opening the guide by itself. */
+export function markGuideSeen(): void {
+  document.cookie = `${GUIDE_SEEN_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
+}

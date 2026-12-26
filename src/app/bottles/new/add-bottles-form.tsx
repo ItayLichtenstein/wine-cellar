@@ -23,6 +23,7 @@ import { inputClass, saveExtra } from "@/app/bottle/details";
 import { ErrorNote } from "@/app/bottle/error-note";
 import { ExtraFields } from "@/app/bottle/extra-fields";
 import { refreshAfterChange } from "@/lib/own-change";
+import { useFreshForm } from "@/lib/use-fresh-form";
 
 type WineType =
   | "red"
@@ -68,13 +69,7 @@ export type Prefill = {
   note?: string;
 };
 
-export function AddBottlesForm({
-  fridges,
-  wines,
-  initialPlace,
-  prefill,
-  aiConnected = true,
-}: {
+type Props = {
   fridges: FridgeView[];
   wines: { winery: string; name: string; type: WineType; inCellar: boolean }[];
   /** No AI yet: after saving, say what a connected AI adds (instead of going straight home). */
@@ -87,7 +82,14 @@ export function AddBottlesForm({
    * approval screen for AI drafts: the person checks and fixes every field.
    */
   prefill?: Prefill;
-}) {
+};
+
+export function AddBottlesForm(props: Props) {
+  const [round, saved] = useFreshForm();
+  return <Form key={round} {...props} onSaved={saved} />;
+}
+
+function Form({ fridges, wines, initialPlace, prefill, aiConnected = true, onSaved }: Props & { onSaved: () => void }) {
   const router = useRouter();
   const t = useT();
   const symbol = useCurrency();
@@ -274,6 +276,7 @@ export function AddBottlesForm({
         .update({ status: "approved", decided_at: new Date().toISOString() })
         .eq("id", prefill.draftId);
     }
+    onSaved();
     if (!aiConnected) {
       const seen = readAiHintSeen();
       const now = Date.now();

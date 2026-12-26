@@ -19,7 +19,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { stripJpegMetadata } from "../../src/lib/jpeg-metadata.ts";
 import { readEnv } from "../import-target.ts";
-import { WINES, SHELVES } from "./wines.ts";
+import { WINES, SHELVES } from "../../src/lib/demo-wines.ts";
 
 const EMAIL = "demo@example.com";
 const PASSWORD = "local-dev-password";
