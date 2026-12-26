@@ -1106,6 +1106,7 @@ export const en: Dictionary = {
   demo: {
     fridge: "Kitchen fridge",
     text: "A sample cellar, tap any bottle",
+    back: "Back",
     start: "Open my own cellar",
     credits: "Photo credits",
     creditsNote: "Photos from Wikimedia, cropped and made smaller",

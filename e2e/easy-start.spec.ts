@@ -113,6 +113,10 @@ for (const [lang, peek, start] of [["he", "הצצה למרתף לדוגמה", "�
     await page.keyboard.press("Escape");
     await expectNoSidewaysScroll(page);
     if (lang === "en") expect(await page.locator("body").innerText()).not.toMatch(/[א-ת]/);
+    // Two ways out: back to where they came from, or on to a cellar of their own.
+    await page.getByRole("link", { name: lang === "he" ? "חזרה" : "Back", exact: true }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/demo");
     await page.getByRole("link", { name: start }).click();
     await expect(page).toHaveURL(/\/login$/);
   });

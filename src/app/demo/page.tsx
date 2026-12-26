@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageLoading } from "@/components/page-loading";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
@@ -31,6 +32,8 @@ async function Demo() {
   return (
     <>
       <header className="flex flex-col gap-1">
+        {/* Home, which is the sign-in page for whoever is signed out. */}
+        <BackLink href="/" label={t.demo.back} />
         <h1 className="text-2xl font-bold">{cellarTitle(json.names, null, locale)}</h1>
         <p className="text-sm text-muted">
           {t.demo.text}
