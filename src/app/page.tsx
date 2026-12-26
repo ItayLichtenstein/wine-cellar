@@ -140,11 +140,13 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
   const inTransit = loose.length - unplaced;
 
   const empty = stored.length + loose.length === 0;
-  // Bottles waiting beside an empty fridge: putting them in comes first, every other card after.
-  const placing = user.canEdit && stored.length === 0 && unplaced > 0;
+  // A new cellar with bottles outside the fridge: putting them in comes first,
+  // and stays in the same place on the page until the last one is in.
+  const placing = user.canEdit && unplaced > 0 && all.length <= NEW_CELLAR;
   const ai = user.canEdit && !(placing && connected.length === 0 && drafts === 0) && <AiCard connected={connected} pendingDrafts={drafts} nearlyEmpty={stored.length + loose.length < 6} />;
   // What a new cellar is still offered, in small buttons that do not go away.
   const moreWays = user.canEdit && all.length <= NEW_CELLAR && <MoreWays ai={connected.length === 0} aiCard={!placing} />;
+  const nameFirst = await getEnglishSite();
   const countAndAdd = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted">
@@ -162,23 +164,23 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
 
   return (
     <section className="flex flex-col gap-6">
-      {!placing && <NameCard />}
-      {!empty && countAndAdd}
-
-      {user.canEdit && !placing && user.firstSteps !== "closed" && (
-        <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
-      )}
-
+      {/* The English address asks for the currency with the name, before prices are typed. */}
+      {nameFirst && <NameCard />}
+      {countAndAdd}
       {/* The AI comes before the fridge, so people see what they can ask it
           (user, 16 Dec 2026: below the fridge nobody noticed it). */}
       {ai}
-      {!placing && moreWays}
-      {empty && countAndAdd}
+      {moreWays}
 
       <CurrencyProvider symbol={user.currency}>
-        <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} />
+        <CellarView fridges={fridges} loose={loose} drinkNow={drinkNow(all)} canEdit={user.canEdit} openFridge={openFridge} waitingFirst={placing} />
       </CurrencyProvider>
-      {placing && moreWays}
+
+      {/* Below the fridge: a fridge just set up must be on the screen (Dec 2026). */}
+      {user.canEdit && !placing && user.firstSteps !== "closed" && (
+        <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
+      )}
+      {!nameFirst && <NameCard />}
       {user.canEdit && !empty && all.length <= NEW_CELLAR && <InstallHint />}
       {user.canEdit && <LabelThumbBackfill cellarId={user.cellarId} />}
     </section>
@@ -196,7 +198,7 @@ async function NothingYet({ canEdit, offerAi }: { canEdit: boolean; offerAi: boo
     <section className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">{t.home.startTitle}</h2>
       <StartWays ai={offerAi} />
-      <MoreWays ai={false} />
+      <MoreWays ai={false} noFridge />
       <LaterReminder />
     </section>
   );
@@ -226,7 +228,7 @@ async function NoFridgeYet({ loose, canEdit, ai, offerAi }: { loose: LooseBottle
             </span>
           </Link>
           {ai}
-          <MoreWays ai={offerAi} />
+          <MoreWays ai={offerAi} noFridge />
           <InstallHint />
         </>
       )}

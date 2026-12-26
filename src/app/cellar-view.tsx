@@ -37,6 +37,7 @@ export function CellarView({
   canEdit = true,
   sheet,
   openFridge,
+  waitingFirst = false,
 }: {
   fridges: FridgeView[];
   loose: LooseBottle[];
@@ -45,6 +46,8 @@ export function CellarView({
   canEdit?: boolean;
   /** The fridge to show first (one just set up or edited); else the first one. */
   openFridge?: string;
+  /** The bottles outside come above the fridge: a new cellar, until all of them are in. */
+  waitingFirst?: boolean;
   /**
    * What opens when a bottle is tapped. Default: the full bottle card (reads
    * the database as the signed-in user). The guest page passes its own,
@@ -126,8 +129,6 @@ export function CellarView({
     loose.length > 0 || fridges.some((f) => f.shelves.some((s) => s.zones.some((z) => z.bottles.length > 0)));
   const inTransit = loose.filter((b) => b.status === "in_transit");
 
-  // An empty fridge with bottles waiting: they come first, or a new user sees only the empty fridge.
-  const waitingFirst = canEdit && unplaced.length > 0 && fridges.length > 0 && fridges.every((f) => bottlesIn(f.shelves) === 0);
   const waiting = (
     <LooseList title={listOnly ? t.cellar.myBottles : t.cellar.outside} bottles={unplaced} withState={listOnly || waitingFirst} onOpen={setOpenId} onPlace={canEdit && fridges.length > 0 && !movingId ? startPlacing : undefined} />
   );

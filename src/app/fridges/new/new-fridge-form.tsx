@@ -210,7 +210,8 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
     }
     onSaved();
     // Back home on this fridge, not the first one.
-    router.push(fridgeId ? `/?fridge=${fridgeId}` : "/");
+    // replace: "back" from there must not lead to the saved form, where a second save made a second fridge.
+    router.replace(fridgeId ? `/?fridge=${fridgeId}` : "/");
     refreshAfterChange(router);
   }
 

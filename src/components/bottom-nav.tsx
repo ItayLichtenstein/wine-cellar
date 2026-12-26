@@ -22,14 +22,14 @@ const ITEMS = [
 ] as const;
 
 /** Pages reached through "More": while on one, "More" is the active tab. */
-const UNDER_MORE = ["/more", "/history", "/ai", "/guide", "/sharing", "/settings", "/install"];
+const UNDER_MORE = ["/more", "/history", "/ai", "/sharing", "/settings", "/install"];
 
 /**
- * Setting up a fridge and adding bottles belong to the fridge tab, wherever
+ * Setting up a fridge, adding bottles and the guide belong to the fridge tab, wherever
  * they were opened from; a wine's page belongs to the list. Same as where
  * each page's back link leads.
  */
-const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWith("/fridges") || pathname.startsWith("/bottles/new") || pathname.startsWith("/bottles/first");
+const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWith("/fridges") || pathname.startsWith("/bottles/new") || pathname.startsWith("/bottles/first") || pathname.startsWith("/guide");
 const isListPage = (pathname: string) => (pathname.startsWith("/bottles") && !isFridgePage(pathname)) || pathname.startsWith("/wines");
 
 // Pages for signed-out visitors have no navigation.

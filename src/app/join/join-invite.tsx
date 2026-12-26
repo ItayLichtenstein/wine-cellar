@@ -22,6 +22,7 @@ export function JoinInvite() {
   const j = useT().join;
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
   const [names, setNames] = useState<string[]>([]);
   const locale = useLocale();
 
@@ -60,9 +61,11 @@ export function JoinInvite() {
     setState("ready");
     if (rpcError.code === "P0002") {
       forget();
+      setOver(true);
       setError(j.usedUp);
     } else if (rpcError.code === "23505") {
       forget();
+      setOver(true);
       setError(j.already);
     } else if (rpcError.hint === "has_data") {
       setState("has-data"); // ask first: the old cellar will be merged and deleted
@@ -71,8 +74,35 @@ export function JoinInvite() {
     }
   }
 
+  const leave = (
+    <Link href="/" className="text-sm text-muted underline underline-offset-2">
+      {j.notNow}
+    </Link>
+  );
+  const home = (
+    <Link href="/" className="rounded-full border border-muted/40 px-5 py-3">
+      {j.toMine}
+    </Link>
+  );
+
   if (state === "loading") return <p className="text-muted">{j.wait}</p>;
-  if (state === "no-token") return <p className="text-muted">{j.noToken}</p>;
+  if (state === "no-token") {
+    return (
+      <>
+        <p className="text-muted">{j.noToken}</p>
+        {home}
+      </>
+    );
+  }
+  // The link is used up, or they are in already: nothing left to join.
+  if (over) {
+    return (
+      <>
+        <ErrorNote message={error} />
+        {home}
+      </>
+    );
+  }
   if (state === "signed-out") {
     return (
       <>
@@ -97,9 +127,7 @@ export function JoinInvite() {
         <button type="button" onClick={() => join(true)} className="rounded-full bg-accent px-5 py-3 font-medium text-on-accent">
           {j.joinWithBottles}
         </button>
-        <Link href="/" className="text-sm text-muted underline underline-offset-2">
-          {j.notNow}
-        </Link>
+        {leave}
       </>
     );
   }
@@ -124,6 +152,7 @@ export function JoinInvite() {
       >
         {state === "joining" ? j.joining : j.join}
       </button>
+      {leave}
       <ErrorNote message={error} />
     </>
   );

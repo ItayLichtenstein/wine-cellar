@@ -449,6 +449,7 @@ export const en: Dictionary = {
     moveBottles: "Your bottles, history and scores move to the shared cellar",
     moveOutside: "Bottles that were in your fridge show up under \"Outside the fridge\", ready to place again",
     notMoved: "Your fridges and label photos don't move, and the old cellar is deleted",
+    toMine: "Back to the fridge",
     joinWithBottles: "Join with my bottles",
     notNow: "Not now",
     invites: "invites you to join as a partner",

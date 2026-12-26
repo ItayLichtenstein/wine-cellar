@@ -11,13 +11,13 @@ import { useAiCardShown } from "./ai-card-gate";
  * `ai`: no AI is connected yet. `aiCard`: this page also has the AI card, so
  * the button waits until that card is gone.
  */
-export function MoreWays({ ai, aiCard = false }: { ai: boolean; aiCard?: boolean }) {
+export function MoreWays({ ai, aiCard = false, noFridge = false }: { ai: boolean; aiCard?: boolean; /** The guide then ends at the short form for a first bottle. */ noFridge?: boolean }) {
   const w = useT().home.moreWays;
   const cardShown = useAiCardShown();
   const links = [
     ...(ai && !(aiCard && cardShown) ? [["/ai", w.ai]] : []),
-    ["/guide", w.guide],
-    ["/import", w.import],
+    [noFridge ? "/guide?fridge=no" : "/guide", w.guide],
+    ["/import?from=home", w.import],
   ];
   return (
     <nav aria-label={w.label} className="flex flex-wrap justify-center gap-2">

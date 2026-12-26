@@ -86,3 +86,61 @@ test("closing a card does not bring the keyboard back up over the list", async (
   await expect(card).toHaveCount(0);
   await expect(search).not.toBeFocused();
 });
+
+test("a fridge just set up is on the screen, and going back does not lead to its form", async ({ page }) => {
+  await signIn(page, "he", "new");
+  await page.getByRole("link", { name: /מגדירים את המקרר/ }).click();
+  await expect(page).toHaveURL(/fridges\/new/);
+  await page.waitForLoadState("networkidle");
+  await page.locator("form:visible", { has: page.locator("fieldset") }).locator("button[type=submit]").click();
+  await expect(page).toHaveURL(/\?fridge=/);
+  await expect(page.locator("button[data-zone]").first()).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(page).not.toHaveURL(/fridges\/new/); // a second save there made a second fridge
+});
+
+test("bottles waiting for the fridge stay in place until the last one is in", async ({ page }) => {
+  await signIn(page, "he", "new");
+  for (const name of ["One", "Two"]) {
+    await page.goto("/bottles/first");
+    await page.waitForLoadState("networkidle");
+    const field = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
+    await expect(async () => {
+      await field("יקב").fill("Test Winery");
+      await field("שם היין").fill(name);
+      await expect(field("יקב")).toHaveValue("Test Winery", { timeout: 500 });
+    }).toPass();
+    await page.getByRole("button", { name: "שמירת הבקבוק" }).click();
+    await expect(page.getByRole("heading", { name: /הבקבוקים שלי/ })).toBeVisible();
+  }
+  await page.goto("/fridges/new");
+  await page.waitForLoadState("networkidle");
+  await page.locator("form:visible", { has: page.locator("fieldset") }).locator("button[type=submit]").click();
+  const put = page.getByRole("button", { name: /^הכנס למקרר/ });
+  await expect(put).toHaveCount(2);
+  await put.first().click();
+  await page.locator("button[data-zone]:not([data-bottle])").first().click();
+  await expect(put).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "מדריך קצר", exact: true })).toBeVisible();
+  // Still above the fridge.
+  expect((await put.boundingBox())!.y).toBeLessThan((await page.locator("button[data-zone]").first().boundingBox())!.y);
+});
+
+test("no page leaves a new user without a way back", async ({ page }) => {
+  await signIn(page, "he", "new");
+  await page.getByRole("link", { name: "ייבוא מאפליקציה אחרת" }).click();
+  await expect(page).toHaveURL(/import/);
+  await page.locator("main:visible header").getByRole("link", { name: "המקרר" }).click(); // where they came from
+  await expect(page).toHaveURL(/3000\/$/);
+
+  await page.goto("/guide?first=1");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "סיור קצר" }).click();
+  await page.getByRole("tab").last().click();
+  await page.getByRole("link", { name: "הוספת בקבוק" }).click(); // the short form
+  await expect(page).toHaveURL(/bottles\/first\?from=start/);
+
+  await page.goto("/join");
+  await page.getByRole("link", { name: "חזרה למקרר" }).click();
+  await expect(page).toHaveURL(/3000\/$/);
+});

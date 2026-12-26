@@ -2,7 +2,7 @@ import { MeaningUnits } from "@/components/meaning-units";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
-import { BackLink } from "@/components/back-link";
+import { StartBackLink } from "@/components/start-back-link";
 import { pageTitle } from "@/i18n/metadata";
 import { getLocale, getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/locales";
@@ -20,7 +20,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-1">
-        <BackLink href="/settings" label={t.settings.title} />
+        <StartBackLink up={{ href: "/settings", label: t.settings.title }} />
         <h1 className="text-2xl font-bold">{t.importer.title}</h1>
         <p className="text-muted">
           <MeaningUnits text={t.importer.intro} />
