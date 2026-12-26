@@ -44,7 +44,7 @@ const ON_PHONE_ONLY = "font-semibold text-foreground [&_svg]:text-gold md:font-n
 // the side menu (user, 8 Dec). The phone keeps them in "More".
 const ONCE_ONLY: string[] = ["/guide", "/install"];
 
-const HIDDEN_ON = ["/login", "/privacy", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/demo", "/oauth"];
+const HIDDEN_ON = ["/login", "/privacy", "/terms", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/demo", "/oauth"];
 
 /** Bottom tab bar: within thumb reach on a phone, the usual place in mobile apps. */
 export function BottomNav() {

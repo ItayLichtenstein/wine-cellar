@@ -40,3 +40,42 @@ for (const lang of ["he", "en"] as const) {
     await expect(card).toBeHidden();
   });
 }
+
+// Signed out, on a computer: found by the user on 26 Dec, after checks at a phone's width only.
+test("signed out: the picture's bottles fit their shelf, and the texts have a way back and no menu", async ({ page }) => {
+  await page.context().addCookies([{ name: "lang", value: "he", url: "http://localhost:3000" }]);
+  await page.goto("/login");
+  const rows = page.locator('a[href="/demo"] li > div');
+  await expect(rows).toHaveCount(2);
+  for (const row of await rows.all()) expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+  for (const path of ["/demo", "/terms", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.locator("nav.app-nav")).toHaveCount(0);
+    await page.getByRole("link", { name: "חזרה", exact: true }).click();
+    await expect(page).toHaveURL(/\/login/);
+  }
+});
+
+test("a card comes from below the screen, and goes all the way out", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /Tignanello 2003/ }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  // Measured, not watched: frames are skipped on a busy computer.
+  const { rest, start, end } = await page.evaluate(() => {
+    const card = document.querySelector<HTMLElement>(".sheet-up")!;
+    const top = () => card.getBoundingClientRect().top;
+    const rise = card.getAnimations()[0];
+    rise.pause();
+    rise.currentTime = 0;
+    const start = top();
+    rise.finish();
+    const rest = top();
+    card.parentElement!.click(); // the dark page around it
+    return { rest, start, end: rest + parseFloat(card.style.transform.replace("translateY(", "")) };
+  });
+  expect(rest, "in the middle of the screen").toBeLessThan(500);
+  expect(start, "rises from below the edge").toBeGreaterThanOrEqual(800);
+  expect(end, "goes down below the edge").toBeGreaterThanOrEqual(800);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

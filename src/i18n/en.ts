@@ -809,7 +809,7 @@ export const en: Dictionary = {
   },
   terms: {
     title: "Terms of use",
-    intro: "Short and in plain words. Using the site means you agree to these terms",
+    intro: "Using the site means you agree to these terms",
     sections: [
       ["Age", "You may not use the site if you are under 18. The site is about wine and drinking alcohol, and anyone who uses it confirms they are 18 or over"],
       ["Drinking is your responsibility", "The site only helps you keep track of your cellar. What, how much and when to drink is your decision alone, and so is the responsibility for it. Don't drink and drive, and don't drink if it puts your health at risk"],
@@ -825,7 +825,7 @@ export const en: Dictionary = {
     ] as [string, string][],
     updated: "Updated 27 November 2026",
     privacyLink: "Privacy policy",
-    back: "Back to the site",
+    back: "Back",
   },
   privacy: {
     title: "Privacy",
@@ -887,7 +887,7 @@ export const en: Dictionary = {
     operator: "Wine Cellar is run as a personal, non-commercial project, which is responsible for the data. You can reach it about anything at the email below",
     contact: "For questions, or to get, correct or delete your data, write to",
     termsLink: "Terms of use",
-    back: "Back to the site",
+    back: "Back",
   },
   login: {
     title: "Wine Cellar",

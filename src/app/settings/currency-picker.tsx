@@ -68,7 +68,7 @@ function MoreCurrencies({ open, value, onClose, onPick }: { open: boolean; value
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && dismiss()}
       aria-label={t.settings.currencyMore}
-      className="sheet-gentle-dialog m-0 mt-auto w-full max-w-none overflow-clip bg-transparent p-0 open:flex sm:mx-auto sm:max-w-xl md:my-auto md:max-w-lg md:p-6"
+      className="sheet-gentle-dialog m-0 mt-auto w-full max-w-none overflow-clip md:overflow-visible bg-transparent p-0 open:flex sm:mx-auto sm:max-w-xl md:my-auto md:max-w-lg md:p-6"
     >
       {open && (
         <>

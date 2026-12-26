@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import { MeaningUnits } from "@/components/meaning-units";
 import Link from "@/components/link";
 import { pageTitle } from "@/i18n/metadata";
@@ -19,6 +20,7 @@ export default async function PrivacyPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10 leading-relaxed">
       <header className="flex flex-col gap-2">
+        <BackLink href="/" label={p.back} />
         <h1 className="text-3xl font-bold">{p.title}</h1>
         <p className="text-muted">
           <MeaningUnits text={p.intro} />
@@ -79,9 +81,6 @@ export default async function PrivacyPage() {
       <div className="flex flex-wrap gap-4 text-sm">
         <Link href="/terms" className="underline underline-offset-2">
           {p.termsLink}
-        </Link>
-        <Link href="/" className="underline underline-offset-2">
-          {p.back}
         </Link>
       </div>
     </main>

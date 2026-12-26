@@ -61,6 +61,10 @@ const SLOT_SHAPE: Record<FridgeViewMode, string> = {
   dots: "size-9 sm:size-11 rounded-full",
 };
 
+// The phone's sizes on every screen, for a drawing inside a narrow box:
+// the sizes above grow with the screen, not with the box around the fridge.
+const phoneOnly = (classes: string) => classes.split(" ").filter((c) => !c.startsWith("sm:")).join(" ");
+
 type Props = {
   shelves: { zones: DrawnZone[] }[];
   /** When set, empty places become buttons. */
@@ -78,6 +82,8 @@ type Props = {
   cabinet?: boolean;
   /** Visitors: draw only the bottles, no empty places or empty shelves. */
   hideEmpty?: boolean;
+  /** Stays as small as on a phone, also on a computer (the picture on the sign-in page). */
+  small?: boolean;
 };
 
 /**
@@ -85,7 +91,7 @@ type Props = {
  * Bottles are neutral; only the small year badge carries the drink-window
  * color (never red frames – red reads as "bad wine").
  */
-export function FridgePreview({ shelves, onPick, picked = [], onBottleClick, onBottlePress, activeBottleId, view = "labels", hideEmpty = false, cabinet = false }: Props) {
+export function FridgePreview({ shelves, onPick, picked = [], onBottleClick, onBottlePress, activeBottleId, view = "labels", hideEmpty = false, cabinet = false, small = false }: Props) {
   // The shelves are the biggest thing on the screen, and their wood photo is
   // found only once the CSS is read. Asking for it with the HTML shows the
   // fridge about a second sooner on a slow phone (Lighthouse, 30.11).
@@ -135,6 +141,7 @@ export function FridgePreview({ shelves, onPick, picked = [], onBottleClick, onB
                   onBottlePress={onBottlePress}
                   activeBottleId={activeBottleId}
                   view={view}
+                  small={small}
                 />
               ))}
             </div>
@@ -168,11 +175,13 @@ function ZoneLine({
   activeBottleId,
   view,
   hideEmpty = false,
+  small = false,
 }: {
   zone: DrawnZone;
   /** The shelf's only zone: its name ("שורה") says nothing the picture doesn't, so it is not shown. */
   alone?: boolean;
   hideEmpty?: boolean;
+  small?: boolean;
   /** In half slots. */
   shift?: number;
   /** Set on a shelf with a pile: the line shrinks with the others on a narrow phone. */
@@ -194,7 +203,9 @@ function ZoneLine({
   const zoneName = alone ? "" : zoneLabel(zone.label ?? "", locale);
   // On a shelf with a pile the bottles shrink instead of scrolling, all lines alike.
   const shrinks = tail !== undefined;
-  const shape = shrinks ? `${SLOT_SHAPE[view]} min-w-0` : `${SLOT_SHAPE[view]} shrink-0`;
+  const size = small ? phoneOnly(SLOT_SHAPE[view]) : SLOT_SHAPE[view];
+  const half = small ? phoneOnly(HALF_STEP[view]) : HALF_STEP[view];
+  const shape = shrinks ? `${size} min-w-0` : `${size} shrink-0`;
   const bottles = zone.bottles ?? [];
   const pickedHere = picked.filter((p) => p.zoneId === zone.id);
 
@@ -211,7 +222,7 @@ function ZoneLine({
 
   return (
     <div
-      className={`flex flex-nowrap items-center gap-1 ${HALF_STEP[view]} ${layerClass}`}
+      className={`flex flex-nowrap items-center gap-1 ${half} ${layerClass}`}
       // Padding, not margin: the dashed line above stays as wide as the shelf.
       style={shift && !shrinks ? { paddingInlineStart: `calc(var(--half) * ${shift})` } : undefined}
       title={zoneName}

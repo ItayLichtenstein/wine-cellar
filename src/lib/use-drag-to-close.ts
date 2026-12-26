@@ -110,10 +110,17 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
 
 /** How long closing takes: shorter than opening (500ms), as in phone apps, but still seen. */
 const CLOSE_MS = 300;
+/** The shadow above the panel's top edge goes out with it. */
+const SHADOW_PX = 24;
 
 /** Slides the panel below the screen and fades its backdrop (CSS: .sheet-closing). */
 function slideDown(panel: HTMLElement, ms = CLOSE_MS) {
+  // All the way out: on a computer the card sits in the middle of the screen,
+  // so its own height is not enough. A finger may have pulled it part of the way.
+  const pulled = new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42;
+  const top = panel.getBoundingClientRect().top - pulled;
+  const distance = Math.max(panel.offsetHeight, window.innerHeight - top) + SHADOW_PX;
   panel.style.transition = `transform ${ms}ms cubic-bezier(0.4, 0, 1, 1)`;
-  panel.style.transform = `translateY(${panel.offsetHeight}px)`;
+  panel.style.transform = `translateY(${distance}px)`;
   panel.parentElement?.classList.add("sheet-closing");
 }
