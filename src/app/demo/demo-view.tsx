@@ -27,5 +27,5 @@ export function DemoView({ json, year }: { json: SharedCellarJson; year: number 
 /** Two shelves of it, as a picture on the sign-in page. */
 export function DemoPeek({ json, year }: { json: SharedCellarJson; year: number }) {
   const cellar = fromSharedCellar(json, year, useLocale());
-  return <FridgePreview shelves={cellar.fridges[0].shelves.slice(0, 2)} />;
+  return <FridgePreview shelves={cellar.fridges[0].shelves.slice(0, 2)} small />;
 }

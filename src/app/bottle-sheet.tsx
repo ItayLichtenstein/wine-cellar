@@ -6,6 +6,7 @@ import { useT } from "@/i18n/provider";
 import { DragHandle } from "@/components/drag-handle";
 import { PageDim } from "@/components/page-dim";
 import { useDragToClose } from "@/lib/use-drag-to-close";
+import { useSheetFocus } from "@/lib/use-sheet-focus";
 import { takeBottleDetails, type BottleDetails } from "./bottle/details";
 import { BottleHeader, DetailsView } from "./bottle/details-view";
 import { DrinkForm } from "./bottle/drink-form";
@@ -63,10 +64,11 @@ export function BottleSheet({ bottleId, preview, place, onClose, onMove, onChang
 
   // Close with Escape.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [dismiss]);
+  useSheetFocus(panel, open);
 
   // z-50: above the bottom navigation (z-40).
   return (
@@ -77,11 +79,12 @@ export function BottleSheet({ bottleId, preview, place, onClose, onMove, onChang
       {open && (
         <div
           ref={panel}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={t.bottle.sheet}
           onClick={(e) => e.stopPropagation()}
-          className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] md:rounded-3xl md:pb-6 shadow-2xl"
+          className="sheet-up sheet-gentle outline-none flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] md:rounded-3xl md:pb-6 shadow-2xl"
         >
           <DragHandle />
           {loadError && <p role="alert">{t.bottle.loadFailed}</p>}
@@ -103,7 +106,7 @@ export function BottleSheet({ bottleId, preview, place, onClose, onMove, onChang
               onMove={onMove}
               onWinePage={onWinePage}
               onEdit={() => setStep("edit")}
-              onClose={onClose}
+              onClose={dismiss}
             />
           )}
           {details && step === "drink" && <DrinkForm details={details} onCancel={() => setStep("details")} onDone={onChanged} />}

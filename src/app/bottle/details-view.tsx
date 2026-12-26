@@ -255,7 +255,7 @@ function AddToMyWishlist({ wineId, year }: { wineId: string; year: number | null
 /** Winery, name and year: the top of the card, also shown while the rest loads. */
 export function BottleHeader({ winery, name, year }: { winery: string; name: string; year: number | null }) {
   return (
-    <header className="flex flex-col gap-1">
+    <header className="flex min-w-0 flex-col gap-1">
       {/* Same side as the name below it, even when the winery is in English. */}
       <p className="text-sm text-muted">
         <span dir="auto">{winery}</span>

@@ -109,6 +109,7 @@
    while a sheet dims the page the colour turns dim too (body:has below), so
    the bar is exactly as dark as the dimmed screen. The page looks the same. */
 body {
+  overflow-wrap: break-word; /* a very long name breaks instead of pushing the page sideways */
   background-color: var(--background);
   /* One flat colour, on purpose. The browser's bars (the iPhone status bar,
      the tab bar and an installed app's title bar on a computer) are one flat
@@ -348,6 +349,14 @@ p, li {
   from { transform: translateY(100%); }
 }
 .sheet-up { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* On a computer the sheet ends in the middle of the screen, so it starts
+   half a screen lower too, or it would appear out of nowhere half way up. */
+@media (min-width: 768px) {
+  @keyframes sheet-up-far {
+    from { transform: translateY(calc(50dvh + 50% + 1rem)); }
+  }
+  .sheet-up { animation-name: sheet-up-far; }
+}
 /* "More" rises gradually, so the eye can follow it (rows 111, 114). The
    curve starts soft and spreads the move over half a second: the old one
    (0.32,0.72,0,1) covered three quarters of the way in the first 100ms and

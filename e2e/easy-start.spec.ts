@@ -54,7 +54,7 @@ test("the home screen hint comes with the first bottle, once", async ({ page, co
   await arrive(page);
   await page.waitForLoadState("networkidle");
   await page.getByRole("navigation").last().getByRole("link", { name: "המקרר" }).click();
-  await expect(page.getByRole("heading", { name: "מתחילים מבקבוק אחד" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "איך מתחילים?" })).toBeVisible();
   const hint = page.getByRole("region", { name: "מומלץ! שמרו את האפליקציה במסך הבית" });
   await expect(hint).toHaveCount(0);
 
@@ -79,7 +79,13 @@ test("no time now: a reminder for the user's own calendar", async ({ page }) => 
   await arrive(page);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "אין לי זמן עכשיו" }).click();
+  await page.setViewportSize({ width: 375, height: 600 }); // a small phone, with Safari's bars
   await page.getByRole("button", { name: "בסוף השבוע" }).click();
+  // The next step comes into view by itself, above the bottom bar.
+  await expect(async () => {
+    const link = (await page.getByRole("link", { name: "ליומן אחר" }).boundingBox())!;
+    expect(link.y + link.height).toBeLessThan((await page.locator(".app-nav").boundingBox())!.y);
+  }).toPass({ timeout: 3000 });
   const google = await page.getByRole("link", { name: "ליומן Google" }).getAttribute("href");
   expect(google).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?.*dates=\d{8}T\d{6}Z%2F\d{8}T\d{6}Z/);
   await expectNoSidewaysScroll(page);
@@ -101,6 +107,7 @@ for (const [lang, peek, start] of [["he", "הצצה למרתף לדוגמה", "�
       await page.setViewportSize({ width, height: 700 });
       const [privacy, terms] = await Promise.all([page.locator("[data-legal] a").first().boundingBox(), page.locator("[data-legal] a").last().boundingBox()]);
       expect(terms!.y).toBe(privacy!.y);
+      for (const row of await page.locator('a[href="/demo"] li > div').all()) expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth), "all bottles of the picture on their shelf").toBe(0);
       await expectNoSidewaysScroll(page);
     }
     // The way in stays on the first screen, above the peek.
@@ -113,6 +120,10 @@ for (const [lang, peek, start] of [["he", "הצצה למרתף לדוגמה", "�
     await page.keyboard.press("Escape");
     await expectNoSidewaysScroll(page);
     if (lang === "en") expect(await page.locator("body").innerText()).not.toMatch(/[א-ת]/);
+    // Two ways out: back to where they came from, or on to a cellar of their own.
+    await page.getByRole("link", { name: lang === "he" ? "חזרה" : "Back", exact: true }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/demo");
     await page.getByRole("link", { name: start }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
@@ -141,9 +152,19 @@ test("a bottle added before the fridge goes in with one button, which waits for 
   await expectNoSidewaysScroll(page);
 
   await expect(put).toBeInViewport({ ratio: 1 }); // seen without scrolling, above the bottom bar
-  await expect(page.getByLabel("איך לקרוא לך?")).toBeHidden();
+  // The name waits below the fridge.
+  expect((await page.getByLabel("איך לקרוא לך?").boundingBox())!.y).toBeGreaterThan((await page.locator("button[data-zone]").last().boundingBox())!.y);
+  const picking = page.getByRole("status").filter({ hasText: "בחרו מקום במקרר" });
   await put.click();
-  await expect(page.getByRole("status").filter({ hasText: "בחרו מקום במקרר" })).toBeVisible();
+  await expect(picking).toBeVisible();
+  // Off to another page in the middle: the way back is to the usual page, not to a half-done move.
+  await page.locator(".app-nav a[href='/bottles']").first().click();
+  await expect(page).toHaveURL(/\/bottles$/);
+  await page.locator(".app-nav a[href='/']").first().click();
+  await expect(put).toBeVisible();
+  await expect(picking).toHaveCount(0);
+  await put.click();
+  await expect(picking).toBeVisible();
   const place = page.locator("button[data-zone]:not([data-bottle])").first();
   await expect(place).toBeInViewport();
   await place.click();
@@ -234,4 +255,31 @@ test("a fridge edited twice in one visit opens as it was saved, and the full for
     await page.locator("form button[type=submit]").filter({ visible: true }).click();
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
+});
+
+test("each way to start leads back to the ways to start", async ({ page }) => {
+  await arrive(page);
+  for (const way of [/מתחילים מבקבוק אחד/, /מגדירים את המקרר/, /נותנים ל־AI/]) {
+    await page.getByRole("link", { name: way }).filter({ visible: true }).click();
+    await page.getByRole("link", { name: "חזרה", exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole("heading", { name: "ברוכים הבאים למרתף" }).filter({ visible: true })).toBeVisible();
+  }
+  await page.goto("/bottles/first"); // from anywhere else: up to the fridge, as always
+  await expect(page.getByRole("link", { name: "חזרה", exact: true }).filter({ visible: true })).toHaveCount(0);
+});
+
+test("a very long name breaks, and the page stays as wide as the phone", async ({ page }) => {
+  await arrive(page);
+  await page.goto("/bottles/first");
+  await page.waitForLoadState("networkidle");
+  await fill(page, "יקב", "Weingutsverwaltungsgesellschaftshaus");
+  await fill(page, "שם היין", "Trockenbeerenauslesespezialabfuellung");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.getByRole("button", { name: "שמירת הבקבוק" }).click();
+  await expect(page.getByRole("heading", { name: /הבקבוקים שלי/ })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: /Weingutsverwaltung/ }).click();
+  const name = page.getByRole("dialog").getByRole("heading").first();
+  await expect(name).toBeVisible();
+  expect(await name.evaluate((e) => e.scrollWidth - e.clientWidth), "the whole name on its card").toBe(0);
 });

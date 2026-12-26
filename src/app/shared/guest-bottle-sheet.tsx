@@ -10,6 +10,7 @@ import { DragHandle } from "@/components/drag-handle";
 import { PageDim } from "@/components/page-dim";
 import { CloseButton } from "@/components/close-button";
 import { useDragToClose } from "@/lib/use-drag-to-close";
+import { useSheetFocus } from "@/lib/use-sheet-focus";
 import { DRINK_STATES } from "@/lib/drink-state";
 import type { SharedBottle } from "@/lib/shared-cellar";
 import { criticSummary } from "@/lib/wine-extra";
@@ -26,10 +27,11 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
   const locale = useLocale();
   const { ref: panel, dismiss } = useDragToClose<HTMLDivElement>(onClose);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [dismiss]);
+  useSheetFocus(panel);
 
   const range = (from: number | null, to: number | null) => yearRangeText(from, to, t.common);
   const rows: [string, string, ("ltr" | "auto")?][] = [
@@ -50,11 +52,12 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
       <PageDim />
       <div
         ref={panel}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t.bottle.sheet}
         onClick={(e) => e.stopPropagation()}
-        className="sheet-up sheet-gentle flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] md:rounded-3xl md:pb-6 shadow-2xl"
+        className="sheet-up sheet-gentle outline-none flex max-h-[85dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-background p-5 pb-[calc(2rem+var(--nav-safe))] md:rounded-3xl md:pb-6 shadow-2xl"
       >
         <DragHandle />
         {/* The × at the top, as in every sheet (decision 3א). */}
@@ -63,7 +66,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
             // eslint-disable-next-line @next/next/no-img-element -- a 4KB data: URL; next/image adds nothing here
             <img src={b.thumb} alt="" className="h-24 w-18 shrink-0 rounded-lg object-cover shadow-sm" />
           )}
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <p className="text-sm text-muted">
               <span dir="auto">{b.winery}</span>
             </p>
@@ -72,7 +75,7 @@ export function GuestBottleSheet({ bottle: b, showPrice, onClose }: { bottle: Sh
             </h2>
           </div>
           <span className="ms-auto shrink-0">
-            <CloseButton onClick={onClose} label={t.common.close} />
+            <CloseButton onClick={dismiss} label={t.common.close} />
           </span>
         </header>
 

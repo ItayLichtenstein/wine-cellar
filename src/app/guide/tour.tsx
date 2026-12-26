@@ -7,6 +7,7 @@ import { markGuideSeen } from "@/lib/guide-first";
 import { MeaningUnits } from "@/components/meaning-units";
 import { useT } from "@/i18n/provider";
 import { LaterReminder } from "@/app/later-reminder";
+import { StartWays } from "@/components/start-ways";
 import { useDragToMove } from "@/components/drag-to-move";
 import { FridgePreview, type Place } from "@/components/fridge-preview";
 import { ScoreInput } from "@/components/score-input";
@@ -34,7 +35,7 @@ type Step = { emoji: string; title: string; text: string; desk?: string; demo?: 
  * two each, and a small live demo to touch (the real fridge drawing).
  * Nothing in the demos is saved.
  */
-export function GuideTour({ first = false }: { first?: boolean }) {
+export function GuideTour({ first = false, noFridge = first }: { first?: boolean; /** No fridge yet: a first bottle is added with the short form. */ noFridge?: boolean }) {
   const t = useT();
   const g = t.guide;
   const steps: Step[] = [
@@ -97,7 +98,7 @@ export function GuideTour({ first = false }: { first?: boolean }) {
       title: g.steps.done[0],
       text: g.steps.done[1],
       desk: g.desk.done,
-      demo: <Finish />,
+      demo: <Finish from={first ? "?from=start" : ""} noFridge={noFridge} />,
     },
   ];
 
@@ -177,16 +178,6 @@ export function GuideTour({ first = false }: { first?: boolean }) {
 
 function WaysToStart({ onTour }: { onTour: () => void }) {
   const g = useT().guide;
-  const box = "flex items-center gap-3 rounded-xl border p-4 text-start";
-  const inside = (icon: IconName, [name, text]: [string, string]) => (
-    <>
-      <LineIcon name={icon} className="size-7 shrink-0" />
-      <span className="flex flex-col">
-        <span className="font-medium">{name}</span>
-        <span className="text-sm text-balance opacity-80">{text}</span>
-      </span>
-    </>
-  );
   return (
     <section className="flex flex-1 flex-col justify-center gap-6">
       <div className="flex flex-col items-center gap-2 text-center">
@@ -198,18 +189,7 @@ function WaysToStart({ onTour }: { onTour: () => void }) {
           <MeaningUnits text={g.ways.text} />
         </p>
       </div>
-      <div className="flex flex-col gap-3">
-        {/* One bottle first: most new users left at "how many shelves" (Dec 2026). */}
-        <Link href="/bottles/first" className={`${box} border-accent bg-accent text-on-accent`}>
-          {inside("glass", g.ways.bottle)}
-        </Link>
-        <Link href="/fridges/new" className={`${box} border-accent/40 bg-surface`}>
-          {inside("fridge", g.ways.fridge)}
-        </Link>
-        <Link href="/ai" className={`${box} border-accent/40 bg-surface`}>
-          {inside("sparkle", g.ways.ai)}
-        </Link>
-      </div>
+      <StartWays from="?from=start" />
       <div className="flex flex-col items-center gap-4">
         <button type="button" onClick={onTour} className="hit-44 text-sm text-muted underline underline-offset-2">
           {g.ways.tour}
@@ -461,19 +441,19 @@ function MoreDemo() {
   );
 }
 
-function Finish() {
+function Finish({ from, noFridge }: { from: string; noFridge: boolean }) {
   const g = useT().guide;
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">{g.goOn}</p>
       <div className="flex flex-wrap gap-2">
-      <Link href="/fridges/new" className="rounded-full border border-muted/40 px-4 py-2 text-sm">
+      <Link href={`/fridges/new${from}`} className="rounded-full border border-muted/40 px-4 py-2 text-sm">
         {g.setupFridge}
       </Link>
-      <Link href="/bottles/new" className="rounded-full border border-muted/40 px-4 py-2 text-sm">
+      <Link href={noFridge ? `/bottles/first${from}` : "/bottles/new"} className="rounded-full border border-muted/40 px-4 py-2 text-sm">
         {g.addBottle}
       </Link>
-      <Link href="/ai" className="rounded-full border border-muted/40 px-4 py-2 text-sm">
+      <Link href={`/ai${from}`} className="rounded-full border border-muted/40 px-4 py-2 text-sm">
         {g.connectAi}
       </Link>
       </div>

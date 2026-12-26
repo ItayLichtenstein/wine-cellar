@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { FirstBottleLink } from "@/components/first-bottle-link";
 import { PageLoading } from "@/components/page-loading";
 import { pageTitle } from "@/i18n/metadata";
 import { getT } from "@/i18n/server";
@@ -45,7 +46,12 @@ async function Lists() {
     .order("winery")
     .order("name");
   const wines: Wine[] = (data ?? []).map((w) => ({ id: w.id, winery: w.winery, name: w.name, path: w.label_image_path }));
-  if (wines.length === 0) return <p className="text-muted">{t.labels.empty}</p>;
+  if (wines.length === 0) return (
+    <>
+      <p className="text-muted">{t.labels.empty}</p>
+      <FirstBottleLink />
+    </>
+  );
   const pending = user.canEdit ? await loadPending(supabase, user.cellarId) : [];
 
   const missing = wines.filter((w) => !w.path);

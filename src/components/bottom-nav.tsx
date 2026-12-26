@@ -22,14 +22,14 @@ const ITEMS = [
 ] as const;
 
 /** Pages reached through "More": while on one, "More" is the active tab. */
-const UNDER_MORE = ["/more", "/history", "/ai", "/guide", "/sharing", "/settings", "/install"];
+const UNDER_MORE = ["/more", "/history", "/ai", "/sharing", "/settings", "/install"];
 
 /**
- * Setting up a fridge and adding bottles belong to the fridge tab, wherever
+ * Setting up a fridge, adding bottles and the guide belong to the fridge tab, wherever
  * they were opened from; a wine's page belongs to the list. Same as where
  * each page's back link leads.
  */
-const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWith("/fridges") || pathname.startsWith("/bottles/new") || pathname.startsWith("/bottles/first");
+const isFridgePage = (pathname: string) => pathname === "/" || pathname.startsWith("/fridges") || pathname.startsWith("/bottles/new") || pathname.startsWith("/bottles/first") || pathname.startsWith("/guide");
 const isListPage = (pathname: string) => (pathname.startsWith("/bottles") && !isFridgePage(pathname)) || pathname.startsWith("/wines");
 
 // Pages for signed-out visitors have no navigation.
@@ -44,7 +44,7 @@ const ON_PHONE_ONLY = "font-semibold text-foreground [&_svg]:text-gold md:font-n
 // the side menu (user, 8 Dec). The phone keeps them in "More".
 const ONCE_ONLY: string[] = ["/guide", "/install"];
 
-const HIDDEN_ON = ["/login", "/privacy", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/demo", "/oauth"];
+const HIDDEN_ON = ["/login", "/privacy", "/terms", "/auth", "/dev-login", "/join", "/friend-invite", "/shared", "/demo", "/oauth"];
 
 /** Bottom tab bar: within thumb reach on a phone, the usual place in mobile apps. */
 export function BottomNav() {
