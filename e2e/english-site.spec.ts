@@ -34,6 +34,17 @@ test.describe("the English address", () => {
     }
   });
 
+  test("someone who starts with one bottle is still asked for a currency", async ({ page }) => {
+    await page.goto(`${EN}/dev-login?as=new`);
+    await page.goto(`${EN}/bottles/first`);
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Winery", { exact: true }).fill("Test Winery");
+    await page.getByLabel("Wine name", { exact: true }).fill("Test Wine");
+    await page.getByRole("button", { name: "Save the bottle" }).click();
+    await expect(page.getByRole("heading", { name: /My bottles/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "€ EUR" })).toBeVisible();
+  });
+
   test("a new user picks a currency with the name, and prices are in it everywhere", async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto(`${EN}/dev-login?as=new`);

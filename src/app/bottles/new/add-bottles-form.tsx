@@ -109,9 +109,9 @@ function Form({ fridges, wines, initialPlace, prefill, aiConnected = true, onSav
   const [drinkTo, setDrinkTo] = useState(
     prefill?.drinkTo ? String(prefill.drinkTo) : "",
   );
-  const [destination, setDestination] = useState<Destination>(
-    prefill?.onTheWay ? "in_transit" : fridges.length ? "fridge" : "unplaced",
-  );
+  // Until the user chooses, it follows the fridges: one may be set up after this page was first opened.
+  const [chosen, setDestination] = useState<Destination | null>(prefill?.onTheWay ? "in_transit" : null);
+  const destination = chosen ?? (fridges.length ? "fridge" : "unplaced");
   const [picked, setPicked] = useState<Place[]>(
     prefill?.places?.length
       ? prefill.places

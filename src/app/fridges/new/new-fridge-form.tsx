@@ -47,7 +47,9 @@ const ADD_FRONT = "add-front";
 /** The new-fridge form; with `existing` it edits that fridge instead. */
 export function NewFridgeForm({ existing }: { existing?: FridgeView }) {
   const [round, saved] = useFreshForm();
-  return <Form key={round} existing={existing} onSaved={saved} />;
+  // The layout is part of the key: edited again in the same visit, the form starts from what was saved.
+  const layout = existing && JSON.stringify([existing.name, existing.brand, existing.model, existing.kind, existing.shelves.map((s) => s.zones.map((z) => [z.id, z.kind, z.capacity, z.label]))]);
+  return <Form key={`${round} ${layout}`} existing={existing} onSaved={saved} />;
 }
 
 function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => void }) {

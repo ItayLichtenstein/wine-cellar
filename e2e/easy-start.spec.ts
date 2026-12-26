@@ -203,3 +203,35 @@ test("very large text (200%) does not break the first screens", async ({ page })
     expect(await tab.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   }
 });
+
+test("a fridge edited twice in one visit opens as it was saved, and the full form then offers the fridge", async ({ page }) => {
+  await arrive(page);
+  await page.waitForLoadState("networkidle");
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" }); // the dev badge sits over "More"
+  // The full form, saved once while there is no fridge.
+  await page.getByRole("link", { name: /מתחילים מבקבוק אחד/ }).click();
+  await page.getByRole("link", { name: "לטופס המלא" }).click();
+  await expect(page).toHaveURL(/bottles\/new/);
+  await fill(page, "יקב", "Winery");
+  await fill(page, "שם היין", "Wine");
+  await page.getByRole("button", { name: "שמירת בקבוק מחוץ למקרר" }).click();
+  await page.getByRole("link", { name: "חזרה למקרר" }).click();
+  await page.getByRole("link", { name: /רוצים לראות אותם כמו במקרר/ }).click();
+  await page.getByRole("button", { name: "שמירת המקרר" }).click();
+  await expect(page).toHaveURL(/\?fridge=/);
+
+  await page.getByRole("link", { name: "+ הוספת בקבוקים" }).click();
+  await expect(page.getByRole("radio", { name: "במקרר", exact: true }).filter({ visible: true })).toBeChecked();
+
+  const nameBox = page.locator("form input[maxlength]").filter({ visible: true }).first();
+  for (const name of ["First name", "Second name"]) {
+    await page.getByRole("button", { name: "עוד", exact: true }).click();
+    await page.locator('a[href="/fridges"]').filter({ visible: true }).click();
+    await page.locator('a[href$="/edit"]').filter({ visible: true }).click();
+    await expect(page).toHaveURL(/edit/);
+    if (name === "Second name") await expect(nameBox).toHaveValue("First name");
+    await nameBox.fill(name);
+    await page.locator("form button[type=submit]").filter({ visible: true }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+});

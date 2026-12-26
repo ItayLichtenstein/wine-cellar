@@ -72,17 +72,17 @@ async function Header() {
 async function NameCard() {
   const user = await getCurrentUser();
   if (user.onboarded) return null;
-  // The English address: a new, empty cellar picks its currency with the name.
-  // A cellar that already has bottles (someone joined a family) keeps its own.
-  const askCurrency = (await getEnglishSite()) && (await isEmptyCellar(user.cellarId));
+  // The English address: a new cellar picks its currency with the name.
+  // A cellar that already has prices (someone joined a family) keeps its own.
+  const askCurrency = (await getEnglishSite()) && (await needsCurrency(user.cellarId));
   return <NamePrompt userId={user.id} initial={user.displayName === "משתמש חדש" ? "" : user.displayName} newCellarId={askCurrency ? user.cellarId : undefined} />;
 }
 
-/** No bottle yet, drunk ones included, and nobody picked a currency. */
-async function isEmptyCellar(cellarId: string): Promise<boolean> {
+/** Nobody picked a currency, and no bottle has a price yet (a first bottle comes without one). */
+async function needsCurrency(cellarId: string): Promise<boolean> {
   const supabase = await createClient();
   const [{ count }, { data: cellar }] = await Promise.all([
-    supabase.from("bottles").select("id", { count: "exact", head: true }).eq("cellar_id", cellarId),
+    supabase.from("bottle_prices").select("bottle_id", { count: "exact", head: true }).eq("cellar_id", cellarId),
     supabase.from("cellars").select("currency").eq("id", cellarId).maybeSingle(),
   ]);
   return count === 0 && cellar?.currency === null;
