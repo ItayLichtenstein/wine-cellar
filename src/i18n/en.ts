@@ -1085,7 +1085,7 @@ export const en: Dictionary = {
     ask: "When should we remind you?",
     tonight: "Tonight",
     tomorrow: "Tomorrow evening",
-    weekend: "This weekend",
+    weekend: "On the weekend",
     google: "Google Calendar",
     other: "Another calendar",
     eventTitle: "Set up the wine fridge 🍷",
