@@ -142,7 +142,7 @@ test("the AI page in English: a pasted suggestion and the copied request have no
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s: string) => void (window.name = s) } });
   });
-  await signIn(page, "en", "new"); // English picked on the Hebrew address; the user is emptied at every sign-in
+  await signIn(page, "en", "new"); // English picked on the Hebrew address
   await page.goto("/ai");
   const byHand = page.locator("details").filter({ hasText: "Without connecting" }).filter({ visible: true });
   await byHand.locator("summary").click();
@@ -157,8 +157,16 @@ test("the AI page in English: a pasted suggestion and the copied request have no
     JSON.stringify({ bottles: [{ winery: "Test", name: "Places", year: 2020, type: "red", quantity: 2, places: [{ shelf: 1, slot: 1 }, { shelf: 1, slot: 2 }] }] }),
   );
   await byHand.getByRole("button", { name: "Create drafts" }).click();
-  await expect(page.getByText("Shelf 1 (places 1, 2)").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Shelf 1 (places 1, 2)").filter({ visible: true }).first()).toBeVisible();
   expect(await page.locator("main").filter({ visible: true }).innerText()).not.toMatch(HEBREW);
+
+  // Signing in again does not empty the drafts: leave none for the next run.
+  const reject = page.getByRole("button", { name: "Reject", exact: true }).filter({ visible: true });
+  while ((await reject.count()) > 0) {
+    const left = (await reject.count()) - 1;
+    await reject.first().click();
+    await expect(reject).toHaveCount(left);
+  }
 });
 
 test("the Hebrew address is unchanged: Hebrew by default, with the language picker", async ({ page, request }) => {
