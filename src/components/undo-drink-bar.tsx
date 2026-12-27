@@ -64,9 +64,10 @@ export function UndoDrinkBar() {
     refreshAfterChange(router);
   }
 
-  // Just above the bottom navigation (and its safe area); z-50 like the bottle sheet.
+  // Just above the bottom navigation (and its safe area), and under a bottle's card (z-50) and its
+  // dimming (z-45): it covered the buttons of the next bottle opened.
   return (
-    <div role="status" className="fixed inset-x-4 bottom-[calc(5rem+var(--nav-safe))] z-50 mx-auto md:start-60 md:bottom-6 flex max-w-xl items-center justify-between gap-3 rounded-2xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
+    <div role="status" className="fixed inset-x-4 bottom-[calc(5rem+var(--nav-safe))] z-[44] mx-auto md:start-60 md:bottom-6 flex max-w-xl items-center justify-between gap-3 rounded-2xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
       <span>{state === "failed" ? t.undoFailed : t.drunkUndo}</span>
       {state !== "failed" && (
         <button type="button" onClick={() => run(undo)} disabled={state === "busy"} className="hit-44 shrink-0 rounded-full bg-background px-3 py-1 font-semibold text-foreground disabled:opacity-60">

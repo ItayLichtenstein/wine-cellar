@@ -16,9 +16,6 @@ export default async function FirstBottlePage() {
       <header className="flex flex-col gap-2">
         <StartBackLink />
         <h1 className="text-2xl font-bold">{t.firstBottle.title}</h1>
-        <p className="text-muted">
-          {t.firstBottle.text}
-        </p>
       </header>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Form />

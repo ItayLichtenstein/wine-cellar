@@ -434,3 +434,15 @@ input[type="radio"],
 input[type="file"] {
   cursor: pointer;
 }
+
+/* Our own arrow on every list to choose from: the iPhone draws its own in
+   black, unseen on the dark theme (user's phone, 27 Dec 2026). One colour that
+   reads on both themes. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' fill='none' stroke='%23a08464' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l4-4 4 4M2 10l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-inline-end: 2.25rem;
+}
+[dir="rtl"] select { background-position: left 0.75rem center; }

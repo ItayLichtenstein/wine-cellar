@@ -61,13 +61,7 @@ export function Friends({ friends, canEdit }: { friends: Friend[]; canEdit: bool
       </label>
       {link && (
         <>
-          <p className="text-muted">
-            {s.friendLinkHelp.map((part, i) => (
-              <span key={i} className="inline-block">
-                {part}&nbsp;
-              </span>
-            ))}
-          </p>
+          <p className="text-muted">{s.friendLinkHelp}</p>
           <LinkBox link={link} label={s.friendLinkLabel} />
         </>
       )}

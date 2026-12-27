@@ -220,7 +220,6 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-lg font-semibold">{f.details}</legend>
         <div className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">{f.kindLabel}</span>
           <div role="radiogroup" aria-label={f.kindLabel} className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 shadow-sm">
             {(["fridge", "cabinet"] as const).map((k) => (
               <button
@@ -297,12 +296,7 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
         )}
         {spec && (
           <p className="rounded-lg bg-surface px-3 py-2 text-sm text-muted">
-            <span className="inline-block">
-              {f.perMaker(spec.capacity, spec.shelves, !!spec.bottom)}
-            </span>{" "}
-            <span className="inline-block">{f.estimate[0]}</span>{" "}
-            <span className="inline-block">{f.estimate[1]}</span>{" "}
-            {spec.note && <span className="inline-block">({spec.note})</span>}{" "}
+            <span className="inline-block">{f.filled}</span>{" "}
             <a href={spec.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
               {f.modelPage}
             </a>
@@ -384,8 +378,8 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
 
       <ErrorNote message={error} />
 
-      {/* Always in view, just above the tab bar (as in adding bottles). */}
-      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
+      {/* On a phone always in view, just above the tab bar; on a computer it ends the form (as in adding bottles). */}
+      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3 md:static md:bg-none">
       {/* With the button, so it is seen while the shelves are being changed. */}
       {leaving > 0 && (
         <p role="alert" className="mb-2 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">

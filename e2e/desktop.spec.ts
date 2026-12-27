@@ -99,3 +99,14 @@ test("the keyboard goes into a card and back, and every way to close slides it a
     await expect(bottle).toBeFocused();
   }
 });
+
+test("on a computer the save button ends the form, and does not float over it", async ({ page }) => {
+  await signIn(page, "he", "friend");
+  for (const path of ["/bottles/new", "/fridges/new"]) {
+    await page.goto(path);
+    const form = page.locator("form:visible", { has: page.locator("fieldset") });
+    const save = await form.locator("button[type=submit]").boundingBox();
+    const last = await form.locator("input:visible, textarea:visible, select:visible").last().boundingBox();
+    expect(save!.y, path).toBeGreaterThanOrEqual(last!.y + last!.height);
+  }
+});

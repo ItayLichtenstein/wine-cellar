@@ -178,7 +178,7 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
 
       {/* Below the fridge: a fridge just set up must be on the screen (Dec 2026). */}
       {user.canEdit && !placing && user.firstSteps !== "closed" && (
-        <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
+        <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0 || (await hadBottles(user.cellarId)), people: await hasPeople(user.cellarId) }} />
       )}
       {!nameFirst && <NameCard />}
       {user.canEdit && !empty && all.length <= NEW_CELLAR && <InstallHint />}
@@ -209,23 +209,22 @@ async function NoFridgeYet({ loose, canEdit, ai, offerAi }: { loose: LooseBottle
   const t = await getT();
   return (
     <section className="flex flex-col gap-6">
+      {/* The main offer until there is a fridge, also after a first bottle (user, 27 Dec 2026). */}
+      {canEdit && (
+        <Link href="/fridges/new" className="flex items-center gap-3 rounded-xl border border-accent bg-accent p-4 text-on-accent shadow-sm">
+          <LineIcon name="fridge" className="size-7 shrink-0" />
+          <span className="flex flex-1 flex-col">
+            <span className="font-medium">{t.home.arrange[0]}</span>
+            <span className="text-sm text-balance opacity-80">{t.home.arrange[1]}</span>
+          </span>
+          <span aria-hidden="true">{t.common.forward}</span>
+        </Link>
+      )}
       <CellarView fridges={[]} loose={loose} drinkNow={[]} canEdit={canEdit} />
       {canEdit && (
         <>
-          <Link href="/bottles/first" className="self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent">
+          <Link href="/bottles/first" className="self-start rounded-full border border-muted/40 px-4 py-2 text-sm font-medium">
             {t.home.anotherBottle}
-          </Link>
-          <Link href="/fridges/new" className="flex items-center gap-3 rounded-xl border border-accent/30 bg-surface p-4 shadow-sm hover:border-accent">
-            <span className="text-accent">
-              <LineIcon name="fridge" className="size-7" />
-            </span>
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{t.home.arrange[0]}</span>
-              <span className="text-sm text-balance text-muted">{t.home.arrange[1]}</span>
-            </span>
-            <span className="text-accent" aria-hidden="true">
-              {t.common.forward}
-            </span>
           </Link>
           {ai}
           <MoreWays ai={offerAi} noFridge />
@@ -234,6 +233,13 @@ async function NoFridgeYet({ loose, canEdit, ai, offerAi }: { loose: LooseBottle
       )}
     </section>
   );
+}
+
+/** A bottle was here once, also when all of them were drunk since. */
+async function hadBottles(cellarId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { count } = await supabase.from("bottles").select("id", { count: "exact", head: true }).eq("cellar_id", cellarId);
+  return (count ?? 0) > 0;
 }
 
 /** Someone to share with yet: a household partner or a friend. */

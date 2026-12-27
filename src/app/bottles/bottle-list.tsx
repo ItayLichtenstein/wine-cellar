@@ -183,8 +183,9 @@ export function BottleList({ bottles: saved }: { bottles: ListBottle[] }) {
                 {b.year ?? "NV"}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                {/* self-start: an English name still keeps to the page's side, like the line under it. */}
-                <span dir="auto" className="max-w-full self-start truncate">
+                {/* Two lines: a long winery must not hide the wine's name.
+                    self-start: an English name still keeps to the page's side, like the line under it. */}
+                <span dir="auto" className="line-clamp-2 max-w-full self-start break-words">
                   {b.winery} – {b.name}
                 </span>
                 <span className="text-xs text-muted">

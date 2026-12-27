@@ -38,7 +38,7 @@ export function ShareLink({ active }: { active: { hidePrices: boolean } | null }
     <section className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold">{s.viewTitle}</h2>
       <p className="text-sm text-muted">
-        <span className="inline-block">{s.viewIntro[0]}</span> <span className="inline-block">{s.viewIntro[1]}</span>
+        {s.viewIntro}
       </p>
       <div className="flex flex-col gap-3 rounded-xl bg-surface p-3 text-sm shadow-sm">
         <div className="flex flex-wrap items-center gap-3">

@@ -24,7 +24,7 @@ export default async function LabelsPage() {
       <BackLink href="/" label={t.nav.fridge} />
       <h1 className="text-2xl font-bold">{t.labels.title}</h1>
       <p className="text-muted">
-        <span className="inline-block">{t.labels.intro[0]}</span> <span className="inline-block">{t.labels.intro[1]}</span>
+        {t.labels.intro}
       </p>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <Lists />

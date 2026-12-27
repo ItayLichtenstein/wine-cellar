@@ -34,7 +34,7 @@ test("a first bottle needs no fridge, and is seen on the home page", async ({ pa
   await page.getByRole("button", { name: "שמירת הבקבוק" }).click();
 
   await expect(page.getByRole("heading", { name: /הבקבוקים שלי/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /רוצים לראות אותם כמו במקרר/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /מגדירים את המקרר/ })).toBeVisible();
   // The bottle first, then the question about their name.
   const top = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!.y;
   expect(await top(page.getByRole("heading", { name: /הבקבוקים שלי/ }))).toBeLessThan(await top(page.getByLabel("איך לקרוא לך?")));
@@ -237,7 +237,7 @@ test("a fridge edited twice in one visit opens as it was saved, and the full for
   await fill(page, "שם היין", "Wine");
   await page.getByRole("button", { name: "שמירת בקבוק מחוץ למקרר" }).click();
   await page.getByRole("link", { name: "חזרה למקרר" }).click();
-  await page.getByRole("link", { name: /רוצים לראות אותם כמו במקרר/ }).click();
+  await page.getByRole("link", { name: /מגדירים את המקרר/ }).click();
   await page.getByRole("button", { name: "שמירת המקרר" }).click();
   await expect(page).toHaveURL(/\?fridge=/);
 

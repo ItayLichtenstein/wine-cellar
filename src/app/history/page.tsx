@@ -22,10 +22,6 @@ export default async function HistoryPage() {
             <AddOutside />
           </Suspense>
         </div>
-        <p className="text-sm text-muted">
-          <span className="inline-block">{t.history.intro[0]}</span>{" "}
-          <span className="inline-block">{t.history.intro[1]}</span>
-        </p>
       </header>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <History />
