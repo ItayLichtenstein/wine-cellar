@@ -153,20 +153,16 @@ test("the AI page in English: a pasted suggestion and the copied request have no
   expect(request).not.toMatch(HEBREW);
 
   await byHand.getByRole("radio", { name: "Identify bottles from a photo" }).click();
+  const winery = `Test ${Date.now()}`; // drafts of an earlier run may still wait here
   await byHand.getByRole("textbox").last().fill(
-    JSON.stringify({ bottles: [{ winery: "Test", name: "Places", year: 2020, type: "red", quantity: 2, places: [{ shelf: 1, slot: 1 }, { shelf: 1, slot: 2 }] }] }),
+    JSON.stringify({ bottles: [{ winery, name: "Places", year: 2020, type: "red", quantity: 2, places: [{ shelf: 1, slot: 1 }, { shelf: 1, slot: 2 }] }] }),
   );
   await byHand.getByRole("button", { name: "Create drafts" }).click();
-  await expect(page.getByText("Shelf 1 (places 1, 2)").filter({ visible: true }).first()).toBeVisible();
+  const draft = page.getByRole("listitem").filter({ hasText: winery }).filter({ visible: true });
+  await expect(draft).toContainText("Shelf 1 (places 1, 2)");
   expect(await page.locator("main").filter({ visible: true }).innerText()).not.toMatch(HEBREW);
-
-  // Signing in again does not empty the drafts: leave none for the next run.
-  const reject = page.getByRole("button", { name: "Reject", exact: true }).filter({ visible: true });
-  while ((await reject.count()) > 0) {
-    const left = (await reject.count()) - 1;
-    await reject.first().click();
-    await expect(reject).toHaveCount(left);
-  }
+  await draft.getByRole("button", { name: "Reject" }).click();
+  await expect(draft).toHaveCount(0);
 });
 
 test("the Hebrew address is unchanged: Hebrew by default, with the language picker", async ({ page, request }) => {
