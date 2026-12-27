@@ -178,7 +178,7 @@ async function Fridges({ searchParams }: { searchParams: Promise<{ fridge?: stri
 
       {/* Below the fridge: a fridge just set up must be on the screen (Dec 2026). */}
       {user.canEdit && !placing && user.firstSteps !== "closed" && (
-        <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0, people: await hasPeople(user.cellarId) }} />
+        <FirstSteps userId={user.id} initial={user.firstSteps} done={{ bottle: all.length > 0 || (await hadBottles(user.cellarId)), people: await hasPeople(user.cellarId) }} />
       )}
       {!nameFirst && <NameCard />}
       {user.canEdit && !empty && all.length <= NEW_CELLAR && <InstallHint />}
@@ -233,6 +233,13 @@ async function NoFridgeYet({ loose, canEdit, ai, offerAi }: { loose: LooseBottle
       )}
     </section>
   );
+}
+
+/** A bottle was here once, also when all of them were drunk since. */
+async function hadBottles(cellarId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { count } = await supabase.from("bottles").select("id", { count: "exact", head: true }).eq("cellar_id", cellarId);
+  return (count ?? 0) > 0;
 }
 
 /** Someone to share with yet: a household partner or a friend. */

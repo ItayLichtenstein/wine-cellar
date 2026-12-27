@@ -24,6 +24,11 @@ function markVisit() {
   }
 }
 
+/** Awaited on purpose: a Supabase query is only sent when something waits for it. */
+async function remember(userId: string, state: "shown" | "using" | "closed") {
+  await createClient().from("profiles").update({ first_steps: state }).eq("id", userId);
+}
+
 const noSubscribe = () => () => {};
 
 /**
@@ -49,12 +54,12 @@ export function FirstSteps({
     const next = stateOnShow(initial);
     if (!next) return;
     markVisit();
-    void createClient().from("profiles").update({ first_steps: next }).eq("id", userId);
+    void remember(userId, next);
   }, [initial, userId]);
 
   function save(next: "using" | "closed") {
     setState(next);
-    void createClient().from("profiles").update({ first_steps: next }).eq("id", userId);
+    void remember(userId, next);
   }
 
   const steps: { label: string; href: string; done: boolean }[] = [

@@ -47,6 +47,11 @@ export function EditForm({ details: d, onCancel, onDone }: { details: BottleDeta
       return;
     }
     const [y, from, to, p, r] = numbers;
+    const maxYear = new Date().getFullYear() + 1;
+    if (y !== null && !(Number.isInteger(y) && y >= 1900 && y <= maxYear)) {
+      setError(t.bottleForm.yearRange(maxYear));
+      return;
+    }
     const extraProblem = validateExtra(extra, t);
     if (extraProblem) {
       setError(extraProblem);

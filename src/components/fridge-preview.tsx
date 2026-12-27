@@ -60,6 +60,8 @@ const SLOT_SHAPE: Record<FridgeViewMode, string> = {
   labels: "h-[min(3.5rem,56px)] w-[min(3rem,48px)] sm:h-[min(5rem,80px)] sm:w-[min(4rem,64px)] rounded-[0.5rem]", // portrait, like a label; corners kept as before the rounder theme
   dots: "size-9 sm:size-11 rounded-full",
 };
+// On the narrowest phones (320px) five labels are a little wider than the shelf: they shrink to fit.
+const NARROW = "max-[359px]:min-w-[min(2.6rem,42px)] max-[359px]:shrink";
 
 // The phone's sizes on every screen, for a drawing inside a narrow box:
 // the sizes above grow with the screen, not with the box around the fridge.
@@ -205,7 +207,7 @@ function ZoneLine({
   const shrinks = tail !== undefined;
   const size = small ? phoneOnly(SLOT_SHAPE[view]) : SLOT_SHAPE[view];
   const half = small ? phoneOnly(HALF_STEP[view]) : HALF_STEP[view];
-  const shape = shrinks || small ? `${size} min-w-0` : `${size} shrink-0`;
+  const shape = shrinks || small ? `${size} min-w-0` : `${size} shrink-0 ${view === "labels" ? NARROW : ""}`;
   const bottles = zone.bottles ?? [];
   const pickedHere = picked.filter((p) => p.zoneId === zone.id);
 

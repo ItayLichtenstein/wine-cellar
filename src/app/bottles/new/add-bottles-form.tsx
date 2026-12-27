@@ -454,7 +454,7 @@ function Form({ fridges, wines, initialPlace, prefill, aiConnected = true, onSav
           <p className="text-sm font-medium">
             {t.bottleForm.drinkWindowOptional}
           </p>
-          <div className="flex items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <Field label={t.bottleForm.fromYear}>
               <input
                 value={drinkFrom}
