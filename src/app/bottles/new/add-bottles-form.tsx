@@ -564,8 +564,8 @@ function Form({ fridges, wines, initialPlace, prefill, aiConnected = true, onSav
 
       <ErrorNote message={error} />
 
-      {/* Always in view, just above the tab bar: nothing is saved until this is pressed. */}
-      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
+      {/* On a phone always in view, just above the tab bar; on a computer it ends the form. Nothing is saved until this is pressed. */}
+      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3 md:static md:bg-none">
         {placeStep === "asking" && leftOver > 0 && (
           <div
             role="alert"

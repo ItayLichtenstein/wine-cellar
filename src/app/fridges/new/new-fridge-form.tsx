@@ -384,8 +384,8 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
 
       <ErrorNote message={error} />
 
-      {/* Always in view, just above the tab bar (as in adding bottles). */}
-      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3">
+      {/* On a phone always in view, just above the tab bar; on a computer it ends the form (as in adding bottles). */}
+      <div className="sticky bottom-[calc(57px+var(--nav-safe))] z-30 -mx-4 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3 md:static md:bg-none">
       {/* With the button, so it is seen while the shelves are being changed. */}
       {leaving > 0 && (
         <p role="alert" className="mb-2 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
