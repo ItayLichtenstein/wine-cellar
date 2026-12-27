@@ -220,7 +220,6 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-lg font-semibold">{f.details}</legend>
         <div className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">{f.kindLabel}</span>
           <div role="radiogroup" aria-label={f.kindLabel} className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 shadow-sm">
             {(["fridge", "cabinet"] as const).map((k) => (
               <button
@@ -297,12 +296,7 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
         )}
         {spec && (
           <p className="rounded-lg bg-surface px-3 py-2 text-sm text-muted">
-            <span className="inline-block">
-              {f.perMaker(spec.capacity, spec.shelves, !!spec.bottom)}
-            </span>{" "}
-            <span className="inline-block">{f.estimate[0]}</span>{" "}
-            <span className="inline-block">{f.estimate[1]}</span>{" "}
-            {spec.note && <span className="inline-block">({spec.note})</span>}{" "}
+            <span className="inline-block">{f.filled}</span>{" "}
             <a href={spec.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
               {f.modelPage}
             </a>
