@@ -32,8 +32,7 @@ export default async function AiPage() {
         <StartBackLink />
         <h1 className="text-2xl font-bold">{t.ai.title}</h1>
         <p className="text-sm text-muted">
-          <span className="inline-block">{t.ai.intro[0]}</span>{" "}
-          <span className="inline-block">{t.ai.intro[1]}</span>
+          {t.ai.intro}
         </p>
       </header>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>

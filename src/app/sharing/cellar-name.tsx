@@ -1,6 +1,5 @@
 "use client";
 
-import { MeaningUnits } from "@/components/meaning-units";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLocale, useT } from "@/i18n/provider";
@@ -51,9 +50,6 @@ export function CellarName({ cellarId, names, customName, canEdit }: { cellarId:
           </button>
         </span>
       </label>
-      <p className="text-xs text-muted">
-        <MeaningUnits text={t.sharing.cellarNameHelp} />
-      </p>
       {state === "failed" && (
         <p role="alert" className="text-sm text-danger">
           {t.common.saveFailed}

@@ -34,7 +34,6 @@ async function Fridges() {
   return (
     <section className="flex flex-col gap-2">
       {fridges.length === 0 && <p className="text-muted">{f.none}</p>}
-      {fridges.length > 1 && <p className="text-sm text-muted">{f.firstShown}</p>}
       {fridges.length > 0 && (
         <FridgeList
           key={fridges.map((f) => f.id).join()} // a new fridge resets the local order

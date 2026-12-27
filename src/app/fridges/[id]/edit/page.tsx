@@ -18,8 +18,7 @@ export default async function EditFridgePage({ params }: PageProps<"/fridges/[id
         <BackLink href="/fridges" label={t.fridgeSetup.listTitle} />
         <h1 className="text-2xl font-bold">{t.fridgeSetup.editTitle}</h1>
         <p className="text-muted">
-          <span className="inline-block">{t.fridgeSetup.editIntro[0]}</span>{" "}
-          <span className="inline-block">{t.fridgeSetup.editIntro[1]}</span>
+          {t.fridgeSetup.editIntro}
         </p>
       </header>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>

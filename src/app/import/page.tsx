@@ -1,4 +1,3 @@
-import { MeaningUnits } from "@/components/meaning-units";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
@@ -22,9 +21,6 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       <header className="flex flex-col gap-1">
         <StartBackLink up={{ href: "/settings", label: t.settings.title }} />
         <h1 className="text-2xl font-bold">{t.importer.title}</h1>
-        <p className="text-muted">
-          <MeaningUnits text={t.importer.intro} />
-        </p>
       </header>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <WithData searchParams={searchParams} />

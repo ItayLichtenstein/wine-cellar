@@ -74,8 +74,7 @@ export function Wishlist({ wishes, canEdit }: { wishes: Wish[]; canEdit: boolean
     <>
       {shownWishes.length === 0 ? (
         <p className="text-muted">
-          <span className="inline-block">{WL.intro[0]}</span>{" "}
-          <span className="inline-block">{WL.intro[1]}</span>
+          {WL.intro}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-muted/20 rounded-xl bg-surface shadow-sm">

@@ -11,9 +11,10 @@ type InstallPrompt = Event & { prompt: () => Promise<void> };
 const noop = () => () => {};
 
 /**
- * The steps for both phones, the visitor's own phone first. Read on the
- * client only (the server can't know the phone), with a neutral order
- * during the first render so server and client HTML match.
+ * The steps for the visitor's own phone, and a button for the other one, in
+ * case the phone was read wrong or belongs to someone else. On a computer,
+ * both. Read on the client only (the server can't know the phone), so the
+ * first render shows both and server and client HTML match.
  */
 export function InstallSteps() {
   const t = useT();
@@ -23,6 +24,7 @@ export function InstallSteps() {
     isInstalled,
     () => false,
   );
+  const [showOther, setShowOther] = useState(false);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
 
   useEffect(() => {
@@ -53,7 +55,20 @@ export function InstallSteps() {
     </Steps>
   );
 
-  return <div className="flex flex-col gap-4">{platform === "android" ? [android, ios] : [ios, android]}</div>;
+  if (platform === "other") return <div className="flex flex-col gap-4">{[ios, android]}</div>;
+  const other = platform === "ios" ? "android" : "ios";
+  return (
+    <div className="flex flex-col gap-4">
+      {platform === "ios" ? ios : android}
+      {showOther ? (
+        other === "ios" ? ios : android
+      ) : (
+        <button type="button" onClick={() => setShowOther(true)} className="self-start text-sm text-muted underline underline-offset-2">
+          {t.install.other[other]}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Steps({ title, steps, mine, children }: { title: string; steps: readonly string[]; mine: boolean; children?: React.ReactNode }) {
