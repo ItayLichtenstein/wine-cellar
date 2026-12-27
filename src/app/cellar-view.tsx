@@ -95,8 +95,6 @@ export function CellarView({
   async function moveTo(place: Place | null, bottleId = movingId) {
     if (!bottleId) return;
     setError(null);
-    // More bottles are waiting for a place: back to their list, for the next one.
-    const more = place && unplaced.length > 1 && unplaced.some((b) => b.id === bottleId);
     if (place) {
       setPending({ bottleId, place });
       setMovingId(null);
@@ -112,8 +110,8 @@ export function CellarView({
       setError(rpcError.code === "23514" ? t.cellar.noRoom : t.cellar.moveFailed);
       return;
     }
+    if (place && unplaced.some((b) => b.id === bottleId)) setPutIn(bottleId);
     refresh();
-    if (more) waitingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   /** "Put in the fridge", next to a waiting bottle: the usual move, with the fridge brought into view to pick a place. */
@@ -124,6 +122,13 @@ export function CellarView({
 
   // Long-press a bottle and drag it to another place (drag-to-move.tsx).
   const waitingRef = useRef<HTMLDivElement>(null);
+  // A waiting bottle is in, and the fresh data says so: back to the list, for the
+  // next one. Not before: the page is drawn again then, and the scroll was lost.
+  const [putIn, setPutIn] = useState<string | null>(null);
+  const isIn = putIn !== null && !loose.some((b) => b.id === putIn);
+  useEffect(() => {
+    if (isIn) waitingRef.current?.scrollIntoView({ block: "start" });
+  }, [isIn, putIn]);
   const fridgesRef = useRef<HTMLDivElement>(null);
   useDragToMove(fridgesRef, canEdit && !movingId && !sheet, (bottleId, place) => void moveTo(place, bottleId));
 
