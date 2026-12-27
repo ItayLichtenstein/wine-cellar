@@ -845,16 +845,17 @@ export const en: Dictionary = {
     where: "The database is hosted on Supabase and the site on Vercel, on servers outside Israel. Sign-in goes through Google, which gives us only your name and email address. These are the only parties that receive data, and only to run the site. Access to data is enforced in the database itself, so even a direct request that bypasses the site won't reveal other people's data",
     purposeTitle: "Why we need it",
     purpose: [
-      "Your name so household partners and friends recognise you, and your email to identify your account at sign-in",
+      "Your name so cellar partners and friends recognize you, and your email to identify your account at sign-in",
       "Your cellar data to show it to you and to work out drinking suggestions and stats",
       "No law requires you to give us this data, it's your choice. Without a Google account you can't sign in, and without cellar data there's simply nothing to show",
     ],
     cookiesTitle: "Cookies",
     cookies: [
       "A sign-in cookie, so you stay signed in",
-      "Cookies for language and light or dark mode, to remember your choice",
+      "Cookies that remember your language and that you've seen the guide. Your light or dark mode choice is kept only on your device",
       "No advertising, tracking or analytics cookies, so there's no consent banner either",
     ],
+    abroadCookie: "A cookie that remembers you've seen the guide. Your light or dark mode choice is kept only on your device",
     controlTitle: "You're in control",
     control: [
       "You may see all your data and ask us to correct it. Almost everything can be fixed by you on the site, and anything else by writing to us",
@@ -873,7 +874,7 @@ export const en: Dictionary = {
       "The site is only for people aged 18 and over",
       "Complaints: write to the email below. We confirm that we got it within 30 days, look into it and tell you the result. You can also complain to the data protection authority where you live (in the UK that is the ICO, ico.org.uk)",
     ],
-    abroadWhere: "The database (Supabase) and the site's server (Vercel) are in Frankfurt, Germany. The site is run from Israel, which both the EU and the UK recognise as protecting personal data well enough. Supabase, Vercel, Google (sign-in and our email) and GitHub (encrypted backups) are US companies, so some data may also be handled in the US. These are the only companies that receive data, and only to run the site. Access is enforced in the database itself, so even a direct request that bypasses the site won't reveal other people's data",
+    abroadWhere: "The database (Supabase) and the site's server (Vercel) are in Frankfurt, Germany. The site is run from Israel, which both the EU and the UK recognize as protecting personal data well enough. Supabase, Vercel, Google (sign-in and our email) and GitHub (encrypted backups) are US companies, so some data may also be handled in the US. These are the only companies that receive data, and only to run the site. Access is enforced in the database itself, so even a direct request that bypasses the site won't reveal other people's data",
     contactTitle: "Contact",
     operatorTitle: "Who runs the site",
     operator: "Wine Cellar is run as a personal, non-commercial project, which is responsible for the data. You can reach it about anything at the email below",

@@ -107,6 +107,8 @@ test.describe("the English address", () => {
     await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline");
     await page.goto(`${EN}/privacy`);
     await expect(page.getByRole("heading", { name: "If you live in the EU or the UK" })).toBeVisible();
+    await expect(page.getByText("A cookie that remembers you've seen the guide")).toBeVisible();
+    await expect(page.getByText("remember your language")).toHaveCount(0); // no choice of language here
     for (const text of [/legitimate interest/, /How long:/, /Your rights:/, /Complaints:/, /Frankfurt, Germany/]) {
       await expect(page.getByText(text).first()).toBeVisible();
     }
