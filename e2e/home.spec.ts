@@ -18,6 +18,9 @@ for (const lang of ["he", "en"] as const) {
         ? { ways: [/מתחילים מבקבוק אחד/, /מגדירים את המקרר/, /נותנים ל־AI/], more: ["מדריך קצר", "ייבוא מאפליקציה אחרת"] }
         : { ways: [/Start with one bottle/, /Set up the fridge/, /Let your AI do it/], more: ["Short guide", "Import from another app"] };
     await offers(page, names);
+    // The fridge comes first, until there is one.
+    const top = async (name: RegExp) => (await page.getByRole("link", { name }).filter({ visible: true }).boundingBox())!.y;
+    expect(await top(names.ways[1])).toBeLessThan(await top(names.ways[0]));
     await page.screenshot({ path: `test-results/home-no-fridge-${lang}.png`, fullPage: true });
     for (let visit = 0; visit < 3; visit++) {
       const next = await context.newPage();
@@ -43,6 +46,8 @@ test("a new cellar still offers the AI, the guide and the import after the cards
   await expect(page.getByRole("heading", { name: /הבקבוקים שלי/ })).toBeVisible();
   const all = { ways: [], more: ["חיבור AI", "מדריך קצר", "ייבוא מאפליקציה אחרת"] };
   await offers(page, all); // bottles, no fridge
+  const setUp = (await page.getByRole("link", { name: /מגדירים את המקרר/ }).boundingBox())!;
+  expect(setUp.y).toBeLessThan((await page.getByRole("heading", { name: /הבקבוקים שלי/ }).boundingBox())!.y);
 
   // On a new phone (or an invited partner's), a cellar with something in it is
   // shown as it is, not as an empty one to start.

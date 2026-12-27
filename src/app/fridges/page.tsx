@@ -47,7 +47,7 @@ async function Fridges() {
         />
       )}
       {user.canEdit && (
-        <Link href="/fridges/new" className="self-start rounded-full border border-muted/40 px-4 py-2 text-sm">
+        <Link href="/fridges/new" className={`self-start rounded-full px-4 py-2 text-sm ${fridges.length === 0 ? "bg-accent font-medium text-on-accent" : "border border-muted/40"}`}>
           {f.add}
         </Link>
       )}

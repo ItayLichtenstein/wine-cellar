@@ -67,7 +67,7 @@ export const en: Dictionary = {
     moreWays: { label: "More options", ai: "Connect an AI", guide: "Short guide", import: "Import from another app" },
     firstBottle: "Add your first bottle",
     anotherBottle: "+ Another bottle",
-    arrange: ["See them as in your fridge?", "Set the size of your fridge"],
+    arrange: ["Set up the fridge", "See every bottle in its place"],
     fridgeEmpty: "The fridge is still empty",
     inFridge: (n: number, fridges = 1) => `${n === 1 ? "1 bottle" : `${n} bottles`} in the ${fridges > 1 ? "fridges" : "fridge"}`,
     outside: (n: number) => `${n} outside the fridge`,
@@ -974,7 +974,6 @@ export const en: Dictionary = {
     undone: (n: number) => `Import undone (${n === 1 ? "1 bottle" : `${n} bottles`} deleted)`,
     cancel: "Not now",
     fromSettings: "Import from a file",
-    emptyCellar: "Already have a list? Import from a file",
   },
   admin: {
     title: "Admin",
@@ -1094,8 +1093,8 @@ export const en: Dictionary = {
     weekend: "At the weekend",
     google: "Google Calendar",
     other: "Another calendar",
-    eventTitle: "Add a bottle to the wine cellar 🍷",
-    eventText: "Takes less than a minute",
+    eventTitle: "Set up the wine fridge 🍷",
+    eventText: "How many shelves and how they are arranged",
   },
   installHint: "Recommended! Save the app to your home screen",
   demo: {

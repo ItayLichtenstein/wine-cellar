@@ -1,7 +1,6 @@
 "use client";
 
 import { textDir } from "@/lib/text-dir";
-import Link from "@/components/link";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -204,7 +203,7 @@ export function CellarView({
 
       {waitingFirst && waiting}
 
-      <div ref={fridgesRef} className="flex flex-col gap-6">
+      <div ref={fridgesRef} className="flex flex-col gap-6 empty:hidden">
       {shown.map((fridge) => (
         <article key={fridge.id} className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
@@ -249,13 +248,6 @@ export function CellarView({
 
       {/* Wherever the fridge is drawn (home, a friend's cellar, a view link), so are the colors' meanings. */}
       {hasBottles && !listOnly && <Legend />}
-
-      {/* An empty cellar of one's own: offer to bring an existing list (spec: "ייבוא מקובץ"). */}
-      {!hasBottles && canEdit && !sheet && fridges.length > 0 && (
-        <Link href="/import" className="self-start text-sm text-muted underline underline-offset-2">
-          {t.importer.emptyCellar}
-        </Link>
-      )}
 
       {/* Room for the banner, so the lowest shelves can still be reached. */}
       {movingId && <div className="h-24" aria-hidden="true" />}

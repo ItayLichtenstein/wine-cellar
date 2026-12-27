@@ -23,12 +23,12 @@ export function StartWays({ from = "", ai = true }: { from?: string; ai?: boolea
   );
   return (
     <div className="flex flex-col gap-3">
-      {/* One bottle first: most new users left at "how many shelves" (Dec 2026). */}
-      <Link href={`/bottles/first${from}`} className={`${box} border-accent bg-accent text-on-accent`}>
-        {inside("glass", w.bottle)}
-      </Link>
-      <Link href={`/fridges/new${from}`} className={`${box} border-accent/40 bg-surface`}>
+      {/* The fridge first and filled: it is what the app is about (user, 27 Dec 2026). */}
+      <Link href={`/fridges/new${from}`} className={`${box} border-accent bg-accent text-on-accent`}>
         {inside("fridge", w.fridge)}
+      </Link>
+      <Link href={`/bottles/first${from}`} className={`${box} border-accent/40 bg-surface`}>
+        {inside("glass", w.bottle)}
       </Link>
       {ai && (
         <Link href={`/ai${from}`} className={`${box} border-accent/40 bg-surface`}>

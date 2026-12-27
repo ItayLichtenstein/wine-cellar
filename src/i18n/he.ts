@@ -71,7 +71,7 @@ export const he = {
     moreWays: { label: "עוד אפשרויות", ai: "חיבור AI", guide: "מדריך קצר", import: "ייבוא מאפליקציה אחרת" },
     firstBottle: "הוספת בקבוק ראשון",
     anotherBottle: "+ עוד בקבוק",
-    arrange: ["רוצים לראות אותם כמו במקרר?", "הגדירו את גודל המקרר"],
+    arrange: ["מגדירים את המקרר", "ורואים כל בקבוק במקום שלו"],
     fridgeEmpty: "המקרר עוד ריק",
     inFridge: (n: number, fridges = 1) => `${n === 1 ? "בקבוק אחד" : `${n} בקבוקים`} ${fridges > 1 ? "במקררים" : "במקרר"}`,
     outside: (n: number) => `${n} מחוץ למקרר`,
@@ -990,7 +990,6 @@ export const he = {
     undone: (n: number) => `הייבוא בוטל (${n === 1 ? "בקבוק אחד נמחק" : `${n} בקבוקים נמחקו`})`,
     cancel: "לא עכשיו",
     fromSettings: "ייבוא מקובץ",
-    emptyCellar: "יש לכם כבר רשימה? ייבוא מקובץ",
   },
   admin: {
     title: "ניהול",
@@ -1110,8 +1109,8 @@ export const he = {
     weekend: "בסוף השבוע",
     google: "ליומן Google",
     other: "ליומן אחר",
-    eventTitle: "להוסיף בקבוק למרתף היין 🍷",
-    eventText: "לוקח פחות מדקה",
+    eventTitle: "להגדיר את מקרר היין 🍷",
+    eventText: "כמה מדפים ואיך הם מסודרים",
   },
   installHint: "מומלץ! שמרו את האפליקציה במסך הבית",
   demo: {

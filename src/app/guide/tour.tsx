@@ -447,7 +447,7 @@ function Finish({ from, noFridge }: { from: string; noFridge: boolean }) {
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">{g.goOn}</p>
       <div className="flex flex-wrap gap-2">
-      <Link href={`/fridges/new${from}`} className="rounded-full border border-muted/40 px-4 py-2 text-sm">
+      <Link href={`/fridges/new${from}`} className={`rounded-full px-4 py-2 text-sm ${noFridge ? "bg-accent font-medium text-on-accent" : "border border-muted/40"}`}>
         {g.setupFridge}
       </Link>
       <Link href={noFridge ? `/bottles/first${from}` : "/bottles/new"} className="rounded-full border border-muted/40 px-4 py-2 text-sm">
