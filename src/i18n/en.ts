@@ -459,7 +459,6 @@ export const en: Dictionary = {
   },
   ai: {
     title: "Your AI",
-    intro: "It sees only your cellar",
     connected: "Connected to the cellar",
     connectTitle: "Connect an AI to the cellar",
     connectIntro: ["Connect once,", "then send it a photo of a label", "or ask what to open tonight"],

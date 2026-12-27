@@ -31,9 +31,6 @@ export default async function AiPage() {
       <header className="flex flex-col gap-1">
         <StartBackLink />
         <h1 className="text-2xl font-bold">{t.ai.title}</h1>
-        <p className="text-sm text-muted">
-          {t.ai.intro}
-        </p>
       </header>
       <Suspense fallback={<PageLoading text={t.common.loading} />}>
         <WithData />

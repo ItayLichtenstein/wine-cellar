@@ -467,7 +467,6 @@ export const he = {
   },
   ai: {
     title: "ה־AI שלכם",
-    intro: "רואה רק את המרתף שלכם",
     connected: "מחובר למרתף",
     connectTitle: "חיבור AI למרתף",
     connectIntro: ["מחברים פעם אחת,", "ואז מצלמים לו תווית", "או שואלים מה לפתוח הערב"],
