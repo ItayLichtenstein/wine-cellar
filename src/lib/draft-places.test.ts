@@ -75,6 +75,7 @@ describe("placesSummary", () => {
     const p = (shelf: number, slot: number | null) => ({ fridge: "", shelf, zone: 1, slot });
     expect(placesSummary([p(1, 1), p(1, 2), p(2, null), p(2, null), p(2, null)])).toBe("מדף 1 (מקומות 1, 2) · מדף 2 (3 בקבוקים)");
     expect(placesSummary([p(4, 3)])).toBe("מדף 4 (מקום 3)");
+    expect(placesSummary([p(1, 1), p(1, 2), p(2, null), p(2, null), p(3, 3)], "en")).toBe("Shelf 1 (places 1, 2) · Shelf 2 (2 bottles) · Shelf 3 (place 3)");
   });
 });
 
@@ -99,6 +100,8 @@ describe("findBottle", () => {
   const ref = { winery: "yatir", name: "forest", year: 2019, at: null };
   it("finds the wine and says where it is", () => {
     expect(findBottle([f], [], ref)).toEqual({ id: "a", where: "מדף 1, מקום 1" });
+    expect(findBottle([f], [], ref, "en")?.where).toBe("Shelf 1, Place 1");
+    expect(findBottle([], [{ id: "c", title: "Yatir – Forest", year: 2019 }], ref, "en")?.where).toBe("Outside the fridge");
   });
   it("uses the place when given", () => {
     expect(findBottle([f], [], { ...ref, at: { fridge: "", shelf: 1, zone: 1, slot: 3 } })?.id).toBe("b");

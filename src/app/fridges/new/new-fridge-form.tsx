@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@/lib/brand-name";
 import { useEnglishSite, useLocale, useT } from "@/i18n/provider";
 import { zoneLabel } from "@/lib/zone-label";
 import { useRouter } from "next/navigation";
@@ -245,7 +246,7 @@ function Form({ existing, onSaved }: { existing?: FridgeView; onSaved: () => voi
               <option value="">{f.pickOptional}</option>
               {catalog.map((b) => (
                 <option key={b.brand} value={b.brand}>
-                  {b.brand}
+                  {brandName(b.brand, locale)}
                 </option>
               ))}
               <option value={OTHER}>{f.otherBrand}</option>

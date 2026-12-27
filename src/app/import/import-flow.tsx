@@ -4,7 +4,7 @@ import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { inputClass } from "@/app/bottle/details";
-import { useT } from "@/i18n/provider";
+import { useEnglishSite, useT } from "@/i18n/provider";
 import {
   IMPORT_FIELDS,
   MAX_BOTTLES,
@@ -39,6 +39,7 @@ export function ImportFlow({
   importedHashes: string[];
 }) {
   const t = useT().importer;
+  const englishSite = useEnglishSite();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<Loaded | null>(null);
@@ -152,7 +153,7 @@ export function ImportFlow({
             <summary className="cursor-pointer font-medium">{t.columns}</summary>
             <p className="mt-1 text-muted">{t.columnsHint}</p>
             <div className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5">
-              {IMPORT_FIELDS.map((f) => (
+              {IMPORT_FIELDS.filter((f) => f !== "kosher" || !englishSite || mapping.kosher !== undefined).map((f) => (
                 <FieldRow key={f} field={f} label={t.fields[f]} header={file.header} mapping={mapping} none={t.none} onChange={setMapping} />
               ))}
             </div>

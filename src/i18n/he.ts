@@ -45,6 +45,7 @@ export const he = {
     dark: "כהה",
   },
   common: {
+    quote: (s: string) => `״${s}״`,
     loading: "טוען…",
     // A "go on" arrow: points left in Hebrew, right in English.
     forward: "←",
@@ -590,7 +591,7 @@ export const he = {
     makeDrafts: "יצירת טיוטות",
     draftsAdded: (n: number) => `${n === 1 ? "נוספה טיוטה אחת" : `נוספו ${n} טיוטות`}, אפשר לבדוק ולאשר ב״מחכים לאישור״ למעלה`,
     // Waiting drafts.
-    addedBottles: (n: number) => `נוספו ${n} בקבוקים`,
+    addedBottles: (n: number) => (n === 1 ? "נוסף בקבוק אחד" : `נוספו ${n} בקבוקים`),
     placedOf: (n: number) => `, ${n} מהם במקום שלהם במקרר`,
     outside: (n: number) => `, ${n} מחוץ למקרר (אפשר לשבץ מהמסך הראשי)`,
     notSaved: (n: number) => `. ${n} לא נשמרו ועדיין מחכים כאן`,

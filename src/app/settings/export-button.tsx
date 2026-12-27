@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toCsv } from "@/lib/csv";
-import { useT } from "@/i18n/provider";
+import { useEnglishSite, useT } from "@/i18n/provider";
 import { createClient } from "@/lib/supabase/client";
 import { shownScore } from "@/lib/shown-score";
 
@@ -23,6 +23,7 @@ function download(csv: string, name: string) {
  */
 export function ExportButton({ cellarId }: { cellarId: string }) {
   const t = useT();
+  const englishSite = useEnglishSite();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -60,10 +61,11 @@ export function ExportButton({ cellarId }: { cellarId: string }) {
         b.added_on, b.consumed_on ?? "", b.note ?? "", b.link_url ?? "", w?.shape === "burgundy" ? t.account.shapeBurgundy : "",
       ];
     });
-    const csv = toCsv(
-      t.account.csvHeaders,
-      rows,
-    );
+    // The English address has no kosher field, so its column comes only when a bottle has the data.
+    const kosher = 16;
+    const drop = englishSite && rows.every((r) => r[kosher] === "");
+    const keep = <T,>(cells: readonly T[]) => (drop ? cells.filter((_, i) => i !== kosher) : [...cells]);
+    const csv = toCsv(keep(t.account.csvHeaders), rows.map(keep));
 
     download(csv, "wine-cellar");
   }

@@ -1,3 +1,4 @@
+import { NO_NAME } from "@/lib/person-name";
 import { pageTitle } from "@/i18n/metadata";
 import Link from "@/components/link";
 import { Suspense } from "react";
@@ -41,7 +42,7 @@ async function Settings() {
     <>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t.settings.myName}</h2>
-        <MyName userId={user.id} initial={user.displayName} />
+        <MyName userId={user.id} initial={user.displayName === NO_NAME ? "" : user.displayName} />
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t.settings.look}</h2>

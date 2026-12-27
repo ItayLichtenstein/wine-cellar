@@ -1,4 +1,5 @@
-import { getT } from "@/i18n/server";
+import { brandName } from "@/lib/brand-name";
+import { getLocale, getT } from "@/i18n/server";
 import { pageTitle } from "@/i18n/metadata";
 import Link from "@/components/link";
 import { Suspense } from "react";
@@ -28,7 +29,7 @@ export default async function FridgesPage() {
 }
 
 async function Fridges() {
-  const [user, t] = await Promise.all([getCurrentUser(), getT()]);
+  const [user, t, locale] = await Promise.all([getCurrentUser(), getT(), getLocale()]);
   const f = t.fridgeSetup;
   const fridges = await getFridges(user.cellarId, undefined, { thumbs: false }); // names and counts only
   return (
@@ -41,7 +42,7 @@ async function Fridges() {
           fridges={fridges.map((fr) => ({
             id: fr.id,
             name: fr.name,
-            details: [[fr.brand, fr.model].filter(Boolean).join(" "), t.cellar.placesTaken(bottlesIn(fr.shelves), fridgeCapacity(fr.shelves))].filter(Boolean).join(" · "),
+            details: [[fr.brand && brandName(fr.brand, locale), fr.model].filter(Boolean).join(" "), t.cellar.placesTaken(bottlesIn(fr.shelves), fridgeCapacity(fr.shelves))].filter(Boolean).join(" · "),
           }))}
         />
       )}

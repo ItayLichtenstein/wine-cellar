@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@/lib/brand-name";
 import { textDir } from "@/lib/text-dir";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { useRouter } from "next/navigation";
@@ -223,7 +224,7 @@ export function CellarView({
             <span className="text-sm text-muted">
               {/* How full it is matters to the household, not to visitors. */}
               {[
-                [fridge.brand, fridge.model].filter(Boolean).join(" "),
+                [fridge.brand && brandName(fridge.brand, locale), fridge.model].filter(Boolean).join(" "),
                 canEdit ? t.cellar.placesTaken(bottlesIn(fridge.shelves), fridgeCapacity(fridge.shelves)) : "",
               ]
                 .filter(Boolean)

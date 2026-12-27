@@ -9,7 +9,7 @@ describe("whereLabel", () => {
   it("covers bottles outside the fridge", () => {
     expect(whereLabel("stored", null, "en")).toBe("In the fridge");
     expect(whereLabel("unplaced", null, "he")).toBe("מחוץ למקרר");
-    expect(whereLabel("in_transit", null, "en")).toBe("On its way");
+    expect(whereLabel("in_transit", null, "en")).toBe("On the way");
   });
 });
 
