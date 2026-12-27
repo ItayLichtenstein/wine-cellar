@@ -1,8 +1,9 @@
+import { personName } from "@/lib/person-name";
 import { pageTitle } from "@/i18n/metadata";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
 import { aiDisplayName } from "@/lib/ai-providers";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +51,7 @@ async function Consent({ searchParams }: { searchParams: PageProps<"/oauth/conse
       <p className="text-sm">{c.canRead}</p>
       {user.displayName && (
         <div className="flex flex-col items-center gap-1 rounded-xl bg-surface px-4 py-3 text-sm shadow-sm">
-          <span className="font-medium">{c.account(user.displayName)}</span>
+          <span className="font-medium">{c.account(personName(user.displayName, await getLocale()))}</span>
           <SwitchAccount />
         </div>
       )}

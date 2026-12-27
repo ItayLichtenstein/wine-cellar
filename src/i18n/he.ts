@@ -45,6 +45,7 @@ export const he = {
     dark: "כהה",
   },
   common: {
+    quote: (s: string) => `״${s}״`,
     loading: "טוען…",
     // A "go on" arrow: points left in Hebrew, right in English.
     forward: "←",
@@ -590,7 +591,7 @@ export const he = {
     makeDrafts: "יצירת טיוטות",
     draftsAdded: (n: number) => `${n === 1 ? "נוספה טיוטה אחת" : `נוספו ${n} טיוטות`}, אפשר לבדוק ולאשר ב״מחכים לאישור״ למעלה`,
     // Waiting drafts.
-    addedBottles: (n: number) => `נוספו ${n} בקבוקים`,
+    addedBottles: (n: number) => (n === 1 ? "נוסף בקבוק אחד" : `נוספו ${n} בקבוקים`),
     placedOf: (n: number) => `, ${n} מהם במקום שלהם במקרר`,
     outside: (n: number) => `, ${n} מחוץ למקרר (אפשר לשבץ מהמסך הראשי)`,
     notSaved: (n: number) => `. ${n} לא נשמרו ועדיין מחכים כאן`,
@@ -867,9 +868,11 @@ export const he = {
     cookiesTitle: "עוגיות",
     cookies: [
       "עוגיית התחברות, כדי שתישארו מחוברים",
-      "עוגיות של שפה ושל מצב בהיר או כהה, כדי לזכור את הבחירה שלכם",
+      "עוגיות שזוכרות את השפה שבחרתם ושכבר ראיתם את המדריך. הבחירה במצב בהיר או כהה נשמרת רק במכשיר",
       "אין עוגיות של פרסום, מעקב או סטטיסטיקה, ולכן אין גם חלונית הסכמה",
     ],
+    // The English address has no choice of language: this line comes instead of the second one.
+    abroadCookie: "עוגייה שזוכרת שכבר ראיתם את המדריך. הבחירה במצב בהיר או כהה נשמרת רק במכשיר",
     controlTitle: "השליטה אצלכם",
     control: [
       "מותר לכם לעיין בכל המידע שלכם ולבקש לתקן אותו. כמעט הכול אפשר לתקן בעצמכם באתר, וכל השאר בפנייה אלינו",

@@ -1,3 +1,4 @@
+import { NO_NAME, personName } from "@/lib/person-name";
 import { CurrencyProvider } from "@/components/currency";
 import Link from "@/components/link";
 import { cookies } from "next/headers";
@@ -72,7 +73,7 @@ async function Header() {
         {cellarTitle(names, cellar?.custom_name, locale)}
       </h1>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted">{t.home.hello(user.displayName)}</p>
+        <p className="text-sm text-muted">{t.home.hello(personName(user.displayName, locale))}</p>
         {/* Friends' fridges one tap away (before: More → Sharing, mid-page). */}
         <FriendsPicker friends={friends} />
       </div>
@@ -87,7 +88,7 @@ async function NameCard() {
   // The English address: a new cellar picks its currency with the name.
   // A cellar that already has prices (someone joined a family) keeps its own.
   const askCurrency = (await getEnglishSite()) && (await needsCurrency(user.cellarId));
-  return <NamePrompt userId={user.id} initial={user.displayName === "משתמש חדש" ? "" : user.displayName} newCellarId={askCurrency ? user.cellarId : undefined} />;
+  return <NamePrompt userId={user.id} initial={user.displayName === NO_NAME ? "" : user.displayName} newCellarId={askCurrency ? user.cellarId : undefined} />;
 }
 
 /** Nobody picked a currency, and no bottle has a price yet (a first bottle comes without one). */

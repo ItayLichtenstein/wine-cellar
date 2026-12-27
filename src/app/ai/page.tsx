@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { Fragment, Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { getCurrentUser } from "@/lib/auth";
-import { DRINK_STATES } from "@/lib/drink-state";
 import { parseBottleDraft, parseActionDraft } from "@/lib/drafts";
 import { getCellarBottles, getFridges, getLooseBottles } from "@/lib/fridges";
 import { buildRows, EMPTY_FILTERS } from "@/lib/bottle-list";
@@ -50,7 +49,7 @@ async function WithData() {
   const supabase = await createClient();
   const since = daysAgo(7);
   const [bottles, fridges, loose, ais, draftsRes, changesRes] = await Promise.all([
-    getCellarBottles(user.cellarId),
+    getCellarBottles(user.cellarId, undefined, locale),
     getFridges(user.cellarId),
     getLooseBottles(user.cellarId),
     getConnectedAis(),
@@ -91,7 +90,7 @@ async function WithData() {
     title: `${r.first.winery} – ${r.first.name}`,
     year: r.first.year,
     count: r.bottles.length,
-    state: DRINK_STATES[r.first.state].label,
+    state: t.drinkState[r.first.state],
     where: r.first.where,
   }));
 
@@ -107,7 +106,7 @@ async function WithData() {
     if (d.kind === "add_bottles") return [];
     const r = parseActionDraft(d.kind, d.payload);
     if (!r.ok) return [];
-    const bottle = findBottle(fridges, loose, r.action);
+    const bottle = findBottle(fridges, loose, r.action, locale);
     const target = r.action.kind === "move" ? resolveTarget(fridges, r.action.to) : null;
     const targetText = r.action.kind === "move" ? placeText(fridges, r.action.to, locale) : "";
     return [{ id: d.id, action: r.action, bottle, target, targetText }];
@@ -175,7 +174,7 @@ function Examples({ ai, t }: { ai: AiKey; t: Dictionary }) {
       <p className="text-muted">{t.ai.setup[ai].chatHint ?? t.ai.examplesFor(AI_PROVIDERS[ai].name)}</p>
       <ul className="flex flex-col gap-1">
         {examples.map((e) => (
-          <li key={e}>״{e}״</li>
+          <li key={e}>{t.common.quote(e)}</li>
         ))}
       </ul>
       {/* Claude and Gemini ask before each kind of action: one setting stops that. */}

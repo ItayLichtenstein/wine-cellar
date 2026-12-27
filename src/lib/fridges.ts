@@ -1,3 +1,4 @@
+import { personName } from "./person-name";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BOTTLE_SIZES, type BottleSize } from "./bottle-size";
 import type { Locale } from "@/i18n/locales";
@@ -348,7 +349,7 @@ export async function getWine(cellarId: string, id: string, locale: Locale): Pro
     ratings: w.ratings.map((r) => ({
       score: r.score,
       year: r.vintage_id ? (yearOf.get(r.vintage_id) ?? null) : null,
-      rater: r.profiles?.display_name ?? null,
+      rater: r.profiles ? personName(r.profiles.display_name, locale) : null,
     })),
     tastings: [...w.tastings]
       .sort((a, b) => b.tasted_on.localeCompare(a.tasted_on))

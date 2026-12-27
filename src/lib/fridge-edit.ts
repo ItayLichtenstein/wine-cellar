@@ -3,6 +3,7 @@
 // kept, so every bottle stays where it is; a change that would push a
 // bottle out of the fridge is refused here (the user does that on the site).
 
+import { BRAND_NAMES } from "./brand-name";
 import { estimateShelves, type ModelSpec } from "./fridge-catalog";
 import { SHELF_PRESETS, LIMITS, FRONT_LABEL, frontZone, withoutFront, type PresetKey } from "./fridge-layout";
 import { MAX_LEVELS, arrange, planBottles, shelfParts, type EditPlace, type LevelZone } from "./shelf-levels";
@@ -157,9 +158,6 @@ export function applyFridgeEdit(f: Fridge, edit: FridgeEdit): FridgeEditResult {
   if (summary.length === 0) return { ok: false, error: "nothing to change" };
   return { ok: true, shelves: kept.map((s) => ({ ...s, zones: s.zones.map(({ id, kind, capacity, label }) => ({ ...(id && { id }), kind, capacity, label })) })), name, brand, model, summary, places };
 }
-
-/** The catalog's brands as an AI reads them off the fridge (in Latin letters). */
-const BRAND_NAMES: Record<string, string> = { "לנדרס": "Landers", "וינופו": "Vinopo", "האייר": "Haier", "קאסו": "Caso", "ויין בר": "WineBar", "יורוקייב": "EuroCave" };
 
 export type NewFridge = {
   name: string;

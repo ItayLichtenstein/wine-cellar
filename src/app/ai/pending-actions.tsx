@@ -28,7 +28,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
  */
 export function PendingActions({ actions }: { actions: PendingAction[] }) {
   const router = useRouter();
-  const ai = useT().ai;
+  const { ai, common } = useT();
   const [busy, setBusy] = useState<string | null>(null);
   // Rejected ones leave the list at once, not after the server answers (it comes back if that fails).
   const [gone, setGone] = useState<string[]>([]);
@@ -114,7 +114,7 @@ export function PendingActions({ actions }: { actions: PendingAction[] }) {
               </span>
               {a.kind === "drink" && a.notes && (
                 <span className="text-sm" dir="auto">
-                  ״{a.notes}״
+                  {common.quote(a.notes)}
                 </span>
               )}
               {problem && <span className="text-sm text-danger">{problem}</span>}

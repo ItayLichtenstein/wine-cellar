@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll } from "./helpers";
+import { expectNoSidewaysScroll, signIn } from "./helpers";
 
 // The English-only address (src/lib/site.ts, ADR 0021): same code, other host.
 const EN = "http://en.localhost:3000";
@@ -107,6 +107,8 @@ test.describe("the English address", () => {
     await expect(page.locator("header p > span").first()).toHaveCSS("display", "inline");
     await page.goto(`${EN}/privacy`);
     await expect(page.getByRole("heading", { name: "If you live in the EU or the UK" })).toBeVisible();
+    await expect(page.getByText("A cookie that remembers you've seen the guide")).toBeVisible();
+    await expect(page.getByText("remember your language")).toHaveCount(0); // no choice of language here
     for (const text of [/legitimate interest/, /How long:/, /Your rights:/, /Complaints:/, /Frankfurt, Germany/]) {
       await expect(page.getByText(text).first()).toBeVisible();
     }
@@ -126,8 +128,7 @@ test.describe("the English address", () => {
       await page.goto(`${EN}${path}`);
       await expect(page.locator("main").last()).toBeVisible();
       await page.waitForTimeout(400);
-      // The dev user's own name is Hebrew: names people typed stay as they are.
-      const text = (await page.locator("body").innerText()).replaceAll("משתמש חדש", "");
+      const text = (await page.locator("body").innerText());
       expect.soft(text.split("\n").filter((l) => HEBREW.test(l)), path).toEqual([]);
       expect.soft(text, path).not.toMatch(/kosher/i);
       await expectNoSidewaysScroll(page);
@@ -135,6 +136,33 @@ test.describe("the English address", () => {
     await page.goto(`${EN}/settings`);
     await expect(page.getByRole("heading", { name: "Language" })).toHaveCount(0);
   });
+});
+
+test("the AI page in English: a pasted suggestion and the copied request have no Hebrew", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s: string) => void (window.name = s) } });
+  });
+  await signIn(page, "en", "new"); // English picked on the Hebrew address
+  await page.goto("/ai");
+  const byHand = page.locator("details").filter({ hasText: "Without connecting" }).filter({ visible: true });
+  await byHand.locator("summary").click();
+  await byHand.getByRole("radio", { name: "What to drink tonight" }).click(); // the request that says which language to answer in
+  await byHand.getByRole("button", { name: "Copy the request" }).click();
+  const request = await page.evaluate(() => window.name);
+  expect(request).toContain("English");
+  expect(request).not.toMatch(HEBREW);
+
+  await byHand.getByRole("radio", { name: "Identify bottles from a photo" }).click();
+  const winery = `Test ${Date.now()}`; // drafts of an earlier run may still wait here
+  await byHand.getByRole("textbox").last().fill(
+    JSON.stringify({ bottles: [{ winery, name: "Places", year: 2020, type: "red", quantity: 2, places: [{ shelf: 1, slot: 1 }, { shelf: 1, slot: 2 }] }] }),
+  );
+  await byHand.getByRole("button", { name: "Create drafts" }).click();
+  const draft = page.getByRole("listitem").filter({ hasText: winery }).filter({ visible: true });
+  await expect(draft).toContainText("Shelf 1 (places 1, 2)");
+  expect(await page.locator("main").filter({ visible: true }).innerText()).not.toMatch(HEBREW);
+  await draft.getByRole("button", { name: "Reject" }).click();
+  await expect(draft).toHaveCount(0);
 });
 
 test("the Hebrew address is unchanged: Hebrew by default, with the language picker", async ({ page, request }) => {

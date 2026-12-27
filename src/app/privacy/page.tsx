@@ -54,7 +54,7 @@ export default async function PrivacyPage() {
       </Section>
 
       <Section title={p.cookiesTitle}>
-        <List items={p.cookies} />
+        <List items={abroad ? [p.cookies[0], p.abroadCookie, p.cookies[2]] : p.cookies} />
       </Section>
       <Section title={p.controlTitle}>
         <List items={p.control} />

@@ -1,8 +1,9 @@
+import { personName } from "@/lib/person-name";
 import { pageTitle } from "@/i18n/metadata";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { BackLink } from "@/components/back-link";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CellarName } from "./cellar-name";
@@ -35,14 +36,14 @@ export default async function SharingPage() {
 }
 
 async function OurCellar() {
-  const [user, supabase, t] = await Promise.all([getCurrentUser(), createClient(), getT()]);
+  const [user, supabase, t, locale] = await Promise.all([getCurrentUser(), createClient(), getT(), getLocale()]);
   const [{ data }, { data: cellar }] = await Promise.all([
     supabase.from("cellar_members").select("user_id, profiles(display_name)").eq("cellar_id", user.cellarId).order("joined_at"),
     supabase.from("cellars").select("custom_name").eq("id", user.cellarId).maybeSingle(),
   ]);
   const members: Member[] = (data ?? []).map((m) => ({
     userId: m.user_id,
-    name: m.profiles?.display_name ?? "",
+    name: personName(m.profiles?.display_name ?? "", locale),
   }));
   return (
     <section className="flex flex-col gap-2">

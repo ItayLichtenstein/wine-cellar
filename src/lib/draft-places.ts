@@ -99,17 +99,18 @@ export function describeFridges(fridges: Fridge[]): string {
 }
 
 /** "מדף 1 (מקומות 1, 2) · מדף 2 (3 בקבוקים)": where a draft's bottles go, short. */
-export function placesSummary(places: DraftPlace[]): string {
+export function placesSummary(places: DraftPlace[], locale: Locale = "he"): string {
+  const w = locale === "en" ? { shelf: "Shelf", place: "place", places: "places", bottles: "bottles" } : { shelf: "מדף", place: "מקום", places: "מקומות", bottles: "בקבוקים" };
   const byShelf = new Map<string, DraftPlace[]>();
   for (const p of places) {
-    const key = `${p.fridge ? `${p.fridge}, ` : ""}מדף ${p.shelf}`;
+    const key = `${p.fridge ? `${p.fridge}, ` : ""}${w.shelf} ${p.shelf}`;
     byShelf.set(key, [...(byShelf.get(key) ?? []), p]);
   }
   return [...byShelf]
     .map(([shelf, ps]) => {
       const slots = ps.map((p) => p.slot).filter((n): n is number => n !== null);
-      if (slots.length === ps.length) return `${shelf} (${slots.length === 1 ? "מקום" : "מקומות"} ${slots.join(", ")})`;
-      return ps.length === 1 ? shelf : `${shelf} (${ps.length} בקבוקים)`;
+      if (slots.length === ps.length) return `${shelf} (${slots.length === 1 ? w.place : w.places} ${slots.join(", ")})`;
+      return ps.length === 1 ? shelf : `${shelf} (${ps.length} ${w.bottles})`;
     })
     .join(" · ");
 }
@@ -129,12 +130,13 @@ export function findBottle(
   fridges: Fridge[],
   loose: { id: string; title: string; year: number | null; status?: "unplaced" | "in_transit" }[],
   ref: { kind?: string; winery: string; name: string; year: number | null; at: DraftPlace | null; to?: DraftPlace },
+  locale: Locale = "he",
 ): FoundBottle | null {
   const title = `${ref.winery} – ${ref.name}`.toLowerCase();
   const same = (b: { title?: string; year?: number | null }) => b.title?.toLowerCase() === title && (b.year ?? null) === ref.year;
   const waiting = loose.find((b) => same(b) && b.status !== "in_transit");
   const outside = waiting ?? loose.find(same);
-  const found = (b: { id: string }) => ({ id: b.id, where: "מחוץ למקרר" });
+  const found = (b: { id: string }) => ({ id: b.id, where: dictionaries[locale].where.unplaced });
   if (isOutside(ref.at)) return outside ? found(outside) : null;
   if (!ref.at && ref.kind === "move" && waiting && !isOutside(ref.to)) return found(waiting);
   const multi = fridges.length > 1;
@@ -147,7 +149,7 @@ export function findBottle(
             const fridgeOk = !ref.at.fridge || pickFridge(fridges, ref.at.fridge) === f;
             if (!fridgeOk || ref.at.shelf !== si + 1 || ref.at.zone !== zi + 1 || (ref.at.slot !== null && b.slot !== ref.at.slot)) continue;
           }
-          return { id: b.id, where: `${multi ? `${f.name}, ` : ""}מדף ${si + 1}${b.slot ? `, מקום ${b.slot}` : ""}` };
+          return { id: b.id, where: `${multi ? `${f.name}, ` : ""}${locale === "en" ? "Shelf" : "מדף"} ${si + 1}${b.slot ? `, ${locale === "en" ? "Place" : "מקום"} ${b.slot}` : ""}` };
         }
       }
     }
