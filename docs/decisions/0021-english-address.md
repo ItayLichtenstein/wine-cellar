@@ -71,3 +71,4 @@
 
 ## עדכון 9 (28.12): הכתובת פתוחה
 הכתובת `wine-cellar-app-en.vercel.app` נוספה לפרויקט ב־Vercel, אחרי שהיא נוספה לרשימות המותרות בגוגל ובסופאבייס. האתר בעברית לא השתנה.
+ברשימת ההפניות של סופאבייס צריכות להיות שתי שורות: `https://wine-cellar-app-en.vercel.app/auth/callback**` להתחברות, ו־`https://wine-cellar-app-en.vercel.app` לאישור חיבור של AI.
