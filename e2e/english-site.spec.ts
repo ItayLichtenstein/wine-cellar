@@ -211,4 +211,9 @@ test("connecting an AI through the English address is approved there, and the He
   await expect(page).toHaveURL(new RegExp(`^${EN}/oauth/consent\\?authorization_id=`));
   await expect(page.getByRole("heading", { name: /Test AI/ })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  // Approving is a request of its own, and Auth refused it from this address (28 Dec 2026).
+  await page.route(`${callback}**`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "back at the AI" }));
+  await page.waitForLoadState("networkidle"); // the button works only once the page is running
+  await page.getByRole("button", { name: "Approve and continue" }).click();
+  await expect(page).toHaveURL(new RegExp(`^${callback}\\?code=.*state=s1`));
 });
