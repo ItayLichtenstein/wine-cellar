@@ -34,6 +34,10 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
   useEffect(() => {
     const panel = ref.current;
     if (!panel || !enabled) return;
+    // Kept from here: a panel drawn only while open is out of the page by the
+    // time of the cleanup, without its parent. The mark of closing then stayed
+    // on the dialog, and nothing closed it from the second time on.
+    const backdrop = panel.parentElement;
     let startY = 0;
     let startTime = 0;
     let distance = 0;
@@ -97,7 +101,7 @@ export function useDragToClose<T extends HTMLElement>(onClose: () => void, enabl
       // A sheet that stays mounted (the "More" dialog) must open in place next time.
       panel.style.transform = "";
       panel.style.transition = "";
-      panel.parentElement?.classList.remove("sheet-closing");
+      backdrop?.classList.remove("sheet-closing");
       panel.removeEventListener("touchstart", onStart);
       panel.removeEventListener("touchmove", onMove);
       panel.removeEventListener("touchend", onEnd);
