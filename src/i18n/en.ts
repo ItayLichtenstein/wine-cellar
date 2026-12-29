@@ -894,9 +894,10 @@ export const en: Dictionary = {
     google: "Continue with Google",
     peek: "Take a look at a sample cellar",
     startFailed: "Couldn't start signing in, please try again",
-    openOutside: "Can't sign in? Open in browser",
-    copyLink: "Copy the link",
-    linkCopied: "Copied, paste it in your browser",
+    cantSignIn: "Can't sign in here?",
+    openOutside: "Open in browser",
+    copyLink: "Copy link",
+    linkCopied: "Copied ✓",
   },
   consent: {
     wait: "One moment…",
