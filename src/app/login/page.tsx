@@ -7,6 +7,7 @@ import { DemoPeek } from "@/app/demo/demo-view";
 import { demoCellar } from "@/lib/demo-cellar";
 import { AuthError } from "./auth-error";
 import { GoogleSignInButton } from "./google-sign-in-button";
+import { OpenOutside } from "./open-outside";
 
 export const generateMetadata = pageTitle((t) => t.titles.login);
 
@@ -35,6 +36,7 @@ export default async function LoginPage() {
         </Suspense>
 
         <GoogleSignInButton />
+        <OpenOutside />
 
         <Suspense fallback={null}>
           <SamplePeek />
