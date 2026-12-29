@@ -911,6 +911,9 @@ export const he = {
     google: "המשך עם Google",
     peek: "הצצה למרתף לדוגמה",
     startFailed: "לא הצלחנו להתחיל את ההתחברות, נסו שוב",
+    openOutside: "לא מצליחים להתחבר? פתחו בדפדפן",
+    copyLink: "העתקת הקישור",
+    linkCopied: "הועתק, הדביקו אותו בדפדפן",
   },
   consent: {
     wait: "רגע…",
