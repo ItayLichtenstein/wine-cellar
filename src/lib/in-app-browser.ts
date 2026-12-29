@@ -1,8 +1,8 @@
 /**
  * Links tapped in X, Instagram or Facebook open in a browser inside that app.
  * It does not know the Google accounts of the phone's own browser, and Google
- * may refuse to sign in there. These functions recognise it and give the
- * address that opens the same page in the phone's own browser.
+ * may refuse to sign in there. X on the iPhone lets no link out to Safari (tried
+ * on a phone, 29 Dec 2026), so the way out is a link to copy.
  */
 
 const APP_NAMES = /FBAN|FBAV|Instagram|Twitter|LinkedInApp|Line\/|TikTok|musical_ly|Snapchat/;
@@ -20,22 +20,14 @@ export function isInAppBrowser(ua: string, referrer: string, installed: boolean)
 const INVITES: Record<string, string> = { "/join": "invite-token", "/friend-invite": "friend-invite-token" };
 
 /**
- * What to open outside: the sign-in page without the error of the attempt
+ * What to copy for the other browser: the sign-in page without the error of the attempt
  * here, or the invitation's own link, since the other browser does not have it.
  */
-export function addressToOpen(href: string, stored: (key: string) => string | null): string {
+export function addressToCopy(href: string, stored: (key: string) => string | null): string {
   const url = new URL(href);
   const next = url.searchParams.get("next") ?? "";
   const token = Object.hasOwn(INVITES, next) ? stored(INVITES[next]) : null;
   if (token && /^[0-9a-f]{64}$/.test(token)) return `${url.origin}${next}#${token}`;
   url.searchParams.delete("error");
   return url.href;
-}
-
-/** The same page, in Safari or in Android's default browser. Null for an address that is not a web page. */
-export function outsideLink(href: string, ua: string): string | null {
-  if (!/^https?:\/\//.test(href)) return null;
-  if (!/Android/.test(ua)) return `x-safari-${href}`;
-  const url = new URL(href);
-  return `intent://${url.host}${url.pathname}${url.search}${url.hash}#Intent;scheme=${url.protocol.slice(0, -1)};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
 }
