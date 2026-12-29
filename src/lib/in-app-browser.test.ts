@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInAppBrowser, outsideLink } from "./in-app-browser";
+import { addressToOpen, isInAppBrowser, outsideLink } from "./in-app-browser";
 
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const SAFARI = `${IOS} Version/18.5 Mobile/15E148 Safari/604.1`;
@@ -33,4 +33,21 @@ describe("outsideLink", () => {
     expect(outsideLink(page, WEBVIEW)).toMatch(/^intent:\/\/a\.example\/login\?next=%2Fjoin%2Fx#Intent;scheme=https;/);
   });
   it("only a web page", () => expect(outsideLink("javascript:alert(1)", X)).toBeNull());
+});
+
+describe("addressToOpen", () => {
+  const token = "a".repeat(64);
+  const none = () => null;
+  it("leaves the failed attempt behind", () => {
+    expect(addressToOpen("https://a.example/login?error=auth", none)).toBe("https://a.example/login");
+    expect(addressToOpen("https://a.example/login?next=%2Fai&error=auth", none)).toBe("https://a.example/login?next=%2Fai");
+  });
+  it("takes an invitation along", () => {
+    const stored = (key: string) => (key === "invite-token" ? token : null);
+    const link = addressToOpen("https://a.example/login?next=/join", stored);
+    expect(link).toBe(`https://a.example/join#${token}`);
+    expect(outsideLink(link, WEBVIEW)).toContain(`intent://a.example/join#${token}#Intent;`);
+    expect(addressToOpen("https://a.example/login?next=/friend-invite", stored)).toBe("https://a.example/login?next=%2Ffriend-invite");
+    expect(addressToOpen("https://a.example/login?next=/join", () => "<b>")).toBe("https://a.example/login?next=%2Fjoin");
+  });
 });
