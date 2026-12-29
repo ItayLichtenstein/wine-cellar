@@ -912,7 +912,7 @@ export const he = {
     peek: "הצצה למרתף לדוגמה",
     startFailed: "לא הצלחנו להתחיל את ההתחברות, נסו שוב",
     cantSignIn: "לא מצליחים להתחבר?",
-    openOutside: "פתיחה בדפדפן",
+    tryBrowser: "נסו בדפדפן",
     copyLink: "העתקת קישור",
     linkCopied: "הועתק ✓",
   },

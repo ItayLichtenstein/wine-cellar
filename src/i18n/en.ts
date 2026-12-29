@@ -895,7 +895,7 @@ export const en: Dictionary = {
     peek: "Take a look at a sample cellar",
     startFailed: "Couldn't start signing in, please try again",
     cantSignIn: "Can't sign in here?",
-    openOutside: "Open in browser",
+    tryBrowser: "Try your browser",
     copyLink: "Copy link",
     linkCopied: "Copied ✓",
   },
